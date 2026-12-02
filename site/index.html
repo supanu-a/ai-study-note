@@ -140,46 +140,40 @@ a.tile:hover,a.tile:focus-visible{outline:3px solid var(--c);outline-offset:2px}
 @media(max-width:760px){.bento{grid-template-columns:repeat(4,minmax(0,1fr))}.tile{grid-column:span var(--wt)}}
 @media(max-width:520px){.bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(130px,auto)}.tile{grid-column:span var(--wm);grid-row:span var(--hm)}.tile .num{font-size:32px}}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 12px}.tabs a{border:1.5px solid #fff;border-radius:4px;padding:8px 10px;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;text-align:center;gap:4px;font-size:14px;line-height:1.3;text-decoration:none;color:#fff;font-family:var(--mono);font-weight:700}.tabs a b{color:var(--y)}.tabs a[aria-current=page]{background:var(--y);color:#000;border-color:var(--y)}.tabs a[aria-current=page] b{color:#000}
-/* ---- 사각형 버튼: 물결 채움·빠짐(두 겹 물결, 물방울), 눌림·튕김 ---- */
-:root{--wA:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16'%3E%3Cpath d='M0 8 Q15 0 30 8 T60 8 T90 8 T120 8 V16 H0Z'/%3E%3C/svg%3E");--wB:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 12'%3E%3Cpath d='M0 6 Q9.5 1 19 6 T38 6 T57 6 T76 6 V12 H0Z'/%3E%3C/svg%3E");--dot:radial-gradient(circle,#000 0 45%,transparent 55%)}
-a.tile,.tabs a,.btn{position:relative;overflow:hidden;isolation:isolate;--fill:var(--y);--fd:2s;--ws:1.4s;transition:transform .55s cubic-bezier(.34,1.9,.5,1),color .35s ease calc(var(--fd)*.42)}
+/* ---- 사각형 버튼: 끈적한 물 채움·빠짐(두 겹 물결, 물방울), 눌림·튕김 ---- */
+:root{--wA:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16'%3E%3Cpath d='M0 8 Q15 0 30 8 T60 8 T90 8 T120 8 V16 H0Z'/%3E%3C/svg%3E");--wB:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 12'%3E%3Cpath d='M0 6 Q9.5 1 19 6 T38 6 T57 6 T76 6 V12 H0Z'/%3E%3C/svg%3E");--ol:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000}
+a.tile,.tabs a,.btn{position:relative;overflow:hidden;isolation:isolate;--fill:var(--y);--fd:2s;--ws:1.4s;transition:transform .55s cubic-bezier(.34,1.9,.5,1),color 0s var(--fd),text-shadow 0s var(--fd)}
 a.tile:nth-child(3n+1),.tabs a:nth-child(3n+1){--fd:1.88s;--ws:1.25s}a.tile:nth-child(3n+2),.tabs a:nth-child(3n+2){--fd:2.12s;--ws:1.55s}
-.tabs a b{transition:color .35s ease calc(var(--fd)*.42)}a.tile:hover{outline:0}a.tile:focus-visible{outline:3px solid var(--c);outline-offset:2px}
-a.tile::before,.tabs a::before,.btn::before,a.tile::after,.tabs a::after,.btn::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-2px;height:calc(100% + 40px);background:var(--fill);z-index:-1;pointer-events:none;transform:translateY(100%);transition:transform var(--fd) cubic-bezier(.4,.1,.3,1)}
-a.tile::before,.tabs a::before,.btn::before{-webkit-mask:var(--wA) 0 22px/120px 16px repeat-x,var(--wB) 0 25px/76px 12px repeat-x,linear-gradient(#000,#000) 0 36px/100% calc(100% - 36px) no-repeat;mask:var(--wA) 0 22px/120px 16px repeat-x,var(--wB) 0 25px/76px 12px repeat-x,linear-gradient(#000,#000) 0 36px/100% calc(100% - 36px) no-repeat}
-a.tile::after,.tabs a::after,.btn::after{-webkit-mask:var(--dot) 18% 46px/6px 6px no-repeat,var(--dot) 50% 46px/5px 5px no-repeat,var(--dot) 81% 46px/6px 6px no-repeat,var(--dot) 34% 46px/4px 4px no-repeat;mask:var(--dot) 18% 46px/6px 6px no-repeat,var(--dot) 50% 46px/5px 5px no-repeat,var(--dot) 81% 46px/6px 6px no-repeat,var(--dot) 34% 46px/4px 4px no-repeat}
-@keyframes wave{to{-webkit-mask-position:120px 22px,-76px 25px,0 36px;mask-position:120px 22px,-76px 25px,0 36px}}
-@keyframes drop{
-0%,100%{-webkit-mask-position:18% 46px,50% 46px,81% 46px,34% 46px;mask-position:18% 46px,50% 46px,81% 46px,34% 46px}
-9%{-webkit-mask-position:18% 9px,50% 46px,81% 46px,34% 46px;mask-position:18% 9px,50% 46px,81% 46px,34% 46px}
-20%,30%{-webkit-mask-position:18% 46px,50% 46px,81% 46px,34% 46px;mask-position:18% 46px,50% 46px,81% 46px,34% 46px}
-40%{-webkit-mask-position:18% 46px,50% 14px,81% 46px,34% 46px;mask-position:18% 46px,50% 14px,81% 46px,34% 46px}
-50%{-webkit-mask-position:18% 46px,50% 46px,81% 46px,34% 46px;mask-position:18% 46px,50% 46px,81% 46px,34% 46px}
-58%{-webkit-mask-position:18% 46px,50% 46px,81% 46px,34% 5px;mask-position:18% 46px,50% 46px,81% 46px,34% 5px}
-68%{-webkit-mask-position:18% 46px,50% 46px,81% 46px,34% 46px;mask-position:18% 46px,50% 46px,81% 46px,34% 46px}
-78%{-webkit-mask-position:18% 46px,50% 46px,81% 11px,34% 46px;mask-position:18% 46px,50% 46px,81% 11px,34% 46px}
-88%{-webkit-mask-position:18% 46px,50% 46px,81% 46px,34% 46px;mask-position:18% 46px,50% 46px,81% 46px,34% 46px}}
+a.tile :not(.lq):not(.lq *),.tabs a :not(.lq):not(.lq *),.btn :not(.lq):not(.lq *){transition:color 0s var(--fd)}
+a.tile:hover{outline:0}a.tile:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+/* 물 덩어리: 수면(.wv)과 물방울(.dp)을 끈적임 필터로 한 덩어리로 그린다 */
+.lq{position:absolute;left:-10px;right:-10px;bottom:-10px;height:calc(100% + 60px);z-index:-1;pointer-events:none;filter:url(#goo);transform:translateY(100%);transition:transform var(--fd) cubic-bezier(.4,.1,.3,1)}
+.lq .wv{position:absolute;left:0;right:0;top:30px;bottom:0;background:var(--fill);-webkit-mask:var(--wA) 0 0/120px 16px repeat-x,var(--wB) 0 3px/76px 12px repeat-x,linear-gradient(#000,#000) 0 14px/100% calc(100% - 14px) no-repeat;mask:var(--wA) 0 0/120px 16px repeat-x,var(--wB) 0 3px/76px 12px repeat-x,linear-gradient(#000,#000) 0 14px/100% calc(100% - 14px) no-repeat}
+.lq .dp{position:absolute;top:40px;left:var(--x);width:var(--s);height:var(--s);margin-left:calc(var(--s)/-2);border-radius:50%;background:var(--fill)}
+.lq .dp:nth-of-type(2){--x:14%;--s:13px;--h:-30px;--t:1.9s;--d:0s}.lq .dp:nth-of-type(3){--x:33%;--s:9px;--h:-24px;--t:1.6s;--d:.5s}.lq .dp:nth-of-type(4){--x:52%;--s:15px;--h:-34px;--t:2.2s;--d:.9s}.lq .dp:nth-of-type(5){--x:71%;--s:10px;--h:-26px;--t:1.7s;--d:.25s}.lq .dp:nth-of-type(6){--x:88%;--s:12px;--h:-30px;--t:2s;--d:1.2s}
+@keyframes wave{to{-webkit-mask-position:120px 0,-76px 3px,0 14px;mask-position:120px 0,-76px 3px,0 14px}}
+@keyframes blob{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(calc(var(--h)*.6)) scale(.85,1.3)}52%{transform:translateY(var(--h)) scale(1.05,.95)}64%{transform:translateY(var(--h)) scale(1)}86%{transform:translateY(calc(var(--h)*.2)) scale(.9,1.2)}}
 /* 색이 있는 칸은 처음부터 차 있다 */
 a.tile.t-y,a.tile.t-c,a.tile.t-g,a.tile.t-p,.tabs a[aria-current=page],.btn:not(.ghost){background:#000}
 a.tile.t-y{--fill:var(--y)}a.tile.t-c{--fill:var(--c)}a.tile.t-g{--fill:var(--g)}a.tile.t-p{--fill:var(--p)}
-a.tile.t-y::before,a.tile.t-c::before,a.tile.t-g::before,a.tile.t-p::before,.tabs a[aria-current=page]::before,.btn:not(.ghost)::before,a.tile.t-y::after,a.tile.t-c::after,a.tile.t-g::after,a.tile.t-p::after,.tabs a[aria-current=page]::after,.btn:not(.ghost)::after{transform:translateY(0)}
+a.tile.t-y .lq,a.tile.t-c .lq,a.tile.t-g .lq,a.tile.t-p .lq,.tabs a[aria-current=page] .lq,.btn:not(.ghost) .lq{transform:translateY(0)}
 @media(hover:hover){
-a.tile:hover::before,.tabs a:hover::before,.btn:hover::before,.tabs:has(a:not([aria-current=page]):hover) a[aria-current=page]::before{animation:wave var(--ws) linear infinite}
-a.tile:hover::after,.tabs a:hover::after,.btn:hover::after,.tabs:has(a:not([aria-current=page]):hover) a[aria-current=page]::after{animation:drop calc(var(--ws)*2) ease-in-out infinite}
-/* 비어 있던 칸: 아래에서 위로 찬다 */
-a.tile:not(.t-y):not(.t-c):not(.t-g):not(.t-p):hover::before,.tabs a:not([aria-current=page]):hover::before,.btn.ghost:hover::before,a.tile:not(.t-y):not(.t-c):not(.t-g):not(.t-p):hover::after,.tabs a:not([aria-current=page]):hover::after,.btn.ghost:hover::after{transform:translateY(0)}
-a.tile:not(.t-y):not(.t-c):not(.t-g):not(.t-p):hover,.tabs a:not([aria-current=page]):hover,.tabs a:not([aria-current=page]):hover b,.btn.ghost:hover{color:#000}
-/* 차 있던 칸: 위에서 아래로 빠진다 (탭은 다른 탭이 찰 때 같이 빠진다) */
-a.tile.t-y:hover::before,a.tile.t-c:hover::before,a.tile.t-g:hover::before,a.tile.t-p:hover::before,.tabs a[aria-current=page]:hover::before,.btn:not(.ghost):hover::before,a.tile.t-y:hover::after,a.tile.t-c:hover::after,a.tile.t-g:hover::after,a.tile.t-p:hover::after,.tabs a[aria-current=page]:hover::after,.btn:not(.ghost):hover::after,.tabs:has(a:not([aria-current=page]):hover) a[aria-current=page]::before,.tabs:has(a:not([aria-current=page]):hover) a[aria-current=page]::after{transform:translateY(100%)}
-a.tile.t-y:hover,a.tile.t-c:hover,a.tile.t-g:hover,a.tile.t-p:hover,.tabs a[aria-current=page]:hover,.tabs a[aria-current=page]:hover b,.tabs:has(a:not([aria-current=page]):hover) a[aria-current=page],.tabs:has(a:not([aria-current=page]):hover) a[aria-current=page] b{color:#fff}
-.btn:not(.ghost):hover{color:var(--y)}
+a.tile:hover .wv,.tabs a:hover .wv,.btn:hover .wv,.tabs:has(a:not([aria-current=page]):hover) a[aria-current=page] .wv{animation:wave var(--ws) linear infinite}
+a.tile:hover .dp,.tabs a:hover .dp,.btn:hover .dp,.tabs:has(a:not([aria-current=page]):hover) a[aria-current=page] .dp{animation:blob var(--t) cubic-bezier(.45,0,.55,1) var(--d) infinite}
+/* 비어 있던 칸은 아래에서 위로 차고, 차 있던 칸은 위에서 아래로 빠진다 (탭은 다른 탭이 차면 지금 탭이 같이 빠진다) */
+a.tile:not(.t-y):not(.t-c):not(.t-g):not(.t-p):hover .lq,.tabs a:not([aria-current=page]):hover .lq,.btn.ghost:hover .lq{transform:translateY(0)}
+a.tile.t-y:hover .lq,a.tile.t-c:hover .lq,a.tile.t-g:hover .lq,a.tile.t-p:hover .lq,.tabs a[aria-current=page]:hover .lq,.btn:not(.ghost):hover .lq,.tabs:has(a:not([aria-current=page]):hover) a[aria-current=page] .lq{transform:translateY(100%)}
+/* 물이 움직이는 동안 글자는 흰색 + 검은 테두리: 노란 물 위에서도 검은 바탕 위에서도 읽힌다 */
+a.tile:hover,.tabs a:hover,.btn:hover,.tabs:has(a:not([aria-current=page]):hover) a[aria-current=page]{color:#fff;text-shadow:var(--ol);transition:transform .55s cubic-bezier(.34,1.9,.5,1),color 0s,text-shadow 0s}
+a.tile:hover :not(.lq):not(.lq *),.tabs a:hover :not(.lq):not(.lq *),.btn:hover :not(.lq):not(.lq *),.tabs:has(a:not([aria-current=page]):hover) a[aria-current=page] :not(.lq):not(.lq *){color:inherit;transition:color 0s}
 }
-a.tile:active,.tabs a:active,.btn:active{transform:scale(.94);transition:transform .09s ease-out,color .35s ease calc(var(--fd)*.42)}
-@media(prefers-reduced-motion:reduce){a.tile,.tabs a,.btn{transition:color .2s}a.tile::before,.tabs a::before,.btn::before,a.tile::after,.tabs a::after,.btn::after{transition:transform .3s;animation:none!important}a.tile::after,.tabs a::after,.btn::after{display:none}a.tile:active,.tabs a:active,.btn:active{transform:none}}
+a.tile:active,.tabs a:active,.btn:active{transform:scale(.94);transition:transform .09s ease-out,color 0s,text-shadow 0s}
+@media(prefers-reduced-motion:reduce){a.tile,.tabs a,.btn{transition:color 0s .3s,text-shadow 0s .3s}.lq{transition:transform .3s}.lq .wv,.lq .dp{animation:none!important}.lq .dp{display:none}a.tile:active,.tabs a:active,.btn:active{transform:none}}
 @media(max-width:600px){.brand{font-size:15px}nav a{padding:0 9px;font-size:14px}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="4"/><feColorMatrix mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></svg>
 <header><div class="bar">
   <a class="brand" href="#home"><b>ai</b>_study.py</a>
   <nav aria-label="주 메뉴">
@@ -514,6 +508,15 @@ function route(fromDb) {
   lastHash = h;
   const dp = D.state?.deploy || {};
   $('#foot').textContent = '';
+  addLiquid(app);
+}
+
+// 사각형 버튼마다 물 덩어리(수면 1 + 물방울 5)를 넣는다. 모양은 CSS가 맡는다.
+function addLiquid(root) {
+  root.querySelectorAll('a.tile, .tabs a, .btn').forEach(el => {
+    if (el.querySelector(':scope > .lq')) return;
+    el.insertAdjacentHTML('afterbegin', '<span class="lq" aria-hidden="true"><i class="wv"></i>' + '<i class="dp"></i>'.repeat(5) + '</span>');
+  });
 }
 
 document.addEventListener('click', async ev => {

@@ -1,6 +1,135 @@
 {
   "notes": [
     {
+      "id": "2026-12-02-ml-25-tp-fn-recall",
+      "date": "2026-12-02",
+      "topic": "머신러닝 · 모델 성능 평가",
+      "title": "정확도 75%인데 불량은 하나도 못 찾는다: 혼동행렬과 재현율",
+      "day_label": 25,
+      "kind": "lesson",
+      "basis": "2026-12-02(25일차) 수업 변경분 — 모델 성능 평가(혼동행렬)와 두 검사 모델 비교 실습 — 에 근거해 다시 쓴 복습입니다. 아래 부품 12개 데이터와 두 모델은 직접 만든 예입니다.",
+      "problem": "불량이 드문 검사에서 ‘전부 정상’이라고만 답해도 정확도가 높게 나온다. 불량을 실제로 잘 찾는지는 무엇으로 재야 할까?",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "정답 리스트 y_true(0 = 정상, 1 = 불량)와 모델의 예측 리스트. 부품 12개 중 불량 3개."
+        },
+        {
+          "label": "출력",
+          "text": "confusion_matrix(정답, 예측, labels=[0, 1]) → 2×2 표 [[TN, FP], [FN, TP]]. 행은 실제, 열은 예측."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "TP = 불량을 불량이라 함, FN = 불량을 정상이라 함(놓침), FP = 정상을 불량이라 함(헛경보), TN = 정상을 정상이라 함. 네 칸을 더하면 12."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "model.score()가 돌려주던 값이 정확도 = 맞힌 개수 ÷ 전체. 리스트, for, if, 나눗셈."
+        }
+      ],
+      "predict": {
+        "question": "부품 12개(불량 3개)에 모든 부품을 ‘정상’이라고 답하는 모델 lazy의 정확도는?",
+        "options": [
+          "0%",
+          "25%",
+          "75%",
+          "100%"
+        ],
+        "answer": 2,
+        "why": "정상 9개를 전부 맞혔으니 9 ÷ 12 = 0.75. 그런데 불량 3개는 하나도 못 찾았다. 재현율 = TP ÷ (TP + FN) = 0 ÷ 3 = 0. 정확도만 보면 꽤 좋아 보이지만 검사기로서는 쓸모가 없다.",
+        "table": [
+          [
+            "모델",
+            "TN",
+            "FP",
+            "FN",
+            "TP",
+            "정확도",
+            "정밀도",
+            "재현율"
+          ],
+          [
+            "lazy (전부 정상)",
+            "9",
+            "0",
+            "3",
+            "0",
+            "0.75",
+            "0.0",
+            "0.0"
+          ],
+          [
+            "strict (조금만 이상해도 불량)",
+            "7",
+            "2",
+            "0",
+            "3",
+            "0.833",
+            "0.6",
+            "1.0"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 부품 수를 12개(불량 3) → 100개(불량 1)로, 모델은 그대로 ‘전부 정상’.",
+        "steps": [
+          "맞힌 개수: 정상 99개 → 정확도 99 ÷ 100 = 0.99",
+          "찾은 불량: 0개 → 재현율 0 ÷ 1 = 0.0",
+          "실행 결과도 정확도 0.99, 재현율 0.0"
+        ],
+        "takeaway": "불량이 드물수록 ‘아무것도 안 하는 모델’의 정확도가 올라간다. 불량을 찾는 일이면 재현율(놓친 개수 FN)을 함께 봐야 한다."
+      },
+      "code": {
+        "snippet": "from sklearn.metrics import confusion_matrix, accuracy_score, precision_score, recall_score\n\n# 부품 12개: 0 = 정상, 1 = 불량(찾고 싶은 쪽)\ny_true = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]\nlazy   = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   # 전부 정상이라고 답함\nstrict = [0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1]   # 조금만 이상해도 불량\n\nfor name, pred in [(\"lazy\", lazy), (\"strict\", strict)]:\n    cm = confusion_matrix(y_true, pred, labels=[0, 1])\n    TN, FP, FN, TP = cm.ravel()\n    print(name, cm.tolist())       # lazy [[9, 0], [3, 0]] / strict [[7, 2], [0, 3]]\n    print(\"  정확도\", round(accuracy_score(y_true, pred), 3))   # 0.75 / 0.833\n    print(\"  정밀도\", round(precision_score(y_true, pred, zero_division=0), 3))   # 0.0 / 0.6\n    print(\"  재현율\", round(recall_score(y_true, pred), 3))   # 0.0 / 1.0\n    print(\"  놓친 불량(FN)\", FN)   # 3 / 0\n",
+        "walk": [
+          "confusion_matrix(정답, 예측, labels=[0, 1]) → 입력: 같은 길이의 리스트 두 개. 반환: 2×2 배열. labels로 0(정상), 1(불량) 순서를 못 박아 둔다.",
+          "cm.ravel() → 2×2 표를 한 줄 [TN, FP, FN, TP]로 펴 준다. 변수 네 개에 순서대로 받는다.",
+          "accuracy_score → (TP + TN) ÷ 전체. 몇 개 맞혔나.",
+          "precision_score(정밀도) → TP ÷ (TP + FP). ‘불량’이라고 한 것 중 진짜 불량 비율. lazy처럼 불량이라고 한 게 0개면 0으로 나누게 되므로 zero_division=0으로 0을 돌려받는다.",
+          "recall_score(재현율) → TP ÷ (TP + FN). 진짜 불량 중 찾아낸 비율. 놓치면(FN) 내려간다.",
+          "cm.tolist()는 배열을 이미 아는 리스트 모양으로 바꿔 출력을 보기 쉽게 한다."
+        ]
+      },
+      "exercise": {
+        "prompt": "sklearn 없이 for와 if만으로 정답·예측 리스트를 받아 (TN, FP, FN, TP)를 돌려주는 함수 count_cm(y_true, y_pred)를 만들고, strict 모델의 정밀도와 재현율을 직접 계산하라.",
+        "hints": [
+          "zip(a, b)는 두 리스트에서 같은 자리 값을 하나씩 짝지어 준다: for t, p in zip(y_true, y_pred).",
+          "네 경우를 if / elif로 나눈다. 실제 t와 예측 p가 둘 다 1이면 TP.",
+          "정밀도 = TP / (TP + FP), 재현율 = TP / (TP + FN)."
+        ],
+        "answer": "def count_cm(y_true, y_pred):\n    TN = FP = FN = TP = 0\n    for t, p in zip(y_true, y_pred):\n        if t == 1 and p == 1:\n            TP += 1\n        elif t == 0 and p == 1:\n            FP += 1\n        elif t == 1 and p == 0:\n            FN += 1\n        else:\n            TN += 1\n    return TN, FP, FN, TP\n\ny_true = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]\nstrict = [0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1]\nTN, FP, FN, TP = count_cm(y_true, strict)\nprint(TN, FP, FN, TP)               # 7 2 0 3\nprint(TP / (TP + FP), TP / (TP + FN))   # 0.6 1.0\n",
+        "answer_explain": "strict는 헛경보 2개(FP)가 있어 정밀도 3 ÷ 5 = 0.6이지만, 불량 3개를 모두 찾아 재현율 1.0. sklearn 결과와 같다."
+      },
+      "deep": [
+        "F1 점수 = 2 × 정밀도 × 재현율 ÷ (정밀도 + 재현율). 둘 중 하나라도 낮으면 같이 낮아진다. strict는 2 × 0.6 × 1.0 ÷ 1.6 = 0.75.",
+        "어느 쪽을 더 아낄지는 비용으로 정한다. 불량을 놓치면 큰일인 검사(안전 부품)는 재현율, 헛경보가 비싼 일(멀쩡한 메일을 스팸함으로 보냄)은 정밀도를 우선한다.",
+        "classification_report(정답, 예측)는 종류별 정밀도·재현율·F1을 한 번에 표로 보여 준다."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "정확도는 비슷해 보여도 재현율은 0과 1로 갈린다 (부품 12개, 불량 3개)",
+        "items": [
+          [
+            "lazy 정확도",
+            0.75
+          ],
+          [
+            "lazy 재현율",
+            0.0
+          ],
+          [
+            "strict 정확도",
+            0.833
+          ],
+          [
+            "strict 재현율",
+            1.0
+          ]
+        ],
+        "max": 1
+      }
+    },
+    {
       "id": "2026-12-02-ml-25-stratify",
       "date": "2026-12-02",
       "topic": "머신러닝 · 학습/테스트 분리",

@@ -3,7 +3,7 @@
 ## 저장소 역할
 - 수업 원본(읽기 전용, 비공개): 저장소 주소는 이 공개 파일에 적지 않는다. 예약 작업 지시문에만 있다. fetch만 하고 쓰거나 코드를 실행하지 않는다.
 - 이력 속 INSTRUCTOR_COMMITS.md(강사 커밋 기록)로 커밋 제목 → 실제 수업일을 찾는다. 제목이 겹치면 순서대로 맞춘다. 재구성 시각 이후 새 커밋은 커밋 날짜를 믿는다(`--trust-after`). 일차표는 `data/days.json`.
-- 사이트 + 운영 키트: claude.ai 아티팩트(이 폴더 구조 그대로). 회고·직접 해 봄 기록은 아티팩트 db(`retros`, `tried`, 소유자만 읽기·쓰기)에만 있고 자동 실행은 db를 건드리지 않는다.
+- 사이트 + 운영 키트: 이 공개 저장소(site/ 는 GitHub Pages로 배포). 회고·직접 해 봄 기록은 방문자 브라우저(localStorage)에만 있고 자동 실행은 건드리지 않는다.
 
 ## 공개 범위
 - 이 아티팩트의 모든 파일(data/*.json, ops/**)은 공유하면 누구나 열 수 있다. 저장소 이름·계정 이름·사람 이름·학원 이름·토큰·오류 상세·실행 기록을 쓰지 않는다.
@@ -22,7 +22,7 @@
 
 ## 명령
 - 테스트: `bash ops/tests/run_tests.sh` (SITE_DIR=site 를 주면 실제 사이트 공개 검사 포함)
-- 수업 자료 확인: `python3 -I ops/scripts/watch_course.py --repo <예약 작업 지시문의 수업 저장소 주소> --workdir W --last-sha SHA --out W/course.json` (먼저 `add_repo` read)
+- 수업 자료 확인: `python3 -I ops/scripts/watch_course.py --repo <예약 작업 지시문의 수업 저장소 주소> --workdir W --last-sha SHA --out W/course.json` 
 - 계획/중복 방지: `python3 -I ops/scripts/state_tool.py plan --state data/state.json --daily data/daily.json --source-sha SHA`
 - 공개 검사: `python3 -I ops/scripts/check_public.py --site SITE [--mirror W/course.git --rev HEAD]`
 - 매일 절차: `ops/RUNBOOK.md`

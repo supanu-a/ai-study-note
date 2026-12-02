@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>실험실 · AI 공부 노트</title>
 <meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 초급자 옆에서 같이 손으로 굴려 보는 실험 노트
    IDEA: 에디터 옆 실험대 — 값을 움직이면 그림·숫자·코드·실행 결과가 한꺼번에 바뀐다
-   COLOUR/TYPE: 짙은 차콜 바탕, 회백색 본문, PyCharm High Contrast 계열 코드색. 고정폭은 시스템 모노
+   COLOUR/TYPE: 메인 사이트와 같은 순검정 바탕·흰 글자, 노랑·시안·연두·마젠타 강조, 제목·라벨 IBM Plex Mono
    LAYOUT: 목록 → 실험(질문 → 그림 → 조작 → Python 코드 → 실행 결과 → 해설), 한 칼럼 */
-:root{color-scheme:dark;--bg:#1e1f22;--panel:#26282c;--ink:#e6e3dc;--soft:#c9c6bf;--line:#4a4d53;
---kw:#ff9e44;--fn:#ffd75f;--num:#6cc8ff;--str:#9be36a;--com:#9a9a9a;--a:#6cc8ff;--b:#ff9e44;--y:#ffd75f;--g:#9be36a;--bad:#ff6b6b}
+:root{color-scheme:dark;--bg:#000;--panel:#000;--ink:#fff;--soft:#fff;--line:#fff;
+--kw:#ffe600;--fn:#00e5ff;--num:#ff4fd8;--str:#7cff6b;--com:#00e5ff;--a:#00e5ff;--b:#ff4fd8;--y:#ffe600;--g:#7cff6b;--bad:#ff6b6b;--c:#00e5ff;--mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
 html,body{background:var(--bg)}
 body{margin:0;color:var(--ink);font:16.5px/1.65 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;overflow-x:clip}
@@ -39,28 +41,28 @@ h2{font-size:16px;margin:0 0 10px;font-family:ui-monospace,SFMono-Regular,Menlo,
 .ctl label,.ctl .lab{display:flex;justify-content:space-between;gap:10px;font-weight:600}
 .ctl output{font:700 19px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--y)}
 input[type=range]{width:100%;height:40px;accent-color:var(--y);cursor:pointer;margin:0}
-input[type=text]{width:100%;min-height:46px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:#141517;color:var(--ink);font:17px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+input[type=text]{width:100%;min-height:46px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:#000;color:var(--ink);font:17px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
-button{min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);font:inherit;cursor:pointer}
-button[aria-pressed=true]{background:var(--y);color:#1e1f22;border-color:var(--y);font-weight:700}
+button{min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:#000;color:var(--ink);font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--y);color:#000;border-color:var(--y);font-weight:700}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--num);outline-offset:2px}
 .stepper{display:flex;gap:8px;align-items:center}
 .stepper input{flex:1}
 .stepper button{min-width:44px;padding:0}
-pre{margin:0;overflow-x:auto;background:#141517;border:1px solid var(--line);border-radius:8px;padding:14px;font:14.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;color:#f0efe9}
+pre{margin:0;overflow-x:auto;background:#000;border:1px solid var(--line);border-radius:8px;padding:14px;font:14.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;color:#fff}
 .k{color:var(--kw);font-weight:700}.f{color:var(--fn)}.n{color:var(--num)}.s{color:var(--str)}.c{color:var(--com);font-style:italic}
-.hl{background:#3a3520;border-radius:3px}
+.hl{background:#3d3700;border-radius:3px}
 .out{margin-top:12px}
-.out pre{background:#0f1011;color:var(--soft)}
-details{border:1px solid var(--line);border-radius:8px;padding:0 14px 4px;background:#1b1c1f}
+.out pre{background:#000;color:var(--soft)}
+details{border:1px solid var(--line);border-radius:8px;padding:0 14px 4px;background:#000}
 summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700}
 details[open] summary{color:var(--y)}
 .ok{color:var(--g);font-weight:700}.no{color:var(--bad);font-weight:700}.skip{color:var(--com)}
 table.t{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 table.t th,table.t td{border:1px solid var(--line);padding:8px 10px;text-align:center}
 table.t th{color:var(--soft);font-weight:600}
-table.t tr.on td{background:#3a3520;color:#fff;font-weight:700}
+table.t tr.on td{background:#3d3700;color:#fff;font-weight:700}
 /* 목록 */
 .group h2{margin:6px 0 10px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
@@ -70,10 +72,29 @@ table.t tr.on td{background:#3a3520;color:#fff;font-weight:700}
 .card b{display:block;font-size:17px;line-height:1.4;margin:4px 0}
 .card span{display:block;color:var(--soft);font-size:14.5px;line-height:1.5}
 @media(max-width:560px){pre{font-size:13px}main{padding:18px 14px 56px}}
+/* ---- 메인 사이트와 같은 고대비 코더 테마 ---- */
+body{font-family:"IBM Plex Sans KR",system-ui,sans-serif}
+.mono,pre,.stat b,.ctl output,input[type=text],h2,.card small,.crumb,summary,.bar strong{font-family:var(--mono)}
+header{background:#000;border-bottom:2px solid #fff}
+.bar strong{color:#fff;font-size:17px}.bar strong::before{content:"ai";color:var(--y)}.bar strong::after{content:"_";color:var(--y);animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.bar a{border:0;border-radius:4px;color:#fff;font-family:var(--mono);font-weight:600}.bar a::before{content:"~/";color:var(--c)}.bar a:hover{background:var(--y);color:#000}.bar a:hover::before{color:#000}
+a,.crumb a{color:var(--c)}
+h1::before{content:"> ";color:var(--y)}h1{font-family:var(--mono);letter-spacing:-.01em}
+h2{color:var(--y)}
+section,.card,details,pre,.stat,table.t th,table.t td,input[type=text],button{border-width:1.5px;border-color:#fff}
+section,.card,details{border-radius:6px}pre{border-radius:6px}button,input[type=text]{border-radius:4px}
+.card:hover,.card:focus-visible{border-color:var(--y);box-shadow:4px 4px 0 var(--y)}
+.card small{color:var(--c)}.card small::before{content:"// ";color:var(--g)}
+.stat{border:0;border-top:2px solid var(--y);border-radius:0}.stat.main b,.stat b{color:var(--y)}
+button{font-family:var(--mono);font-weight:600}button:hover:not(:disabled){border-color:var(--y);color:var(--y)}button[aria-pressed=true]{background:var(--y);color:#000;border-color:var(--y)}
+summary::before{content:"$ ";color:var(--g)}details[open] summary{color:var(--y)}
+.out pre{color:var(--g)}table.t th{color:var(--y)}table.t tr.on td{background:var(--y);color:#000}
+.k{color:var(--kw);font-weight:700}.f{color:var(--fn)}.n{color:var(--num)}.s{color:var(--str)}.c{color:var(--com);font-style:italic}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--c)}
 </style>
 </head>
 <body>
-<header><div class="bar"><strong>실험실</strong><a href="#" id="list">실험 목록</a><a href="index.html#home" id="home">← 홈</a><a href="index.html#notes">복습 노트</a></div></header>
+<header><div class="bar"><strong>_lab.py</strong><a href="#" id="list">실험 목록</a><a href="index.html#home" id="home">home</a><a href="index.html#notes">notes</a></div></header>
 <main id="app"></main>
 <script>
 {
@@ -96,19 +117,19 @@ function bars(items, o = {}) {           // items: [label, value, color?, note?]
   const H = o.h || 260, L = 16, R = 16, T = 26, B = 40, n = items.length;
   const max = o.max ?? Math.max(1, ...items.map(i => i[1] ?? 0), o.ref ?? 0);
   const slot = (W - L - R) / n, bw = Math.min(o.bw || 64, slot * .62), sy = v => T + (1 - v / max) * (H - T - B);
-  let g = `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#8a8d93"/>`;
+  let g = `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#fff"/>`;
   items.forEach(([lab, v, col, note], i) => {
     const cx = L + slot * (i + .5), fs = n > 10 ? 11 : 13;
     if (v == null) {
-      g += `<rect x="${cx - bw / 2}" y="${T + 20}" width="${bw}" height="${H - B - T - 20}" fill="none" stroke="#8a8d93" stroke-dasharray="5 4"/><text x="${cx}" y="${(T + H - B) / 2 + 10}" fill="#c9c6bf" font-size="13" text-anchor="middle">빈칸</text>`;
+      g += `<rect x="${cx - bw / 2}" y="${T + 20}" width="${bw}" height="${H - B - T - 20}" fill="none" stroke="#fff" stroke-dasharray="5 4"/><text x="${cx}" y="${(T + H - B) / 2 + 10}" fill="#fff" font-size="13" text-anchor="middle">빈칸</text>`;
     } else {
       const y = sy(Math.max(0, v));
-      g += `<rect x="${cx - bw / 2}" y="${y}" width="${bw}" height="${H - B - y}" rx="3" fill="${col || '#6cc8ff'}"/>`;
-      g += `<text x="${cx}" y="${y - 7}" fill="#e6e3dc" font-size="${fs + 1}" font-weight="700" text-anchor="middle">${esc(note ?? (o.fmt ? o.fmt(v) : v))}</text>`;
+      g += `<rect x="${cx - bw / 2}" y="${y}" width="${bw}" height="${H - B - y}" rx="3" fill="${col || '#00e5ff'}"/>`;
+      g += `<text x="${cx}" y="${y - 7}" fill="#fff" font-size="${fs + 1}" font-weight="700" text-anchor="middle">${esc(note ?? (o.fmt ? o.fmt(v) : v))}</text>`;
     }
-    g += `<text x="${cx}" y="${H - B + 20}" fill="#c9c6bf" font-size="${fs}" text-anchor="middle">${esc(lab)}</text>`;
+    g += `<text x="${cx}" y="${H - B + 20}" fill="#fff" font-size="${fs}" text-anchor="middle">${esc(lab)}</text>`;
   });
-  if (o.ref != null) { const y = sy(o.ref); g += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="#ffd75f" stroke-width="2" stroke-dasharray="7 5"/><text x="${W - R}" y="${y - 6}" fill="#ffd75f" font-size="13" font-weight="700" text-anchor="end">${esc(o.refLabel || o.ref)}</text>`; }
+  if (o.ref != null) { const y = sy(o.ref); g += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="#ffe600" stroke-width="2" stroke-dasharray="7 5"/><text x="${W - R}" y="${y - 6}" fill="#ffe600" font-size="13" font-weight="700" text-anchor="end">${esc(o.refLabel || o.ref)}</text>`; }
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label || '막대그래프')}">${g}</svg>`;
 }
 const gray = v => `rgb(${v},${v},${v})`;
@@ -118,11 +139,11 @@ function grids(panels, o = {}) {        // panels: [title, matrix, {hi:Set('r,c'
   const H = rows * cell + 34;
   let x = 0, g = '';
   panels.forEach(([title, m, opt = {}]) => {
-    g += `<text x="${x}" y="16" fill="#e6e3dc" font-size="13" font-weight="700">${esc(title)}</text>`;
+    g += `<text x="${x}" y="16" fill="#fff" font-size="13" font-weight="700">${esc(title)}</text>`;
     m.forEach((row, r) => row.forEach((v, c) => {
       const px = x + c * cell, py = 26 + r * cell, hi = opt.hi && opt.hi.has(r + ',' + c);
-      g += `<rect x="${px}" y="${py}" width="${cell - 2}" height="${cell - 2}" fill="${opt.color ? opt.color(v) : gray(Math.max(0, Math.min(255, v)))}" stroke="${hi ? '#ffd75f' : '#4a4d53'}" stroke-width="${hi ? 3 : 1}"/>`;
-      if (opt.num !== false && cell >= 26) g += `<text x="${px + (cell - 2) / 2}" y="${py + cell / 2 + 4}" fill="${v > 140 ? '#111' : '#f0efe9'}" font-size="${cell >= 44 ? 14 : 11}" text-anchor="middle" font-family="ui-monospace,monospace">${v}</text>`;
+      g += `<rect x="${px}" y="${py}" width="${cell - 2}" height="${cell - 2}" fill="${opt.color ? opt.color(v) : gray(Math.max(0, Math.min(255, v)))}" stroke="${hi ? '#ffe600' : '#fff'}" stroke-width="${hi ? 3 : 1}"/>`;
+      if (opt.num !== false && cell >= 26) g += `<text x="${px + (cell - 2) / 2}" y="${py + cell / 2 + 4}" fill="${v > 140 ? '#111' : '#fff'}" font-size="${cell >= 44 ? 14 : 11}" text-anchor="middle" font-family="ui-monospace,monospace">${v}</text>`;
     }));
     x += m[0].length * cell + gap;
   });
@@ -131,15 +152,15 @@ function grids(panels, o = {}) {        // panels: [title, matrix, {hi:Set('r,c'
 function axes(x0, x1, y0, y1, o) {     // 좌표 변환과 축
   const H = o.h || 300, L = o.L ?? 48, R = 18, T = 18, B = 40;
   const sx = v => L + (v - x0) / (x1 - x0) * (W - L - R), sy = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
-  let g = `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#8a8d93"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="#8a8d93"/>`;
-  (o.xt || []).forEach(v => g += `<text x="${sx(v)}" y="${H - B + 20}" fill="#c9c6bf" font-size="12" text-anchor="middle">${v}</text>`);
-  (o.yt || []).forEach(v => g += `<text x="${L - 6}" y="${sy(v) + 4}" fill="#c9c6bf" font-size="12" text-anchor="end">${o.yf ? o.yf(v) : v}</text>`);
-  if (o.xl) g += `<text x="${W - R}" y="${H - 4}" fill="#c9c6bf" font-size="12" text-anchor="end">${esc(o.xl)}</text>`;
-  if (o.yl) g += `<text x="${L + 6}" y="${T + 10}" fill="#c9c6bf" font-size="12">${esc(o.yl)}</text>`;
+  let g = `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#fff"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="#fff"/>`;
+  (o.xt || []).forEach(v => g += `<text x="${sx(v)}" y="${H - B + 20}" fill="#fff" font-size="12" text-anchor="middle">${v}</text>`);
+  (o.yt || []).forEach(v => g += `<text x="${L - 6}" y="${sy(v) + 4}" fill="#fff" font-size="12" text-anchor="end">${o.yf ? o.yf(v) : v}</text>`);
+  if (o.xl) g += `<text x="${W - R}" y="${H - 4}" fill="#fff" font-size="12" text-anchor="end">${esc(o.xl)}</text>`;
+  if (o.yl) g += `<text x="${L + 6}" y="${T + 10}" fill="#fff" font-size="12">${esc(o.yl)}</text>`;
   return {sx, sy, H, g, L, R, T, B};
 }
 const svg = (H, g, label) => `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${g}</svg>`;
-const tri = (cx, cy, h, fill) => `<polygon points="${cx},${cy - h} ${cx - h},${cy + h * .8} ${cx + h},${cy + h * .8}" fill="${fill}" stroke="#1e1f22" stroke-width="2"/>`;
+const tri = (cx, cy, h, fill) => `<polygon points="${cx},${cy - h} ${cx - h},${cy + h * .8} ${cx + h},${cy + h * .8}" fill="${fill}" stroke="#000" stroke-width="2"/>`;
 const ul = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
 const ok = b => b ? '<span class="ok">참</span>' : '<span class="no">거짓</span>';
 
@@ -159,7 +180,7 @@ EX.push({id: '2026-10-29-d01-movie-fare', g: 0, day: '1일차', t: '영화 요�
   fee(s, age = s.age) { const r = this.rules(s); for (let i = 0; i < 3; i++) if (age <= r[i][0]) return [r[i][1], i]; return [6000, 3]; },
   viz(s) {
     const a = axes(0, 91, 0, 1, {h: 170, L: 16, xt: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90], xl: '나이'});
-    const col = {0: '#9be36a', 5000: '#6cc8ff', 12000: '#ff9e44', 6000: '#c39bff'};
+    const col = {0: '#7cff6b', 5000: '#00e5ff', 12000: '#ff4fd8', 6000: '#c39bff'};
     let g = a.g, start = 0;
     for (let x = 1; x <= 91; x++) {
       if (x === 91 || this.fee(s, x)[0] !== this.fee(s, start)[0]) {
@@ -170,7 +191,7 @@ EX.push({id: '2026-10-29-d01-movie-fare', g: 0, day: '1일차', t: '영화 요�
       }
     }
     const mx = a.sx(s.age + .5);
-    g += `<line x1="${mx}" y1="28" x2="${mx}" y2="108" stroke="#fff" stroke-width="3"/><text x="${mx}" y="22" fill="#ffd75f" font-size="14" font-weight="700" text-anchor="middle">${s.age}세</text>`;
+    g += `<line x1="${mx}" y1="28" x2="${mx}" y2="108" stroke="#fff" stroke-width="3"/><text x="${mx}" y="22" fill="#ffe600" font-size="14" font-weight="700" text-anchor="middle">${s.age}세</text>`;
     return svg(a.H, g, '나이 구간별 요금 띠와 현재 나이');
   },
   stats(s) { const [f, i] = this.fee(s); return [['요금', won(f) + '원', 1], ['처음 참이 된 줄', i < 3 ? `${i + 1}번째 조건` : 'else']]; },
@@ -191,7 +212,7 @@ EX.push({id: '2026-10-30-d02-loop-count-sum', g: 0, day: '2일차', t: '반복�
   q: '첫날 개수, 늘리는 양, 날 수를 바꾸면 합계는 어떻게 될까?', hint: 'for i in range(n)이 i를 0부터 n−1까지 돌며 today를 만들고 total에 더합니다.',
   controls: [{k: 'a', type: 'range', label: '첫날 개수', min: 0, max: 30, def: 10}, {k: 'd', type: 'range', label: '하루에 늘리는 양', min: 0, max: 10, def: 5}, {k: 'n', type: 'range', label: '날 수', min: 1, max: 14, def: 7}],
   days: s => Array.from({length: s.n}, (_, i) => s.a + s.d * i),
-  viz(s) { return bars(this.days(s).map((v, i) => [`${i + 1}일`, v, '#6cc8ff']), {label: '날마다 개수'}); },
+  viz(s) { return bars(this.days(s).map((v, i) => [`${i + 1}일`, v, '#00e5ff']), {label: '날마다 개수'}); },
   stats(s) { const d = this.days(s); return [['합계 total', d.reduce((x, y) => x + y, 0), 1], ['마지막 날', d[d.length - 1]]]; },
   code: s => [`total = 0`, `»for i in range(${s.n}):`, `»    today = ${s.a} + ${s.d} * i`, `    total = total + today`, `print(total)`],
   out(s) { return String(this.days(s).reduce((x, y) => x + y, 0)); },
@@ -208,7 +229,7 @@ EX.push({id: '2026-11-02-d03-while-list', g: 0, day: '3일차', t: '리스트에
   controls: [0, 1, 2, 3].map(i => ({k: 'v' + i, type: 'range', label: `${i + 1}번째 점수`, min: 1, max: 100, def: [70, 85, 90, 65][i]})),
   sc: s => [s.v0, s.v1, s.v2, s.v3],
   calc(s) { const a = this.sc(s), avg = a.reduce((x, y) => x + y, 0) / a.length; return {a, avg, above: a.filter(x => x > avg).length}; },
-  viz(s) { const {a, avg} = this.calc(s); return bars(a.map(v => [String(v), v, v > avg ? '#ff9e44' : '#6cc8ff']), {max: 100, ref: avg, refLabel: `평균 ${pyF(avg)}`, label: '점수와 평균선'}); },
+  viz(s) { const {a, avg} = this.calc(s); return bars(a.map(v => [String(v), v, v > avg ? '#ff4fd8' : '#00e5ff']), {max: 100, ref: avg, refLabel: `평균 ${pyF(avg)}`, label: '점수와 평균선'}); },
   stats(s) { const c = this.calc(s); return [['평균 avg', pyF(c.avg)], ['평균보다 높은 사람', c.above + '명', 1]]; },
   code: s => [`»inputs = [${s.v0}, ${s.v1}, ${s.v2}, ${s.v3}, 0]   # input() 대신 미리 적은 값, 0은 끝 신호`, `scores = []`, `i = 0`, `while True:`, `    s = inputs[i]`, `    i += 1`, `    if s == 0:`, `        break`, `    scores.append(s)`, ``,
     `avg = sum(scores) / len(scores)`, `above = 0`, `for s in scores:`, `    if s > avg:`, `        above += 1`, `print(avg, above)`],
@@ -224,12 +245,12 @@ EX.push({id: '2026-11-03-d04-func-slice-sort', g: 0, day: '4일차', t: '슬라�
              {k: 'm', type: 'choice', label: '정렬 방법', def: 0, options: [[0, 'new = sorted(nums)'], [1, 'new = nums.sort()']]}],
   N: [5, 3, 9, 1, 7],
   viz(s) { const N = this.N, after = s.m ? [...N].sort((x, y) => x - y) : N, cw = 80, x0 = 60;
-    let g = `<text x="0" y="58" fill="#c9c6bf" font-size="13">처음</text><text x="0" y="168" fill="#c9c6bf" font-size="13">마지막</text>`;
+    let g = `<text x="0" y="58" fill="#fff" font-size="13">처음</text><text x="0" y="168" fill="#fff" font-size="13">마지막</text>`;
     N.forEach((v, i) => { const on = i >= s.a && i < s.b;
-      g += `<text x="${x0 + i * cw + 36}" y="16" fill="#c9c6bf" font-size="12" text-anchor="middle">[${i}]</text>`;
-      g += `<rect x="${x0 + i * cw}" y="26" width="72" height="52" rx="6" fill="${on ? '#ffd75f' : '#141517'}" stroke="#8a8d93"/><text x="${x0 + i * cw + 36}" y="60" fill="${on ? '#111' : '#e6e3dc'}" font-size="20" font-weight="700" text-anchor="middle">${v}</text>`; });
-    after.forEach((v, i) => { g += `<rect x="${x0 + i * cw}" y="136" width="72" height="52" rx="6" fill="${s.m ? '#3a2a1a' : '#141517'}" stroke="${s.m ? '#ff9e44' : '#8a8d93'}"/><text x="${x0 + i * cw + 36}" y="170" fill="#e6e3dc" font-size="20" font-weight="700" text-anchor="middle">${v}</text>`; });
-    g += `<text x="${x0 + 5 * cw + 10}" y="58" fill="#ffd75f" font-size="13">노랑 = nums[${s.a}:${s.b}]</text><text x="${x0 + 5 * cw + 10}" y="168" fill="${s.m ? '#ff9e44' : '#9be36a'}" font-size="13">${s.m ? '원본이 바뀜' : '원본 그대로'}</text>`;
+      g += `<text x="${x0 + i * cw + 36}" y="16" fill="#fff" font-size="12" text-anchor="middle">[${i}]</text>`;
+      g += `<rect x="${x0 + i * cw}" y="26" width="72" height="52" rx="6" fill="${on ? '#ffe600' : '#000'}" stroke="#fff"/><text x="${x0 + i * cw + 36}" y="60" fill="${on ? '#111' : '#fff'}" font-size="20" font-weight="700" text-anchor="middle">${v}</text>`; });
+    after.forEach((v, i) => { g += `<rect x="${x0 + i * cw}" y="136" width="72" height="52" rx="6" fill="${s.m ? '#3a0f33' : '#000'}" stroke="${s.m ? '#ff4fd8' : '#fff'}"/><text x="${x0 + i * cw + 36}" y="170" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">${v}</text>`; });
+    g += `<text x="${x0 + 5 * cw + 10}" y="58" fill="#ffe600" font-size="13">노랑 = nums[${s.a}:${s.b}]</text><text x="${x0 + 5 * cw + 10}" y="168" fill="${s.m ? '#ff4fd8' : '#7cff6b'}" font-size="13">${s.m ? '원본이 바뀜' : '원본 그대로'}</text>`;
     return svg(206, g, '리스트 칸과 잘린 부분'); },
   calc(s) { const part = this.N.slice(s.a, s.b), sorted = [...this.N].sort((x, y) => x - y); return {part, nw: s.m ? null : sorted, nums: s.m ? sorted : this.N}; },
   stats(s) { const c = this.calc(s); return [['part', pyList(c.part), 1], ['new', c.nw ? pyList(c.nw) : 'None'], ['nums (마지막)', pyList(c.nums)]]; },
@@ -246,7 +267,7 @@ EX.push({id: '2026-11-04-d05-return-change', g: 0, day: '5일차', t: '거스름
   controls: [{k: 'm', type: 'range', label: '거스름돈 money (원)', min: 0, max: 5000, step: 10, def: 1870}, {k: 'c', type: 'choice', label: '동전 종류', def: 0, options: [[0, '500·100·50·10'], [1, '50원 없이 500·100·10']]}],
   coins: s => s.c ? [500, 100, 10] : [500, 100, 50, 10],
   calc(s) { let m = s.m; const steps = []; for (const c of this.coins(s)) { steps.push([c, m, Math.floor(m / c), m % c]); m = m % c; } return steps; },
-  viz(s) { return bars(this.calc(s).map(([c, , q]) => [`${c}원`, q, '#ffd75f']), {max: Math.max(5, ...this.calc(s).map(x => x[2])), label: '동전별 개수'}); },
+  viz(s) { return bars(this.calc(s).map(([c, , q]) => [`${c}원`, q, '#ffe600']), {max: Math.max(5, ...this.calc(s).map(x => x[2])), label: '동전별 개수'}); },
   stats(s) { const st = this.calc(s); return [['counts', pyList(st.map(x => x[2])), 1], ['동전 모두', st.reduce((a, x) => a + x[2], 0) + '개']]; },
   code: s => [`def change(money):`, `    counts = []`, `»    for coin in [${s.c ? '500, 100, 10' : '500, 100, 50, 10'}]:`, `        counts.append(money // coin)`, `        money = money % coin`, `    return counts`, ``, `»print(change(${s.m}))`],
   out(s) { return pyList(this.calc(s).map(x => x[2])); },
@@ -260,10 +281,10 @@ EX.push({id: '2026-11-05-d06-regex-exception', g: 0, day: '6일차', t: '아이�
   q: '이 아이디는 [a-z][a-z0-9]{4,11} 규칙을 통과할까?', hint: '아이디를 직접 쳐 보세요. 글자마다 규칙에 맞는지 색으로 보여 줍니다.',
   controls: [{k: 't', type: 'text', label: '아이디 text', def: 'cat2026', max: 16, samples: ['cat2026', 'a1234', '1abcd', 'abc', 'hello_world', 'abcdefghijkl', 'abcdefghijklm', 'Cat2026', '아이디abc', 'a"b\\cde', '', 'abcd ']}],
   test: t => /^[a-z][a-z0-9]{4,11}$/.test(t),
-  viz(s) { const ch = [...s.t]; if (!ch.length) return svg(80, `<text x="0" y="40" fill="#c9c6bf" font-size="15">아이디를 입력해 보세요</text>`, '빈 입력');
+  viz(s) { const ch = [...s.t]; if (!ch.length) return svg(80, `<text x="0" y="40" fill="#fff" font-size="15">아이디를 입력해 보세요</text>`, '빈 입력');
     const cw = Math.min(44, W / Math.max(ch.length, 1));
     let g = ch.map((c, i) => { const good = i === 0 ? /[a-z]/.test(c) : /[a-z0-9]/.test(c) && i < 12;
-      return `<rect x="${i * cw}" y="10" width="${cw - 4}" height="46" rx="5" fill="${good ? '#20361f' : '#3d1f1f'}" stroke="${good ? '#9be36a' : '#ff6b6b'}"/><text x="${i * cw + (cw - 4) / 2}" y="40" fill="#f0efe9" font-size="18" text-anchor="middle" font-family="ui-monospace,monospace">${esc(c === ' ' ? '␣' : c)}</text><text x="${i * cw + (cw - 4) / 2}" y="76" fill="#c9c6bf" font-size="11" text-anchor="middle">${i + 1}</text>`; }).join('');
+      return `<rect x="${i * cw}" y="10" width="${cw - 4}" height="46" rx="5" fill="${good ? '#20361f' : '#3d1f1f'}" stroke="${good ? '#7cff6b' : '#ff6b6b'}"/><text x="${i * cw + (cw - 4) / 2}" y="40" fill="#fff" font-size="18" text-anchor="middle" font-family="ui-monospace,monospace">${esc(c === ' ' ? '␣' : c)}</text><text x="${i * cw + (cw - 4) / 2}" y="76" fill="#fff" font-size="11" text-anchor="middle">${i + 1}</text>`; }).join('');
     return svg(90, g, '글자별 검사'); },
   stats(s) { return [['valid_id(t)', this.test(s.t) ? 'True' : 'False', 1], ['글자 수', [...s.t].length]]; },
   code: s => [`import re`, ``, `def valid_id(text):`, `    return re.fullmatch(r"[a-z][a-z0-9]{4,11}", text) is not None`, ``, `»t = ${lit(s.t)}`, `print(t, valid_id(t))`],
@@ -278,7 +299,7 @@ EX.push({id: '2026-11-06-d07-dict-date', g: 0, day: '7일차', t: '딕셔너리�
   q: '표를 더하거나 지우면 d와 1등은 어떻게 바뀔까?', hint: '버튼으로 한 표씩 넣어 보세요. 동점이면 누가 1등이 되는지도 확인해 보세요.',
   controls: [{k: 'votes', type: 'votes', def: ['김', '이', '김', '박', '김', '이'], names: ['김', '이', '박', '최']}],
   count(s) { const d = new Map(); for (const v of s.votes) d.set(v, (d.get(v) || 0) + 1); let best = null; for (const [k, v] of d) if (best === null || v > d.get(best)) best = k; return {d, best}; },
-  viz(s) { const {d, best} = this.count(s); return bars([...d].map(([k, v]) => [k, v, k === best ? '#ffd75f' : '#6cc8ff']), {max: Math.max(3, ...d.values()), label: '이름별 표 수'}); },
+  viz(s) { const {d, best} = this.count(s); return bars([...d].map(([k, v]) => [k, v, k === best ? '#ffe600' : '#00e5ff']), {max: Math.max(3, ...d.values()), label: '이름별 표 수'}); },
   stats(s) { const {d, best} = this.count(s); return [['votes', s.votes.length + '표'], ['1등 max(d, key=d.get)', best, 1]]; },
   dict(d) { return '{' + [...d].map(([k, v]) => `${pyStr(k)}: ${v}`).join(', ') + '}'; },
   code: s => [`»votes = [${s.votes.map(v => `"${v}"`).join(', ')}]`, `d = {}`, `for v in votes:`, `    d[v] = d.get(v, 0) + 1`, `print(d)`, `print(max(d, key=d.get))`],
@@ -295,9 +316,9 @@ EX.push({id: '2026-11-09-d08-file-csv', g: 0, day: '8일차', t: 'CSV로 저장�
   viz(s) { const steps = [[`{'score': ${s.v}}`, '숫자'], [`파일 안: ${s.v}`, '글자'], [`'${s.v}'`, '문자열로 읽힘'], s.conv ? [`${s.v}`, 'int()로 숫자'] : [`'${s.v}' * 2`, `→ '${String(s.v).repeat(2)}'`]];
     const bw = 142, gap = 24;
     let g = steps.map(([a, b], i) => { const x = i * (bw + gap), last = i === 3;
-      return `<rect x="${x}" y="16" width="${bw}" height="78" rx="8" fill="#141517" stroke="${last ? (s.conv ? '#9be36a' : '#ff6b6b') : '#8a8d93'}" stroke-width="${last ? 2.5 : 1}"/>
-        <text x="${x + bw / 2}" y="48" fill="#f0efe9" font-size="15" font-weight="700" text-anchor="middle" font-family="ui-monospace,monospace">${esc(a)}</text>
-        <text x="${x + bw / 2}" y="76" fill="#c9c6bf" font-size="13" text-anchor="middle">${esc(b)}</text>` + (i < 3 ? `<text x="${x + bw + gap / 2}" y="60" fill="#ffd75f" font-size="18" text-anchor="middle">→</text>` : ''); }).join('');
+      return `<rect x="${x}" y="16" width="${bw}" height="78" rx="8" fill="#000" stroke="${last ? (s.conv ? '#7cff6b' : '#ff6b6b') : '#fff'}" stroke-width="${last ? 2.5 : 1}"/>
+        <text x="${x + bw / 2}" y="48" fill="#fff" font-size="15" font-weight="700" text-anchor="middle" font-family="ui-monospace,monospace">${esc(a)}</text>
+        <text x="${x + bw / 2}" y="76" fill="#fff" font-size="13" text-anchor="middle">${esc(b)}</text>` + (i < 3 ? `<text x="${x + bw + gap / 2}" y="60" fill="#ffe600" font-size="18" text-anchor="middle">→</text>` : ''); }).join('');
     return svg(110, g, '숫자가 파일을 지나가는 길'); },
   stats(s) { return [['type(value)', s.conv ? "<class 'int'>" : "<class 'str'>"], ['value * 2', s.conv ? s.v * 2 : String(s.v).repeat(2), 1]]; },
   code: s => [`import csv`, ``, `»rows = [{"name": "a", "score": ${s.v}}]`, `with open("scores.csv", "w", encoding="utf-8", newline="") as f:`, `    w = csv.DictWriter(f, fieldnames=["name", "score"])`, `    w.writeheader()`, `    w.writerows(rows)`, ``,
@@ -399,8 +420,8 @@ EX.push({id: '2026-11-19-d17-pillow-thumbnail-menu', g: 1, day: '17일차', t: '
     if (x / y >= asp) x = ra(y * asp, n => Math.abs(asp - n / y)); else y = ra(x / asp, n => n === 0 ? 0 : Math.abs(asp - x / n));
     return [x, y]; },
   viz(s) { const [x, y] = this.size(s), m = Math.max(s.w, s.h, s.bw, s.bh), k = 220 / m, H = 260;
-    const box = (X, w, h, col, dash, lab) => `<rect x="${X}" y="${H - 30 - h * k}" width="${Math.max(1, w * k)}" height="${Math.max(1, h * k)}" fill="${dash ? 'none' : col}" fill-opacity=".35" stroke="${col}" stroke-width="2" ${dash ? 'stroke-dasharray="6 4"' : ''}/><text x="${X}" y="${H - 8}" fill="#e6e3dc" font-size="13">${lab}</text>`;
-    return svg(H, box(0, s.w, s.h, '#6cc8ff', 0, `원본 ${s.w}×${s.h}`) + box(260, s.bw, s.bh, '#ffd75f', 1, `상자 ${s.bw}×${s.bh}`) + box(450, x, y, '#9be36a', 0, `결과 ${x}×${y}`), '원본, 상자, 결과 크기 비교'); },
+    const box = (X, w, h, col, dash, lab) => `<rect x="${X}" y="${H - 30 - h * k}" width="${Math.max(1, w * k)}" height="${Math.max(1, h * k)}" fill="${dash ? 'none' : col}" fill-opacity=".35" stroke="${col}" stroke-width="2" ${dash ? 'stroke-dasharray="6 4"' : ''}/><text x="${X}" y="${H - 8}" fill="#fff" font-size="13">${lab}</text>`;
+    return svg(H, box(0, s.w, s.h, '#00e5ff', 0, `원본 ${s.w}×${s.h}`) + box(260, s.bw, s.bh, '#ffe600', 1, `상자 ${s.bw}×${s.bh}`) + box(450, x, y, '#7cff6b', 0, `결과 ${x}×${y}`), '원본, 상자, 결과 크기 비교'); },
   stats(s) { const [x, y] = this.size(s); return [['img.size', `(${x}, ${y})`, 1], ['비율 (가로÷세로)', `${(s.w / s.h).toFixed(3)} → ${(x / y).toFixed(3)}`]]; },
   code: s => [`from PIL import Image`, ``, `»img = Image.new("RGB", (${s.w}, ${s.h}))   # 실제로는 Image.open(경로)`, `»img.thumbnail((${s.bw}, ${s.bh}))`, `print(img.size)`],
   out(s) { const [x, y] = this.size(s); return `(${x}, ${y})`; },
@@ -415,7 +436,7 @@ EX.push({id: '2026-11-20-d18-canvas-gray-bbox', g: 1, day: '18일차', t: '그�
   q: '같은 255라도 빨강·초록·파랑은 흑백에서 얼마나 밝을까?', hint: 'R·G·B를 움직여 Pillow 흑백 값과 단순 평균을 비교해 보세요.',
   controls: [{k: 'r', type: 'range', label: '빨강 R', min: 0, max: 255, def: 255}, {k: 'g', type: 'range', label: '초록 G', min: 0, max: 255, def: 0}, {k: 'b', type: 'range', label: '파랑 B', min: 0, max: 255, def: 0}],
   L: s => (s.r * 19595 + s.g * 38470 + s.b * 7471 + 0x8000) >> 16,
-  viz(s) { const L = this.L(s), avg = Math.floor((s.r + s.g + s.b) / 3), sw = (x, col, lab, val) => `<rect x="${x}" y="10" width="180" height="110" rx="8" fill="${col}" stroke="#4a4d53"/><text x="${x}" y="144" fill="#e6e3dc" font-size="14" font-weight="700">${lab}</text><text x="${x}" y="164" fill="#c9c6bf" font-size="13">${val}</text>`;
+  viz(s) { const L = this.L(s), avg = Math.floor((s.r + s.g + s.b) / 3), sw = (x, col, lab, val) => `<rect x="${x}" y="10" width="180" height="110" rx="8" fill="${col}" stroke="#fff"/><text x="${x}" y="144" fill="#fff" font-size="14" font-weight="700">${lab}</text><text x="${x}" y="164" fill="#fff" font-size="13">${val}</text>`;
     return svg(176, sw(0, `rgb(${s.r},${s.g},${s.b})`, '컬러', `(${s.r}, ${s.g}, ${s.b})`) + sw(220, gray(L), 'convert("L")', `밝기 ${L}`) + sw(440, gray(avg), '단순 평균', `밝기 ${avg}`), '컬러, 흑백, 단순 평균 비교'); },
   stats(s) { return [['convert("L")', this.L(s), 1], ['sum(rgb) // 3', Math.floor((s.r + s.g + s.b) / 3)]]; },
   code: s => [`from PIL import Image`, ``, `»rgb = (${s.r}, ${s.g}, ${s.b})`, `px = Image.new("RGB", (1, 1), rgb).convert("L").getpixel((0, 0))`, `print(rgb, px)`, `print(sum(rgb) // 3)   # 단순 평균과 비교`],
@@ -432,7 +453,7 @@ EX.push({id: '2026-11-17-d15-tk-fare-grid', g: 2, day: '15일차', t: '화면과
   viz(s) { const top = this.fare(40, s.st), a = axes(0, 40, 1300, Math.ceil((top + 100) / 100) * 100, {h: 280, xt: [0, 10, 20, 30, 40], yt: [1400, top], xl: 'km', L: 52});
     let d = ''; for (let k = 0; k <= 40; k++) { const f = this.fare(k, s.st); d += (k ? `L${a.sx(k)},${a.sy(this.fare(k - 1, s.st))} L${a.sx(k)},${a.sy(f)} ` : `M${a.sx(0)},${a.sy(f)} `); }
     const f = this.fare(s.km, s.st);
-    return svg(a.H, a.g + `<path d="${d}" fill="none" stroke="#6cc8ff" stroke-width="2.5"/><circle cx="${a.sx(s.km)}" cy="${a.sy(f)}" r="8" fill="#ffd75f"/><text x="${a.sx(s.km) + 12}" y="${a.sy(f) - 10}" fill="#ffd75f" font-size="14" font-weight="700">${s.km}km · ${won(f)}원</text>`, '거리별 요금 계단 그래프'); },
+    return svg(a.H, a.g + `<path d="${d}" fill="none" stroke="#00e5ff" stroke-width="2.5"/><circle cx="${a.sx(s.km)}" cy="${a.sy(f)}" r="8" fill="#ffe600"/><text x="${a.sx(s.km) + 12}" y="${a.sy(f) - 10}" fill="#ffe600" font-size="14" font-weight="700">${s.km}km · ${won(f)}원</text>`, '거리별 요금 계단 그래프'); },
   stats(s) { return [['fare(km)', won(this.fare(s.km, s.st)) + '원', 1], ['추가 구간', s.km <= 10 ? '0' : `ceil(${s.km - 10} ÷ ${s.st}) = ${Math.ceil((s.km - 10) / s.st)}`]]; },
   code: s => [`import math`, ``, `def fare(km):`, `    if km <= 10:`, `        return 1400`, `»    return 1400 + math.ceil((km - 10) / ${s.st}) * 100`, ``, `»km = ${s.km}`, `print(km, fare(km))`, ``, `# 화면에서는 버튼 명령에서 함수만 부른다`, `# result_label.config(text=f"{fare(int(entry.get()))}원")`],
   out(s) { return `${s.km} ${this.fare(s.km, s.st)}`; },
@@ -448,9 +469,9 @@ EX.push({id: '2026-11-18-d16-tk-signup-center', g: 2, day: '16일차', t: '회�
              {k: 'pw2', type: 'text', label: '비밀번호 확인 pw2', def: '1235', max: 20, samples: ['1235', 'abcd1234', '12345678', '']}],
   checks(s) { return [!/^[a-z0-9]{5,12}$/.test(s.uid), [...s.pw].length < 8, s.pw !== s.pw2]; },
   viz(s) { const c = this.checks(s), steps = ['아이디 규칙', '비밀번호 8자', '두 비밀번호 비교'];
-    let g = steps.map((t, i) => `<rect x="${i * 160}" y="10" width="140" height="64" rx="8" fill="${c[i] ? '#3d1f1f' : '#20361f'}" stroke="${c[i] ? '#ff6b6b' : '#9be36a'}"/><text x="${i * 160 + 70}" y="38" fill="#f0efe9" font-size="14" font-weight="700" text-anchor="middle">${t}</text><text x="${i * 160 + 70}" y="60" fill="${c[i] ? '#ff6b6b' : '#9be36a'}" font-size="13" text-anchor="middle">${c[i] ? '오류 추가' : '통과'}</text>`).join('');
+    let g = steps.map((t, i) => `<rect x="${i * 160}" y="10" width="140" height="64" rx="8" fill="${c[i] ? '#3d1f1f' : '#20361f'}" stroke="${c[i] ? '#ff6b6b' : '#7cff6b'}"/><text x="${i * 160 + 70}" y="38" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">${t}</text><text x="${i * 160 + 70}" y="60" fill="${c[i] ? '#ff6b6b' : '#7cff6b'}" font-size="13" text-anchor="middle">${c[i] ? '오류 추가' : '통과'}</text>`).join('');
     const n = c.filter(Boolean).length;
-    g += `<rect x="480" y="10" width="156" height="64" rx="8" fill="#141517" stroke="${n ? '#ff6b6b' : '#9be36a'}" stroke-width="2.5"/><text x="558" y="38" fill="#f0efe9" font-size="14" font-weight="700" text-anchor="middle">errors</text><text x="558" y="60" fill="${n ? '#ff6b6b' : '#9be36a'}" font-size="13" text-anchor="middle">${n ? n + '개 → 가입 막기' : '[] → 가입 성공'}</text>`;
+    g += `<rect x="480" y="10" width="156" height="64" rx="8" fill="#000" stroke="${n ? '#ff6b6b' : '#7cff6b'}" stroke-width="2.5"/><text x="558" y="38" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">errors</text><text x="558" y="60" fill="${n ? '#ff6b6b' : '#7cff6b'}" font-size="13" text-anchor="middle">${n ? n + '개 → 가입 막기' : '[] → 가입 성공'}</text>`;
     return svg(86, g, '검사 세 개와 결과'); },
   list(s) { return ERR.filter((_, i) => this.checks(s)[i]); },
   stats(s) { return [['오류 개수', this.list(s).length + '개', 1], ['pw 글자 수', [...s.pw].length]]; },
@@ -484,7 +505,7 @@ EX.push({id: '2026-11-24-d20-pandas-groupby-csv', g: 2, day: '20일차', t: 'gro
     const f = {sum: a => a.reduce((x, y) => x + y, 0), mean: a => a.reduce((x, y) => x + y, 0) / a.length, max: a => Math.max(...a), count: a => a.length}[s.agg];
     return [['강남', f(g['강남'])], ['홍대', f(g['홍대'])]]; },
   fmt(s, v) { return s.agg === 'mean' ? pyF(v) : String(v); },
-  viz(s) { const r = this.res(s); return bars([...BR.map((b, i) => [`${i + 1}일 ${b}`, s['v' + i], b === '강남' ? '#6cc8ff' : '#ff9e44']), ...r.map(([b, v]) => [`${b} ${AGG[s.agg]}`, v, '#ffd75f', this.fmt(s, v)])], {label: '날짜별 매출과 지점별 요약', fmt: v => v}); },
+  viz(s) { const r = this.res(s); return bars([...BR.map((b, i) => [`${i + 1}일 ${b}`, s['v' + i], b === '강남' ? '#00e5ff' : '#ff4fd8']), ...r.map(([b, v]) => [`${b} ${AGG[s.agg]}`, v, '#ffe600', this.fmt(s, v)])], {label: '날짜별 매출과 지점별 요약', fmt: v => v}); },
   stats(s) { return this.res(s).map(([b, v], i) => [`${b} ${AGG[s.agg]}`, this.fmt(s, v), i === 0]); },
   code: s => [`import pandas as pd`, ``, `cafe = pd.DataFrame({`, `    "지점": ["강남", "홍대", "강남", "홍대", "강남"],`, `»    "매출": [${BR.map((_, i) => s['v' + i]).join(', ')}],`, `})`, `»result = cafe.groupby("지점")["매출"].${s.agg}()`, `print(result.to_dict())`],
   out(s) { return '{' + this.res(s).map(([b, v]) => `${pyStr(b)}: ${this.fmt(s, v)}`).join(', ') + '}'; },
@@ -500,7 +521,7 @@ EX.push({id: '2026-11-25-d21-pandas-quality', g: 2, day: '21일차', t: '결측�
              {k: 'gap', type: 'choice', label: '빈칸(None) 위치', def: 1, options: [[-1, '없음'], [0, '1번'], [1, '2번'], [2, '3번'], [3, '4번']]}, {k: 'f', type: 'choice', label: '처리 방법', def: 'zero', options: Object.entries(FILL).map(([k, v]) => [k, v[0]])}],
   vals(s) { return [0, 1, 2, 3].map(i => i === s.gap ? null : s['v' + i]); },
   mean(s) { const v = this.vals(s), a = s.f === 'zero' ? v.map(x => x ?? 0) : v.filter(x => x !== null); return a.reduce((x, y) => x + y, 0) / a.length; },
-  viz(s) { const m = this.mean(s); return bars(this.vals(s).map((v, i) => [`${i + 1}번`, v, '#6cc8ff']), {max: 100, ref: m, refLabel: `평균 ${pyF(m)}`, label: '값과 평균선'}); },
+  viz(s) { const m = this.mean(s); return bars(this.vals(s).map((v, i) => [`${i + 1}번`, v, '#00e5ff']), {max: 100, ref: m, refLabel: `평균 ${pyF(m)}`, label: '값과 평균선'}); },
   stats(s) { return [['s.isna().sum()', s.gap < 0 ? 0 : 1], [FILL[s.f][1], pyF(this.mean(s)), 1]]; },
   code: s => [`import pandas as pd`, ``, `»s = pd.Series([${this_vals(s).map(x => x === null ? 'None' : x).join(', ')}])`, `print(s.isna().sum())`, `»print(${FILL[s.f][1]})`],
   out(s) { return `${s.gap < 0 ? 0 : 1}\n${pyF(this.mean(s))}`; },
@@ -519,9 +540,9 @@ EX.push({id: '2026-11-26-d22-chart-excel', g: 2, day: '22일차', t: '차트 고
              ...[0, 1, 2, 3].map(i => ({k: 'v' + i, type: 'range', label: `${i + 1}번째 값`, min: 0, max: 400, step: 10, def: [180, 210, 290, 260][i]}))],
   ys: s => [s.v0, s.v1, s.v2, s.v3],
   viz(s) { const xs = KIND[s.kind][0], ys = this.ys(s), top = Math.max(100, ...ys), a = axes(-.5, 3.5, 0, top * 1.15, {h: 280, L: 50, yt: [0, Math.round(top / 2), top]});
-    let g = a.g; xs.forEach((x, i) => g += `<text x="${a.sx(i)}" y="${a.H - a.B + 20}" fill="#c9c6bf" font-size="13" text-anchor="middle">${x}</text>`);
-    if (s.ch === 'bar') ys.forEach((y, i) => g += `<rect x="${a.sx(i) - 32}" y="${a.sy(y)}" width="64" height="${a.sy(0) - a.sy(y)}" fill="#6cc8ff" rx="3"/><text x="${a.sx(i)}" y="${a.sy(y) - 6}" fill="#e6e3dc" font-size="13" text-anchor="middle">${y}</text>`);
-    else { g += `<polyline points="${ys.map((y, i) => `${a.sx(i)},${a.sy(y)}`).join(' ')}" fill="none" stroke="#ff9e44" stroke-width="3"/>`; ys.forEach((y, i) => g += `<circle cx="${a.sx(i)}" cy="${a.sy(y)}" r="6" fill="#ff9e44"/><text x="${a.sx(i)}" y="${a.sy(y) - 12}" fill="#e6e3dc" font-size="13" text-anchor="middle">${y}</text>`); }
+    let g = a.g; xs.forEach((x, i) => g += `<text x="${a.sx(i)}" y="${a.H - a.B + 20}" fill="#fff" font-size="13" text-anchor="middle">${x}</text>`);
+    if (s.ch === 'bar') ys.forEach((y, i) => g += `<rect x="${a.sx(i) - 32}" y="${a.sy(y)}" width="64" height="${a.sy(0) - a.sy(y)}" fill="#00e5ff" rx="3"/><text x="${a.sx(i)}" y="${a.sy(y) - 6}" fill="#fff" font-size="13" text-anchor="middle">${y}</text>`);
+    else { g += `<polyline points="${ys.map((y, i) => `${a.sx(i)},${a.sy(y)}`).join(' ')}" fill="none" stroke="#ff4fd8" stroke-width="3"/>`; ys.forEach((y, i) => g += `<circle cx="${a.sx(i)}" cy="${a.sy(y)}" r="6" fill="#ff4fd8"/><text x="${a.sx(i)}" y="${a.sy(y) - 12}" fill="#fff" font-size="13" text-anchor="middle">${y}</text>`); }
     return svg(a.H, g, KIND[s.kind][1] + ' 차트'); },
   fit: s => (s.kind === 'm') === (s.ch === 'plot'),
   stats(s) { const ys = this.ys(s); return [['어울림', this.fit(s) ? '잘 맞음' : '어색함', 1], ['max(y) - min(y)', Math.max(...ys) - Math.min(...ys)]]; },
@@ -539,13 +560,13 @@ EX.push({id: '2026-11-30-d23-coin-circularity', g: 2, day: '23일차', t: '원�
   calc(s) { let area, per; if (s.shape === 'circle') { area = Math.PI * s.r * s.r; per = 2 * Math.PI * s.r; } else { area = s.n * s.r * s.r * Math.sin(2 * Math.PI / s.n) / 2; per = 2 * s.n * s.r * Math.sin(Math.PI / s.n); }
     const c = 4 * Math.PI * area / per ** 2; return {area, per, c, rc: pyRound(c, 3)}; },
   viz(s) { const c = this.calc(s), R = 100 * s.r / 100, cx = 150, cy = 120;
-    const shape = s.shape === 'circle' ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#6cc8ff" fill-opacity=".35" stroke="#6cc8ff" stroke-width="3"/>`
-      : `<polygon points="${Array.from({length: s.n}, (_, i) => { const t = -Math.PI / 2 + 2 * Math.PI * i / s.n; return `${cx + R * Math.cos(t)},${cy + R * Math.sin(t)}`; }).join(' ')}" fill="#6cc8ff" fill-opacity=".35" stroke="#6cc8ff" stroke-width="3"/>`;
+    const shape = s.shape === 'circle' ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#00e5ff" fill-opacity=".35" stroke="#00e5ff" stroke-width="3"/>`
+      : `<polygon points="${Array.from({length: s.n}, (_, i) => { const t = -Math.PI / 2 + 2 * Math.PI * i / s.n; return `${cx + R * Math.cos(t)},${cy + R * Math.sin(t)}`; }).join(' ')}" fill="#00e5ff" fill-opacity=".35" stroke="#00e5ff" stroke-width="3"/>`;
     const bx = 330, bw = 290, pass = c.c >= .85;
-    return svg(250, `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#8a8d93" stroke-dasharray="4 4"/>${shape}
-      <rect x="${bx}" y="90" width="${bw}" height="28" rx="4" fill="#141517" stroke="#4a4d53"/><rect x="${bx}" y="90" width="${bw * Math.min(1, c.c)}" height="28" rx="4" fill="${pass ? '#9be36a' : '#ff9e44'}"/>
-      <line x1="${bx + bw * .85}" y1="78" x2="${bx + bw * .85}" y2="130" stroke="#ffd75f" stroke-width="2.5"/><text x="${bx + bw * .85}" y="72" fill="#ffd75f" font-size="13" text-anchor="middle">기준 0.85</text>
-      <text x="${bx}" y="160" fill="#e6e3dc" font-size="20" font-weight="700">${c.rc} · ${pass ? '동전' : '동전 아님'}</text><text x="${bx}" y="186" fill="#c9c6bf" font-size="13">1.0이면 완벽한 원</text>`, '모양과 원형도 막대'); },
+    return svg(250, `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#fff" stroke-dasharray="4 4"/>${shape}
+      <rect x="${bx}" y="90" width="${bw}" height="28" rx="4" fill="#000" stroke="#fff"/><rect x="${bx}" y="90" width="${bw * Math.min(1, c.c)}" height="28" rx="4" fill="${pass ? '#7cff6b' : '#ff4fd8'}"/>
+      <line x1="${bx + bw * .85}" y1="78" x2="${bx + bw * .85}" y2="130" stroke="#ffe600" stroke-width="2.5"/><text x="${bx + bw * .85}" y="72" fill="#ffe600" font-size="13" text-anchor="middle">기준 0.85</text>
+      <text x="${bx}" y="160" fill="#fff" font-size="20" font-weight="700">${c.rc} · ${pass ? '동전' : '동전 아님'}</text><text x="${bx}" y="186" fill="#fff" font-size="13">1.0이면 완벽한 원</text>`, '모양과 원형도 막대'); },
   stats(s) { const c = this.calc(s); return [['원형도', c.rc, 1], ['넓이 A', c.area.toFixed(1)], ['둘레 P', c.per.toFixed(1)]]; },
   code(s) { const head = [`import math`, ``, `def circularity(area, perimeter):`, `    return 4 * math.pi * area / perimeter ** 2`, ``];
     const body = s.shape === 'circle' ? [`»r = ${s.r}   # 반지름 r인 원`, `area = math.pi * r * r`, `perimeter = 2 * math.pi * r`]
@@ -565,9 +586,9 @@ EX.push({id: '2026-12-01-ml-24-fit-predict', g: 3, day: '24일차', t: '사례�
   thr: s => (120 + Math.min(s.w, 150, 160)) / 2,
   pred(s) { return s.nw <= this.thr(s) ? 0 : 1; },
   viz(s) { const a = axes(90, 172, 8.5, 17, {h: 300, L: 40, xt: [90, 100, 110, 120, 130, 140, 150, 160, 170], yt: [9, 11, 13, 15, 17], xl: '무게(g)', yl: '크기(cm)'}), t = this.thr(s);
-    let g = a.g + `<rect x="${a.sx(t)}" y="${a.T}" width="${a.sx(172) - a.sx(t)}" height="${a.H - a.T - a.B}" fill="#9be36a" opacity=".07"/><line x1="${a.sx(t)}" y1="${a.T}" x2="${a.sx(t)}" y2="${a.H - a.B}" stroke="#ffd75f" stroke-width="3"/><text x="${a.sx(t) + 6}" y="${a.T + 14}" fill="#ffd75f" font-size="13" font-weight="700">무게 ≤ ${pyF(t)}</text>`;
-    this.X(s).forEach(([x, y], i) => { const good = i < 3; g += good ? tri(a.sx(x), a.sy(y), 10, i === 1 ? '#ffd75f' : '#9be36a') : `<circle cx="${a.sx(x)}" cy="${a.sy(y)}" r="9" fill="#ff6b6b" stroke="#1e1f22" stroke-width="2"/>`; });
-    g += `<circle cx="${a.sx(s.nw)}" cy="${a.sy(s.ns)}" r="10" fill="#fff" stroke="${this.pred(s) ? '#9be36a' : '#ff6b6b'}" stroke-width="4"/>`;
+    let g = a.g + `<rect x="${a.sx(t)}" y="${a.T}" width="${a.sx(172) - a.sx(t)}" height="${a.H - a.T - a.B}" fill="#7cff6b" opacity=".07"/><line x1="${a.sx(t)}" y1="${a.T}" x2="${a.sx(t)}" y2="${a.H - a.B}" stroke="#ffe600" stroke-width="3"/><text x="${a.sx(t) + 6}" y="${a.T + 14}" fill="#ffe600" font-size="13" font-weight="700">무게 ≤ ${pyF(t)}</text>`;
+    this.X(s).forEach(([x, y], i) => { const good = i < 3; g += good ? tri(a.sx(x), a.sy(y), 10, i === 1 ? '#ffe600' : '#7cff6b') : `<circle cx="${a.sx(x)}" cy="${a.sy(y)}" r="9" fill="#ff6b6b" stroke="#000" stroke-width="2"/>`; });
+    g += `<circle cx="${a.sx(s.nw)}" cy="${a.sy(s.ns)}" r="10" fill="#fff" stroke="${this.pred(s) ? '#7cff6b' : '#ff6b6b'}" stroke-width="4"/>`;
     return svg(a.H, g, '사과 산점도와 모델의 기준선') + '<p class="q" style="margin:4px 0 0">▲ 양품(노랑 = 움직이는 사과) · ● 불량 · ○ 새 사과(테두리 색 = 예측)</p>'; },
   stats(s) { return [['모델이 찾은 기준', `무게 ≤ ${pyF(this.thr(s))}`], ['새 사과 예측', this.pred(s) ? '[1] 양품' : '[0] 불량', 1]]; },
   code: s => [`from sklearn.tree import DecisionTreeClassifier`, ``, `»X = [[150, 15], [${s.w}, 14.5], [160, 16],`, `     [110, 10], [120, 11.5], [100, 9.5]]`, `y = [1, 1, 1, 0, 0, 0]`, ``, `model = DecisionTreeClassifier(random_state=42)`, `model.fit(X, y)                    # 사례로 기준 찾기`, `print(model.tree_.threshold[0])    # 찾은 기준값`, `»print(model.predict([[${s.nw}, ${s.ns}]]))`],
@@ -592,13 +613,13 @@ EX.push({id: '2026-12-02-gini-standalone', g: 3, day: '25일차', t: '결정트�
   q: '어디에 선을 그으면 동그라미와 세모가 가장 잘 나뉠까?', hint: '값이 기준 이하이면 왼쪽, 기준보다 크면 오른쪽. 선을 옮겨 지니 불순도가 가장 많이 줄어드는 곳을 찾아보세요.',
   controls: [{k: 'cut', type: 'range', label: '기준값 cut', min: 0, max: 60, def: 30}],
   viz(s) { const H = 330, L = 28, R = 18, T = 18, B = 40, sx = v => L + v / 60 * (W - L - R), sy = f => T + f * (H - T - B), r = 10, x = sx(s.cut), sp = split(s.cut);
-    let g = `<rect x="${L}" y="${T}" width="${Math.max(0, x - L)}" height="${H - T - B}" fill="#6cc8ff" opacity=".07"/><rect x="${x}" y="${T}" width="${Math.max(0, W - R - x)}" height="${H - T - B}" fill="#ff9e44" opacity=".07"/><line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#8a8d93"/>`;
-    for (let v = 0; v <= 60; v += 10) g += `<text x="${sx(v)}" y="${H - B + 22}" fill="#c9c6bf" font-size="13" text-anchor="middle">${v}</text>`;
-    CIRCLES.forEach((v, i) => g += `<circle cx="${sx(v)}" cy="${sy(YC[i])}" r="${r}" fill="#6cc8ff" stroke="#1e1f22" stroke-width="2"><title>동그라미 ${v}</title></circle>`);
-    TRIANGLES.forEach((v, i) => g += tri(sx(v), sy(YT[i]), r * 1.15, '#ff9e44'));
-    g += `<line x1="${x}" y1="${T - 6}" x2="${x}" y2="${H - B}" stroke="#ffd75f" stroke-width="3"/>`;
-    if (x - L > 70) g += `<text x="${x - 8}" y="${T + 14}" fill="#e6e3dc" font-size="14" font-weight="700" text-anchor="end">● ${sp.lc} · ▲ ${sp.lt}</text>`;
-    if (W - R - x > 70) g += `<text x="${x + 8}" y="${T + 14}" fill="#e6e3dc" font-size="14" font-weight="700">● ${sp.rc} · ▲ ${sp.rt}</text>`;
+    let g = `<rect x="${L}" y="${T}" width="${Math.max(0, x - L)}" height="${H - T - B}" fill="#00e5ff" opacity=".07"/><rect x="${x}" y="${T}" width="${Math.max(0, W - R - x)}" height="${H - T - B}" fill="#ff4fd8" opacity=".07"/><line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#fff"/>`;
+    for (let v = 0; v <= 60; v += 10) g += `<text x="${sx(v)}" y="${H - B + 22}" fill="#fff" font-size="13" text-anchor="middle">${v}</text>`;
+    CIRCLES.forEach((v, i) => g += `<circle cx="${sx(v)}" cy="${sy(YC[i])}" r="${r}" fill="#00e5ff" stroke="#000" stroke-width="2"><title>동그라미 ${v}</title></circle>`);
+    TRIANGLES.forEach((v, i) => g += tri(sx(v), sy(YT[i]), r * 1.15, '#ff4fd8'));
+    g += `<line x1="${x}" y1="${T - 6}" x2="${x}" y2="${H - B}" stroke="#ffe600" stroke-width="3"/>`;
+    if (x - L > 70) g += `<text x="${x - 8}" y="${T + 14}" fill="#fff" font-size="14" font-weight="700" text-anchor="end">● ${sp.lc} · ▲ ${sp.lt}</text>`;
+    if (W - R - x > 70) g += `<text x="${x + 8}" y="${T + 14}" fill="#fff" font-size="14" font-weight="700">● ${sp.rc} · ▲ ${sp.rt}</text>`;
     return svg(H, g, '동그라미 8개와 세모 8개, 그리고 세로 분할선') + '<p class="q" style="margin:4px 0 0">● 동그라미 8개 · ▲ 세모 8개 · ┃ 분할선(노랑)</p>'; },
   stats(s) { const sp = split(s.cut); return [['왼쪽 (값 ≤ 기준)', `${sp.lc + sp.lt}개 (●${sp.lc} ▲${sp.lt})`], ['오른쪽 (값 > 기준)', `${sp.rc + sp.rt}개 (●${sp.rc} ▲${sp.rt})`], ['지니 불순도 감소량', f3(sp.gain), 1]]; },
   code: s => ['# 표본: 동그라미와 세모의 값', `circles = [${CIRCLES.join(', ')}]`, `triangles = [${TRIANGLES.join(', ')}]`, `»cut = ${s.cut}   # 슬라이더 기준값`, '', 'left = []', 'right = []', 'for x in circles:', '    if x <= cut:', '        left.append("원")', '    else:', '        right.append("원")',
@@ -620,8 +641,8 @@ EX.push({id: '2026-12-02-ml-25-stratify', g: 3, day: '25일차', t: 'stratify로
   r(s) { const [test, ab, score] = STRAT[`${s.ts}|${s.st}|${s.seed}`]; return {test: new Set(test), ab, score, n: test.length}; },
   viz(s) { const r = this.r(s), a = axes(38, 81, 1.5, 6, {h: 300, L: 40, xt: [40, 50, 60, 70, 80], yt: [2, 3, 4, 5, 6], xl: '온도', yl: '진동'});
     let g = a.g; TEMP.forEach((t, i) => { const bad = i >= 12, on = r.test.has(i), x = a.sx(t), y = a.sy(VIB[i]);
-      g += bad ? tri(x, y, 9, '#ff6b6b') : `<circle cx="${x}" cy="${y}" r="8" fill="#6cc8ff"/>`;
-      if (on) g += `<circle cx="${x}" cy="${y + (bad ? 1 : 0)}" r="15" fill="none" stroke="#ffd75f" stroke-width="3"/>`; });
+      g += bad ? tri(x, y, 9, '#ff6b6b') : `<circle cx="${x}" cy="${y}" r="8" fill="#00e5ff"/>`;
+      if (on) g += `<circle cx="${x}" cy="${y + (bad ? 1 : 0)}" r="15" fill="none" stroke="#ffe600" stroke-width="3"/>`; });
     return svg(a.H, g, '설비 16줄 산점도와 테스트로 뽑힌 줄') + '<p class="q" style="margin:4px 0 0">● 정상 12줄 · ▲ 이상 4줄 · ◯ 노란 테두리 = 테스트로 뽑힘</p>'; },
   stats(s) { const r = this.r(s); return [['테스트 속 이상', `${r.ab}줄 / ${r.n}줄`, 1], ['전체 비율이면', `${r.n / 4}줄`], ['model.score', pyF(r.score)]]; },
   code: s => [`from sklearn.model_selection import train_test_split`, `from sklearn.tree import DecisionTreeClassifier`, ``, `temp = [${TEMP.join(', ')}]`, `vib = [${VIB.map(v => pyF(v)).join(', ')}]`, `y = ["정상"] * 12 + ["이상"] * 4`, `X = []`, `for i in range(16):`, `    X.append([temp[i], vib[i]])`, ``,

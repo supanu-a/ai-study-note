@@ -396,6 +396,8 @@ function itemCard(it, face) {
        ${(it.links || []).filter(l => safeUrl(l[1])).map(l => `<p><a href="${safeUrl(l[1])}" target="_blank" rel="noopener">관련 원문: ${esc(l[0])}</a></p>`).join('')}
        ${press(it)}`;
   return `<section class="sec" id="${esc(it.id)}">${head}
+    ${it.why ? `<h3>왜 중요한가</h3><p>${esc(it.why)}</p>` : ''}
+    ${it.korea_impact ? `<h3>한국 기업·사회에 미치는 영향 <span class="tag plain">편집 해설</span></h3><p>${esc(it.korea_impact)}</p>` : ''}
     <h3>무엇이 달라졌나</h3><p>${esc(it.changed)}</p>
     <h3>실험 아이디어 <span class="tag plain">아직 안 해 봄</span></h3><p>${esc(it.experiment)}</p>
     <h3>직접 해 봄 ${t?.text ? '<span class="tag">기록 있음</span>' : ''}</h3>

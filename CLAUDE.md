@@ -44,11 +44,11 @@ tools/           노트·그림 생성기, 실험실 원본(tools/lab/lab.src.ht
 - 자동 실행은 lab.html을 고치지 않는다. 새 노트의 실험은 사람이 요청할 때 추가하고 index.html의 `LAB_IDS`에 id를 넣는다.
 
 ## AI 데일리
-- 마감판 하나 = 네 면: 1면 정부 지침(최대 3), 2면 대형 LLM 기업 프로젝트(최대 6), 3면 한국 테크 기업(최대 5), 4면 해외 규제(최대 4, 2026-12-03판부터). 공식 원문 링크와 발표일 필수, 주요 매체 보도는 `press` 보충 링크로. 형식은 `ops/skills/official-daily/SKILL.md`.
+- 마감판 하나 = 네 면: 1면 정부 지침(최대 3), 2면 대형 LLM 기업 프로젝트(최대 6), 3면 한국 테크 기업(최대 5), 4면 해외 규제(최대 4, 2026-12-03판부터). 공식 원문 링크와 발표일 필수, 주요 매체 보도는 `press` 보충 링크로. 모든 항목에 `why`(왜 중요한가), 4면은 `korea_impact`(한국 기업·사회 영향)도 필수 — 공식 원문 사실에서 추론한 편집 해설만. 형식은 `ops/skills/official-daily/SKILL.md`.
 
 ## 확인 방법 (작업할 때마다)
 Windows에서는 `python3`가 스토어 바로가기라서 `~/.local/shim/python3`(→ python)를 PATH 앞에 둔다.
-1. `bash ops/tests/run_tests.sh` → 17개 PASS (`SITE_DIR=site`면 실제 사이트 공개 검사 포함)
+1. `bash ops/tests/run_tests.sh` → 18개 PASS (`SITE_DIR=site`면 실제 사이트 공개 검사 포함)
 2. `PRIVATE_TERMS=... python -I ops/scripts/check_public.py --site site [--mirror W/course.git --rev HEAD]` → ok
 3. `python tools/lab/harness.py 80 && python tools/lab/runpy.py` → mismatch 0, `python tools/lab/exhaust.py` → bad 0
 4. `python tools/lab/ui.py` → errors []

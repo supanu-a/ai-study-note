@@ -76,6 +76,8 @@ def cmd_merge_daily(a):
                     sys.exit(f"보도·관련 링크는 [이름, https 주소] 형식만 허용: {it.get('id')}")
             if face != "gov" and not (it.get("url") and it.get("date")):
                 sys.exit(f"{face} 항목에는 발표일(date)과 공식 원문(url)이 필요: {it.get('id')}")
+            if face == "intl" and not (it.get("why") and it.get("korea_impact")):
+                sys.exit(f"intl 항목에는 왜 중요한가(why)와 한국 영향(korea_impact)이 필요: {it.get('id')}")
             key = (it.get("gov") or {}).get("url") or it.get("url") or it["id"]
             seen.setdefault(key, it)
         f["items"] = list(seen.values())[:CAP[face]]

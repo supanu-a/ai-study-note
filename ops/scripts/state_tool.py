@@ -61,16 +61,19 @@ def cmd_merge_daily(a):
         sys.exit("status는 ok|empty|failed")
     if "faces" not in new:                       # 옛 형식(items) → 1면으로
         new["faces"] = {"gov": {"items": new.pop("items", [])}}
-    CAP = {"gov": 3, "llm": 6, "kr": 5}
+    CAP = {"gov": 3, "llm": 6, "kr": 5, "intl": 4}
     total = 0
     for face, f in new["faces"].items():
         if face not in CAP:
-            sys.exit(f"알 수 없는 면: {face} (gov|llm|kr)")
+            sys.exit(f"알 수 없는 면: {face} (gov|llm|kr|intl)")
         seen = {}
         for it in f.get("items", []):
             for s_ in [it.get("gov"), it.get("corp"), it.get("background"), it]:
                 if s_ and s_.get("url") and not s_["url"].startswith("https://"):
                     sys.exit(f"원문 링크는 https만 허용: {s_['url']}")
+            for p in (it.get("press") or []) + (it.get("links") or []):   # 매체 보도·관련 원문 [이름, url(, 날짜)]
+                if len(p) < 2 or not str(p[1]).startswith("https://"):
+                    sys.exit(f"보도·관련 링크는 [이름, https 주소] 형식만 허용: {it.get('id')}")
             if face != "gov" and not (it.get("url") and it.get("date")):
                 sys.exit(f"{face} 항목에는 발표일(date)과 공식 원문(url)이 필요: {it.get('id')}")
             key = (it.get("gov") or {}).get("url") or it.get("url") or it["id"]

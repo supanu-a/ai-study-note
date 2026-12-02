@@ -15,7 +15,7 @@
 - `no_change` → `checkpoint --status no_change --source-sha <head>`.
 - `changed` → commits의 class_date(실제 수업일)·day(일차)로 묶어 수업일당 노트 1편(first-principles-note) → merge-notes → 그 다음에만 `checkpoint --stage lesson --status note_written --source-sha <head> --source-time <head_time>`.
 
-## 2. 뉴스 단계 (official-daily 스킬) — 세 면(정부 지침·LLM 기업 프로젝트·한국 테크), 수업 결과와 무관
+## 2. 뉴스 단계 (official-daily 스킬) — 네 면(정부 지침·LLM 기업 프로젝트·한국 테크·해외 규제), 수업 결과와 무관
 - `state_tool.py plan` → `news_needed`가 false면 건너뜀(중복 발행 방지).
 - 편집한 edition을 `merge-daily` 후 `checkpoint --stage news --status ok|empty|failed`.
 

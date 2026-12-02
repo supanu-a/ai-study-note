@@ -26,7 +26,7 @@ tools/           노트·그림 생성기, 실험실 원본(tools/lab/lab.src.ht
 
 ## 화면 규칙 (요청 없이 바꾸지 않는다)
 - index.html: 순검정 배경·흰 글자, 강조 노랑 #ffe600·시안 #00e5ff·연두 #7cff6b·마젠타 #ff4fd8. 제목·라벨 IBM Plex Mono. 회색 글자 금지. 코드 강조 `.k` 노랑 굵게, `.s` 연두, `.n` 마젠타, `.c` 시안 기울임.
-- 라우트 `#home` `#notes` `#note-<id>` `#daily` `#daily-<날짜>[-gov|-llm|-kr]`. 헤더 메뉴 글자 앞에 `~/`. 푸터는 비어 있다.
+- 라우트 `#home` `#notes` `#note-<id>` `#daily` `#daily-<날짜>[-gov|-llm|-kr|-intl]`. 헤더 메뉴 글자 앞에 `~/`. 푸터는 비어 있다.
 - 홈·노트 목록은 읽기 편한 원래 구성. 랜덤 크기 사각형(bento)은 데일리 목록 화면에만(6열 / 태블릿 4열 / 모바일 2열, 한 줄 높이 맞춤).
 - lab.html: 차콜 #1e1f22 배경·회백색 #e6e3dc, 코드 색은 키워드 #ff9e44·함수 #ffd75f·숫자 #6cc8ff·문자열 #9be36a.
 
@@ -44,11 +44,11 @@ tools/           노트·그림 생성기, 실험실 원본(tools/lab/lab.src.ht
 - 자동 실행은 lab.html을 고치지 않는다. 새 노트의 실험은 사람이 요청할 때 추가하고 index.html의 `LAB_IDS`에 id를 넣는다.
 
 ## AI 데일리
-- 마감판 하나 = 세 면: 1면 정부 지침(최대 3), 2면 대형 LLM 기업 프로젝트(최대 6), 3면 한국 테크 기업(최대 5). 공식 원문 링크와 발표일 필수. 형식은 `ops/skills/official-daily/SKILL.md`.
+- 마감판 하나 = 네 면: 1면 정부 지침(최대 3), 2면 대형 LLM 기업 프로젝트(최대 6), 3면 한국 테크 기업(최대 5), 4면 해외 규제(최대 4, 2026-12-03판부터). 공식 원문 링크와 발표일 필수, 주요 매체 보도는 `press` 보충 링크로. 형식은 `ops/skills/official-daily/SKILL.md`.
 
 ## 확인 방법 (작업할 때마다)
 Windows에서는 `python3`가 스토어 바로가기라서 `~/.local/shim/python3`(→ python)를 PATH 앞에 둔다.
-1. `bash ops/tests/run_tests.sh` → 16개 PASS (`SITE_DIR=site`면 실제 사이트 공개 검사 포함)
+1. `bash ops/tests/run_tests.sh` → 17개 PASS (`SITE_DIR=site`면 실제 사이트 공개 검사 포함)
 2. `PRIVATE_TERMS=... python -I ops/scripts/check_public.py --site site [--mirror W/course.git --rev HEAD]` → ok
 3. `python tools/lab/harness.py 80 && python tools/lab/runpy.py` → mismatch 0, `python tools/lab/exhaust.py` → bad 0
 4. `python tools/lab/ui.py` → errors []

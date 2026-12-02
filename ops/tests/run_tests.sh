@@ -50,6 +50,13 @@ python3 -I "$S/state_tool.py" merge-daily --daily "$D" --edition "$T/f1.json" >/
 r6=$(python3 -I "$S/state_tool.py" merge-daily --daily "$D" --edition "$T/f2.json")
 [ $r5 -ne 0 ] && [ "$r6" = added ] && ok "세 면 형식: 원문 없는 항목 거부, 정상 항목 추가" || ng "세 면 ($r5 $r6)"
 
+# 8c. 4면(해외 규제)과 매체 보도 링크
+echo '{"date":"2026-12-04","status":"ok","faces":{"intl":{"items":[{"id":"i","region":"EU","title":"t","date":"2026-12-04","url":"https://e.example/1","press":[["Reuters","http://r.example/1","2026-12-04"]]}]}}}' > "$T/g1.json"
+echo '{"date":"2026-12-04","status":"ok","faces":{"intl":{"items":[{"id":"i","region":"EU","title":"t","date":"2026-12-04","url":"https://e.example/1","press":[["Reuters","https://r.example/1","2026-12-04"]]}]}}}' > "$T/g2.json"
+python3 -I "$S/state_tool.py" merge-daily --daily "$D" --edition "$T/g1.json" >/dev/null 2>&1; r7=$?
+r8=$(python3 -I "$S/state_tool.py" merge-daily --daily "$D" --edition "$T/g2.json")
+[ $r7 -ne 0 ] && [ "$r8" = added ] && ok "4면 형식: http 보도 링크 거부, 정상 항목 추가" || ng "4면 ($r7 $r8)"
+
 # 9. 마감판 날짜 계산
 p=$(python3 -I "$S/state_tool.py" plan --state "$T/s.json" --daily "$D" --now 2026-12-02T02:00:00+00:00)
 python3 -c 'import json,sys;p=json.loads(sys.argv[1]);assert p["edition_date"]=="2026-12-01" and p["news_needed"] is False' "$p" && ok "11시 실행은 12-01 마감판·이미 있으면 건너뜀" || ng "plan $p"

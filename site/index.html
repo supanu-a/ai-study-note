@@ -288,7 +288,7 @@ function home() {
         <h3>${esc(n.title)}</h3><div class="mut">${esc(n.topic)}${noteName(n) ? ' · ' + noteName(n) : ''}</div></a>`
         : `<div class="card empty">아직 수업 노트가 없습니다.</div>`}
       ${e ? `<a class="card" href="#daily-${esc(e.date)}"><div class="kick">오늘의 AI 동향 · 자료 기준일 ${esc(e.date)} 20시 마감</div>
-        <h3>${FACES.map(([k, num, l], i) => `${num} ${l} ${countOf(e)[i]}건`).join(' · ')}</h3>
+        <h3>${facesFor(e).map(([k, num, l], i) => `${num} ${l} ${countOf(e)[i]}건`).join(' · ')}</h3>
         <p>${esc((facesOf(e).gov?.items?.[0] || facesOf(e).llm?.items?.[0] || {}).title || '확인된 공식 발표 없음')}</p></a>`
         : `<div class="card empty">아직 데일리가 없습니다.</div>`}
       ${last ? `<div class="row"><a class="btn" href="#note-${esc(last.id)}">마지막으로 본 주제 다시 열기</a><span class="mut">${esc(last.title)}</span></div>` : ''}
@@ -353,9 +353,10 @@ function noteView(id) {
   </section>`;
 }
 
-const FACES = [['gov', '1면', '정부 지침'], ['llm', '2면', 'LLM 기업 프로젝트'], ['kr', '3면', '한국 테크 기업']];
+const FACES = [['gov', '1면', '정부 지침'], ['llm', '2면', 'LLM 기업 프로젝트'], ['kr', '3면', '한국 테크 기업'], ['intl', '4면', '해외 규제']];
 const facesOf = e => e.faces || {gov: {items: e.items || []}};
-const countOf = e => FACES.map(([k]) => (facesOf(e)[k]?.items || []).length);
+const facesFor = e => FACES.filter(([k]) => k !== 'intl' || facesOf(e).intl);   // 4면은 생긴 마감판에만
+const countOf = e => facesFor(e).map(([k]) => (facesOf(e)[k]?.items || []).length);
 const ROWS = [[2, 4], [3, 3], [4, 2], [2, 2, 2], [1, 3, 2], [3, 1, 2], [2, 1, 3]];
 function packRows(n, seed, rows = ROWS, full = 6) {   // 줄을 꽉 채우는 폭들(같은 줄 = 같은 높이)
   const out = []; let k = 0;
@@ -374,14 +375,14 @@ function dailyList() {
   const T = [];
   D.editions.forEach(e => {
     const parts = [[`<span class="tk">// ${esc(e.date)} 20시 마감판</span><b class="tt big">${esc(e.date)}</b>${e.status === 'failed' ? '<span>수집 실패</span>' : ''}`, `#daily-${esc(e.date)}`]];
-    FACES.forEach(([k, num, label]) => { const items = facesOf(e)[k]?.items || [];
+    facesFor(e).forEach(([k, num, label]) => { const items = facesOf(e)[k]?.items || [];
       parts.push([`<span class="tk">// ${num} ${label}</span><b class="tt">${items.length}건</b><span>${items.slice(0, 2).map(x => esc(x.title)).join('<br>') || '확인된 소식 없음'}</span>`, `#daily-${esc(e.date)}-${k}`]); });
     const widths = packRows(parts.length, e.date);
     const wT = packRows(parts.length, e.date + 't', [[1, 3], [2, 2], [3, 1]], 4);
     const wM = packRows(parts.length, e.date + 'm', [[1, 1], [2]], 2);
     parts.forEach(([inner, href], i) => T.push(tile(inner, {w: widths[i], wt: wT[i], wm: wM[i], h: 1, tone: TONES[hashOf(e.date + i) % TONES.length], href})));
   });
-  return `<h1>AI 데일리</h1><p class="mut">매일 한국 시간 20시 마감. 1면 정부 지침 · 2면 LLM 기업 프로젝트 · 3면 한국 테크 기업. 자동 수집한 날은 공부 일수로 세지 않습니다.</p><div class="bento">${T.join('')}</div>`;
+  return `<h1>AI 데일리</h1><p class="mut">매일 한국 시간 20시 마감. 1면 정부 지침 · 2면 LLM 기업 프로젝트 · 3면 한국 테크 기업 · 4면 해외 규제. 자동 수집한 날은 공부 일수로 세지 않습니다.</p><div class="bento">${T.join('')}</div>`;
 }
 
 function itemCard(it, face) {
@@ -389,10 +390,11 @@ function itemCard(it, face) {
   const head = face === 'gov'
     ? `<div class="kick"><span class="tag">${esc(it.stage || '정부')}</span></div><h2 style="font-size:20px">${esc(it.title)}</h2>
        <div class="pair">${side('정부 목표·조치', it.gov)}${side('기업 대응·투자·제품 변경', it.corp)}</div>
-       ${it.background ? `<p>이전 단계: ${esc(it.background.what)} ${safeUrl(it.background.url) ? `<a href="${safeUrl(it.background.url)}" target="_blank" rel="noopener">원문(${esc(it.background.date)})</a>` : ''}</p>` : ''}`
-    : `<div class="kick">발표일 ${esc(it.date)} <span class="tag">${esc(it.company)}</span></div><h2 style="font-size:20px">${esc(it.title)}</h2>
+       ${press(it)}${it.background ? `<p>이전 단계: ${esc(it.background.what)} ${safeUrl(it.background.url) ? `<a href="${safeUrl(it.background.url)}" target="_blank" rel="noopener">원문(${esc(it.background.date)})</a>` : ''}</p>` : ''}`
+    : `<div class="kick">발표일 ${esc(it.date)} <span class="tag">${esc(it.company || it.region || '')}</span>${it.stage ? ` <span class="tag plain">${esc(it.stage)}</span>` : ''}</div><h2 style="font-size:20px">${esc(it.title)}</h2>
        <p>${esc(it.what)}</p>${u ? `<p><a href="${u}" target="_blank" rel="noopener">공식 원문: ${esc(it.source_name)}</a></p>` : ''}
-       ${(it.links || []).filter(l => safeUrl(l[1])).map(l => `<p><a href="${safeUrl(l[1])}" target="_blank" rel="noopener">관련 원문: ${esc(l[0])}</a></p>`).join('')}`;
+       ${(it.links || []).filter(l => safeUrl(l[1])).map(l => `<p><a href="${safeUrl(l[1])}" target="_blank" rel="noopener">관련 원문: ${esc(l[0])}</a></p>`).join('')}
+       ${press(it)}`;
   return `<section class="sec" id="${esc(it.id)}">${head}
     <h3>무엇이 달라졌나</h3><p>${esc(it.changed)}</p>
     <h3>실험 아이디어 <span class="tag plain">아직 안 해 봄</span></h3><p>${esc(it.experiment)}</p>
@@ -403,12 +405,12 @@ function itemCard(it, face) {
 }
 
 function dailyView(rest) {
-  const m = rest.match(/^(\d{4}-\d{2}-\d{2})(?:-(gov|llm|kr))?$/);
+  const m = rest.match(/^(\d{4}-\d{2}-\d{2})(?:-(gov|llm|kr|intl))?$/);
   const e = m && D.editions.find(x => x.date === m[1]);
   if (!e) return `<h1>마감판이 없습니다</h1><a class="btn ghost" href="#daily">AI 데일리로</a>`;
   const face = m[2] || 'gov', F = facesOf(e)[face] || {items: []};
   const c = countOf(e);
-  const tabs = `<nav class="tabs" aria-label="면 선택">${FACES.map(([k, n, l], i) => `<a href="#daily-${esc(e.date)}-${k}" ${k === face ? 'aria-current="page"' : ''}>${n} ${l} <b>${c[i]}</b></a>`).join('')}</nav>`;
+  const tabs = `<nav class="tabs" aria-label="면 선택">${facesFor(e).map(([k, n, l], i) => `<a href="#daily-${esc(e.date)}-${k}" ${k === face ? 'aria-current="page"' : ''}>${n} ${l} <b>${c[i]}</b></a>`).join('')}</nav>`;
   const body = e.status === 'failed' ? `<p class="notice">수집 실패: ${esc(e.error || '출처 접근 오류')}. ‘소식 없음’과 다릅니다.</p>`
     : !F.items.length ? `<div class="empty">${F.status === 'failed' ? '이 면은 수집에 실패했습니다.' : '이 면에 공식 원문으로 확인된 소식이 없습니다.'}</div>`
     : F.items.map(it => itemCard(it, face)).join('');
@@ -416,7 +418,12 @@ function dailyView(rest) {
     <h1>AI 데일리 ${esc(e.date)}</h1>${tabs}
     <p class="mut">${esc(F.rule || '')}${F.as_of ? ` · 현황 기준 ${fmtKST(F.as_of)}` : ''}</p>${body}
     ${face === 'gov' && (e.excluded || []).length ? `<details><summary>검토했지만 뺀 소식 ${e.excluded.length}건</summary><ul>${e.excluded.map(x => `<li><b>${esc(x.title)}</b> — ${esc(x.reason)}</li>`).join('')}</ul></details>` : ''}
-    <div class="row" style="margin-top:16px">${FACES.filter(([k]) => k !== face).map(([k, n, l]) => `<a class="btn ghost" href="#daily-${esc(e.date)}-${k}">${n} ${l} →</a>`).join('')}<a class="btn ghost" href="#daily">모든 마감판</a></div>`;
+    <div class="row" style="margin-top:16px">${facesFor(e).filter(([k]) => k !== face).map(([k, n, l]) => `<a class="btn ghost" href="#daily-${esc(e.date)}-${k}">${n} ${l} →</a>`).join('')}<a class="btn ghost" href="#daily">모든 마감판</a></div>`;
+}
+
+function press(it) {   // 매체 보도: 소식을 찾은 경로·보충 링크(사실 근거는 공식 원문)
+  const p = (it.press || []).filter(x => safeUrl(x[1]));
+  return p.length ? `<p>보도: ${p.map(x => `<a href="${safeUrl(x[1])}" target="_blank" rel="noopener">${esc(x[0])}${x[2] ? `(${esc(x[2])})` : ''}</a>`).join(' · ')}</p>` : '';
 }
 
 function side(label, s) {

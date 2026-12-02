@@ -126,6 +126,9 @@ th{color:var(--y)}tr.hi td{background:var(--y);color:#000}
 textarea{border:1.5px solid #fff;border-radius:4px;font-family:var(--mono)}
 footer{color:#fff}
 .bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);gap:10px;margin-top:16px}
+.edbox{border:1.5px solid #fff;border-radius:6px;padding:14px;margin-top:18px}.edbox .bento{margin-top:10px;grid-auto-rows:minmax(120px,auto)}
+.edhead{font:700 clamp(18px,2.2vw,24px) var(--mono);color:#fff;text-decoration:none}.edhead:hover,.edhead:focus-visible{color:var(--c)}
+.btn.back{margin-bottom:10px}
 .tile{grid-column:span var(--w);grid-row:span var(--h);border:1.5px solid #fff;border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:6px;color:#fff;text-decoration:none;background:#000;overflow:hidden;min-height:0}
 a.tile:hover,a.tile:focus-visible{outline:3px solid var(--c);outline-offset:2px}
 .tile .tk{font:600 12.5px var(--mono);opacity:1}.tile .tt{font:700 17px/1.3 var(--mono)}.tile .tt.big{font-size:clamp(20px,2.4vw,28px);line-height:1.2}
@@ -364,7 +367,7 @@ function packRows(n, seed, rows = ROWS, full = 6) {   // 줄을 꽉 채우는 �
     const left = n - out.length;
     const fits = rows.filter(r => r.length <= left && (r.length === left || left - r.length !== 0));
     const exact = fits.filter(r => r.length === left);
-    const pool = left <= 3 && exact.length ? exact : fits;
+    const pool = left <= 2 && exact.length ? exact : fits;
     const pick = pool.length ? pool[hashOf(seed + ':' + k) % pool.length] : [full];
     pick.slice(0, left).forEach(w => out.push(w)); k++;
   }
@@ -392,20 +395,20 @@ function fitToText(widths, lens, full, rows, minFirst = 1) {   // 줄마다 칸 
 }
 function dailyList() {
   if (!D.editions.length) return `<h1>AI 데일리</h1><div class="empty">아직 발행된 마감판이 없습니다.</div>`;
-  const T = [];
+  const B = [];
+  const RD = ROWS.filter(r => !r.includes(1)), RT = [[1, 3], [2, 2], [3, 1]], RM = [[1, 1], [2]];   // 박스 안 데스크톱은 1칸 폭을 쓰지 않는다
   D.editions.forEach(e => {
-    const parts = [[`<span class="tk">// ${esc(e.date)} 20시 마감판</span><b class="tt big">${esc(e.date)}</b>${e.status === 'failed' ? '<span>수집 실패</span>' : ''}`, `#daily-${esc(e.date)}`]];
-    facesFor(e).forEach(([k, num, label]) => { const items = facesOf(e)[k]?.items || [];
-      parts.push([`<span class="tk">// ${num} ${label}</span><b class="tt">${items.length}건</b><span>${items.slice(0, 2).map(x => esc(x.title)).join('<br>') || '확인된 소식 없음'}</span>`, `#daily-${esc(e.date)}-${k}`, FACE_TONE[k]]); });
+    const parts = facesFor(e).map(([k, num, label]) => { const items = facesOf(e)[k]?.items || [];
+      return [`<span class="tk">// ${num} ${label}</span><b class="tt">${items.length}건</b><span>${items.slice(0, 2).map(x => esc(x.title)).join('<br>') || '확인된 소식 없음'}</span>`, `#daily-${esc(e.date)}-${k}`, FACE_TONE[k]]; });
     const lens = parts.map(([inner]) => inner.replace(/<[^>]+>/g, '').length);
-    const RT = [[1, 3], [2, 2], [3, 1]], RM = [[1, 1], [2]];
-    const widths = fitToText(packRows(parts.length, e.date), lens, 6, ROWS, 2);
-    const wT = fitToText(packRows(parts.length, e.date + 't', RT, 4), lens, 4, RT, 2);
+    const widths = fitToText(packRows(parts.length, e.date, RD), lens, 6, RD);
+    const wT = fitToText(packRows(parts.length, e.date + 't', RT, 4), lens, 4, RT);
     const wM = fitToText(packRows(parts.length, e.date + 'm', RM, 2), lens, 2, RM);
-    parts.forEach(([inner, href, tone], i) => T.push(tile(inner, {w: widths[i], wt: wT[i], wm: wM[i], h: 1, href, tone})));
+    const tiles = parts.map(([inner, href, tone], i) => tile(inner, {w: widths[i], wt: wT[i], wm: wM[i], h: 1, href, tone})).join('');
+    B.push(`<section class="edbox"><a class="edhead" href="#daily-${esc(e.date)}">${esc(e.date)}</a>${e.status === 'failed' ? ' <span class="tag">수집 실패</span>' : ''}<div class="bento">${tiles}</div></section>`);
   });
   const legend = FACES.map(([k, n, l]) => `<span style="color:${FACE_COLOR[k]}">■ ${n} ${l}</span>`).join(' · ');
-  return `<h1>AI 데일리</h1><p class="mut">매일 한국 시간 20시 마감. ${legend}. 자동 수집한 날은 공부 일수로 세지 않습니다.</p><div class="bento">${T.join('')}</div>`;
+  return `<h1>AI 데일리</h1><p class="mut">${legend}</p>${B.join('')}`;
 }
 
 function itemCard(it, face) {
@@ -439,9 +442,8 @@ function dailyView(rest) {
   const body = e.status === 'failed' ? `<p class="notice">수집 실패: ${esc(e.error || '출처 접근 오류')}. ‘소식 없음’과 다릅니다.</p>`
     : !F.items.length ? `<div class="empty">${F.status === 'failed' ? '이 면은 수집에 실패했습니다.' : '이 면에 공식 원문으로 확인된 소식이 없습니다.'}</div>`
     : F.items.map(it => itemCard(it, face)).join('');
-  return `<div class="kick">${esc(e.date)} 20시 마감판 · 수집 ${fmtKST(e.collected_at)}</div>
-    <h1>AI 데일리 ${esc(e.date)}</h1>${tabs}
-    <p class="mut">${esc(F.rule || '')}${F.as_of ? ` · 현황 기준 ${fmtKST(F.as_of)}` : ''}</p>${body}
+  return `<a class="btn ghost back" href="#daily" data-back>← 뒤로</a>
+    <h1>AI 데일리 ${esc(e.date)}</h1>${tabs}${body}
     ${face === 'gov' && (e.excluded || []).length ? `<details><summary>검토했지만 뺀 소식 ${e.excluded.length}건</summary><ul>${e.excluded.map(x => `<li><b>${esc(x.title)}</b> — ${esc(x.reason)}</li>`).join('')}</ul></details>` : ''}
     <div class="row" style="margin-top:16px">${facesFor(e).filter(([k]) => k !== face).map(([k, n, l]) => `<a class="btn ghost" href="#daily-${esc(e.date)}-${k}">${n} ${l} →</a>`).join('')}<a class="btn ghost" href="#daily">모든 마감판</a></div>`;
 }
@@ -519,7 +521,12 @@ document.addEventListener('change', async ev => {
     alert('백업을 불러왔습니다.');
   } catch (e) { alert('백업 파일을 읽지 못했습니다.'); }
 });
-window.addEventListener('hashchange', () => route());
+let inAppNavs = 0;   // 사이트 안에서 이동한 횟수 — 0이면 ‘뒤로’가 사이트 밖으로 나가지 않게 목록으로 보낸다
+window.addEventListener('hashchange', () => { inAppNavs++; route(); });
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-back]');
+  if (b && inAppNavs > 0) { ev.preventDefault(); history.back(); }
+});
 load();
 }
 </script>

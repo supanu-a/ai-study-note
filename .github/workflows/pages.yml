@@ -1,0 +1,48 @@
+# site/ 를 GitHub Pages에 배포한다. 테스트와 공개 검사를 통과해야만 배포한다.
+# 숨길 단어 목록은 공개 저장소에 둘 수 없으므로 저장소 Secret PRIVATE_TERMS 에서 읽는다(없으면 배포하지 않는다).
+name: Deploy site to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: SITE_DIR=site bash ops/tests/run_tests.sh
+      - name: Public check
+        env:
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+        run: |
+          if [ -z "$PRIVATE_TERMS" ]; then echo "PRIVATE_TERMS secret is missing; refusing to deploy"; exit 1; fi
+          python3 -I ops/scripts/check_public.py --site site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

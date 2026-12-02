@@ -153,6 +153,736 @@
           ]
         }
       }
+    },
+    {
+      "date": "2026-10-27",
+      "window_start": "2026-10-26T20:00:00+09:00",
+      "window_end": "2026-10-27T20:00:00+09:00",
+      "status": "ok",
+      "collected_at": "2026-12-02T22:40:00+09:00",
+      "collected_by": "수동 실행(지난 마감판 보충)",
+      "excluded": [
+        {
+          "title": "Google Genie 4 공개",
+          "reason": "미국 날짜 10월 27일 — 한국 시간 마감 뒤라 10월 28일 마감판 대상"
+        },
+        {
+          "title": "Anthropic GSA 협력 확대 · 신약 개발 성과",
+          "reason": "미국 날짜 10월 27일 — 한국 시간 마감 뒤라 10월 28일 마감판 대상"
+        }
+      ],
+      "faces": {
+        "gov": {
+          "label": "정부 지침",
+          "rule": "한국 시간 20시 마감 직전 24시간의 정부 공식 발표",
+          "items": [
+            {
+              "id": "2026-10-27-ai-roadkill-alert",
+              "kind": "gov",
+              "title": "찻길 야생동물 출현, AI가 운전자에게 미리 알린다 — 청주 국도 17호선 시범 운영",
+              "stage": "시범 운영 · 10월 28일부터 충청권 확대",
+              "gov": {
+                "date": "2026-10-27",
+                "source_name": "정책브리핑 · 기후에너지환경부 보도자료",
+                "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156786638",
+                "what": "AI가 CCTV 영상에서 야생동물을 감지하면 전방 LED 전광판과 경광등으로 운전자에게 알려 속도를 줄이게 하는 시스템이다. 경기·강원 3곳에 이어 청주 구간에 설치해 시범 운영 지역을 충청권으로 넓힌다. 보도자료는 포스코DX와의 협력을 명시했다."
+              },
+              "corp": {
+                "confirmed": false,
+                "what": "이 마감 범위(10/26 20시~10/27 20시)에 관련 기업의 공식 발표는 확인되지 않았다."
+              },
+              "changed": "2025년 3곳 시범 운영에서 지역을 하나 더 늘린 단계다. 생태통로를 놓기 어려운 교차로·진출입로를 AI 감지로 보완한다는 점이 핵심.",
+              "experiment": "프레임마다 ‘동물 감지 확률’ 리스트를 만들고, 기준값(예: 0.7)을 넘는 프레임에서만 경보를 켜는 if문을 짠다. 기준값을 0.5로 바꾸면 경보 수가 어떻게 달라지는지 센다."
+            },
+            {
+              "id": "2026-10-27-hr-innovation-ai",
+              "kind": "gov",
+              "title": "인사혁신처, ‘AI 인재 추천’ 등 인사혁신 우수사례 경진대회 본선",
+              "stage": "공공부문 · 우수사례 경진대회 본선(10.27)",
+              "gov": {
+                "date": "2026-10-27",
+                "source_name": "정책브리핑 · 인사혁신처 보도자료",
+                "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156786637",
+                "what": "63개 기관이 낸 119건 중 21건이 우수사례로 뽑혔고, 분야별 3건씩 9건이 본선에서 발표했다. AI를 활용한 인재 추천 같은 인사관리 사례가 포함됐다."
+              },
+              "corp": {
+                "confirmed": false,
+                "what": "이 마감 범위(10/26 20시~10/27 20시)에 관련 기업의 공식 발표는 확인되지 않았다."
+              },
+              "changed": "공직 인사 업무에서도 AI 활용 사례가 ‘우수사례’로 공식 평가받는 단계에 들어섰다.",
+              "experiment": "직원 기록(이름 대신 번호, 기술 키워드 리스트)을 만들고, 찾는 키워드와 겹치는 개수가 많은 순서로 sorted()해 ‘추천 순위’를 출력한다."
+            }
+          ]
+        },
+        "llm": {
+          "label": "LLM 기업 프로젝트",
+          "rule": "대형 LLM 기업별 최신 공식 발표로 현황을 갱신(발표일 표기)",
+          "as_of": "2026-10-27T20:00:00+09:00",
+          "items": [
+            {
+              "id": "llm-openai-2026-10-26-terra",
+              "company": "OpenAI",
+              "title": "GPT-6.1 Terra 공개 — 빠른 컴퓨터 사용·시각 추론 모델",
+              "date": "2026-10-26",
+              "source_name": "OpenAI 공식 블로그",
+              "url": "https://openai.com/index/introducing-gpt-6-1-terra/",
+              "what": "컴퓨터 사용과 시각 추론을 개선한 빠르고 효율적인 모델이다. Plus·Pro·Enterprise·Edu 사용자가 ChatGPT와 Codex에서 쓸 수 있고, API 가격은 입력 100만 토큰당 1달러·출력 5달러다(한국 시간 10월 27일 새벽 발표).",
+              "links": [
+                [
+                  "Oracle 협력 확대 (OpenAI)",
+                  "https://openai.com/index/oracle-apps-in-chatgpt/"
+                ]
+              ],
+              "changed": "같은 날 Oracle과의 협력 확대(Oracle 앱을 ChatGPT에 연결)도 발표하며, 모델 출시와 기업용 연결을 함께 넓혔다.",
+              "experiment": "토큰 수와 100만 토큰당 가격으로 요금을 계산하는 함수를 만들고, 입력·출력 토큰 수를 바꿔 가며 표로 출력한다."
+            },
+            {
+              "id": "llm-anthropic-2026-10-26",
+              "company": "Anthropic",
+              "title": "미국 SEC에 상장(IPO) 등록신고서 S-1 제출",
+              "date": "2026-10-26",
+              "source_name": "Anthropic 공식 뉴스",
+              "url": "https://www.anthropic.com/news/s1-sec",
+              "what": "Class A 보통주 기업공개를 위한 Form S-1을 제출했고, Nasdaq에 ‘ANT’ 심볼로 상장할 계획이라고 밝혔다. 공모 주식 수와 가격 범위는 이때 정해지지 않았다.",
+              "changed": "AI 모델 회사가 공개 시장으로 가는 절차를 공식적으로 시작했다(미국 날짜 기준, 한국 시간으로는 10월 27일판 대상).",
+              "experiment": "주식 수와 가격 범위(최저·최고)를 변수로 두고 조달 금액의 최소·최대를 계산하는 함수를 만든다(가상의 숫자)."
+            },
+            {
+              "id": "llm-google-2026-10-13",
+              "company": "Google",
+              "title": "Gemini 4 Argon 공개 — 가장 어려운 문제용 모델",
+              "date": "2026-10-13",
+              "source_name": "Google 공식 블로그",
+              "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/",
+              "what": "Gemini API(AI Studio), Google AI Ultra 구독자의 Antigravity, Ultra·Pro 구독자의 Gemini 앱과 검색 AI 모드에서 쓸 수 있다. 100만 토큰 입출력 한도를 지원하고, 도입 가격은 입력 100만 토큰당 2달러·출력 10달러였다.",
+              "changed": "이 마감 범위까지 Google의 가장 최근 대형 모델 공식 발표. 세대 안에서 용도별 모델을 나눠 내놓는 흐름의 시작.",
+              "experiment": "같은 질문에 대한 ‘모델별 점수’ 딕셔너리를 만들고 max()와 key=로 가장 높은 모델을 찾는다."
+            },
+            {
+              "id": "llm-amazon-2026-10-19",
+              "company": "Amazon",
+              "title": "TorchNeuron — PyTorch 코드를 고치지 않고 AWS Trainium 칩에서 실행",
+              "date": "2026-10-19",
+              "source_name": "About Amazon",
+              "url": "https://www.aboutamazon.com/news/innovation-at-amazon/torchneuron-pytorch-aws-trainium-chips-ai",
+              "what": "기존 PyTorch 코드를 설정 한 줄만 바꿔 Amazon의 AI 칩 Trainium2·3에서 돌리게 하는 백엔드다. 10월 20일 PyTorch Conference에서 Apache 2.0 오픈소스로 공개한다고 밝혔다.",
+              "changed": "자체 AI 칩의 가장 큰 벽인 ‘코드 다시 쓰기’를 없애, 엔비디아 GPU 대신 고를 수 있는 선택지를 넓히려는 움직임.",
+              "experiment": "같은 계산(리스트 원소 제곱의 합)을 for 반복문 버전과 sum()+리스트 컴프리헨션 버전으로 만들어 결과가 같은지 확인한다 — ‘코드를 바꿔도 결과는 같아야 한다’ 연습."
+            }
+          ]
+        },
+        "kr": {
+          "label": "한국 테크 기업",
+          "rule": "한국 테크 기업의 최근 3일 공식 발표",
+          "items": [
+            {
+              "id": "kr-naver-2026-10-27",
+              "company": "네이버",
+              "title": "브룩필드와 90억 달러 규모 AI 컴퓨팅 인프라 확보 계약 — 엔비디아 지분 투자 선결 조건 충족",
+              "date": "2026-10-27",
+              "source_name": "네이버 보도자료",
+              "url": "https://www.navercorp.com/media/pressReleasesDetail?seq=10034795",
+              "what": "GPU·데이터센터 등 AI 컴퓨팅 인프라를 확보하는 계약으로, 엔비디아의 전략적 지분 투자 조건을 채웠다고 밝혔다. 세 회사가 추진하는 1GW급 글로벌 AI 팩토리 사업은 2027년 상반기 55MW 가동 뒤 2028년 200MW까지 늘린다.",
+              "changed": "발표 단계였던 AI 팩토리 사업이 계약 체결로 실행 단계에 들어갔다.",
+              "experiment": "연도별 가동 용량(MW) 리스트로 성장률(%)을 for 반복문으로 계산하고, 1GW(1,000MW)까지 남은 양을 출력한다."
+            },
+            {
+              "id": "kr-skt-2026-10-26",
+              "company": "SK텔레콤",
+              "title": "「AI 거버넌스 리포트」 첫 발간 — ‘AI 트러스트 경영’ 강화",
+              "date": "2026-10-26",
+              "source_name": "SK텔레콤 뉴스룸",
+              "url": "https://news.sktelecom.com/232386",
+              "what": "AI 거버넌스 원칙·책임 체계·실행 방안을 정리한 첫 보고서다. 사내 AI 에이전트의 개발·테스트·운영·종료 전 과정에 같은 관리 기준을 적용하고, 개인정보 보호를 설계 단계부터 넣는(Privacy by Design) 원칙을 밝혔다.",
+              "changed": "10월에 사내 AI 에이전트 관리체계까지 국제 표준(ISO/IEC 42001) 인증을 받았다고 밝혔다. 서비스뿐 아니라 ‘사내 에이전트’도 관리 대상이 됐다.",
+              "experiment": "에이전트 상태를 ['개발','테스트','운영','종료'] 리스트로 두고, 정해진 순서로만 다음 단계로 넘어가게 하는 함수를 if문으로 만든다."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-10-26",
+      "window_start": "2026-10-23T20:00:00+09:00",
+      "window_end": "2026-10-26T20:00:00+09:00",
+      "status": "ok",
+      "collected_at": "2026-12-02T22:40:00+09:00",
+      "collected_by": "수동 실행(지난 마감판 보충)",
+      "excluded": [
+        {
+          "title": "Anthropic SEC S-1 제출",
+          "reason": "미국 날짜 10월 26일 — 한국 시간 마감(10/26 20시) 전인지 확인할 수 없어 10월 27일 마감판 대상"
+        },
+        {
+          "title": "GPT-6.1 Terra 공개",
+          "reason": "한국 시간 10월 27일 새벽 발표 — 10월 27일 마감판 대상"
+        }
+      ],
+      "faces": {
+        "gov": {
+          "label": "정부 지침",
+          "rule": "한국 시간 20시 마감 직전 24시간의 정부 공식 발표",
+          "items": [
+            {
+              "id": "2026-10-26-moduai-brand-contest",
+              "kind": "gov",
+              "title": "「모두의 인공지능」 정책 상표·구호 대국민 공모 — 10월 26일~11월 6일",
+              "stage": "국가 프로젝트 · 출시 전 상표 공모",
+              "gov": {
+                "date": "2026-10-26",
+                "source_name": "과학기술정보통신부 보도자료",
+                "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&mId=307&mPid=208&bbsSeqNo=94&nttSeqNo=3187885",
+                "what": "국산 AI 모델 기반 대국민 서비스 「모두의 인공지능」의 상표명(5자 이내)과 구호(20자 이내)를 국민에게서 받는다. 11월 16일 수상작을 발표하고(총상금 550만 원), 선정작은 서비스 화면과 홍보물에 쓸 계획이다. 보도자료는 SKT·카카오·KT 연합체가 현재 시범 서비스를 운영하며 연내 정식 출시를 준비 중이라고 밝혔다."
+              },
+              "background": {
+                "date": "2026-08-28",
+                "source_name": "정책브리핑 · 과기정통부 보도자료 「모두의 AI」 프로젝트, 사업자 선정 결과 발표",
+                "url": "https://korea.kr/briefing/pressReleaseView.do?newsId=156775850",
+                "what": "앞선 단계: 8월 말 사업자 선정(공모 → 선정)."
+              },
+              "corp": {
+                "confirmed": false,
+                "what": "이 마감 범위(10/23 20시~10/26 20시)에 관련 기업의 공식 발표는 확인되지 않았다."
+              },
+              "changed": "8월 사업자 선정 뒤 처음으로 ‘연내 정식 출시’ 일정과 시범 서비스 운영 사실이 공식 문서에 나왔다.",
+              "experiment": "후보 이름 리스트에서 len()으로 5자 이하인 것만 남기는 필터를 for+if로 만들고, 남은 이름 수를 출력한다."
+            },
+            {
+              "id": "2026-10-24-ai-creative-contest",
+              "kind": "gov",
+              "title": "「전 국민 인공지능 경진대회」 AI 창작대회 본선 — 유아·초등생이 AI로 동화·동요·웹툰 창작",
+              "stage": "국가 사업 · 경진대회 본선 개최(10.24)",
+              "gov": {
+                "date": "2026-10-24",
+                "source_name": "과학기술정보통신부 보도자료",
+                "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&mId=307&mPid=208&bbsSeqNo=94&nttSeqNo=3187884",
+                "what": "올해 처음 연 AI 창작대회 본선이다. 전국 10개 지역 예선에 1,700여 명이 참가했고, 국내 기업 AI 도구 4종(솔라, 매쓰AI, 미리캔버스, 위툰)을 써서 AI 윤리 교육을 먼저 받은 뒤 작품을 만들었다."
+              },
+              "corp": {
+                "confirmed": false,
+                "what": "이 마감 범위(10/23 20시~10/26 20시)에 관련 기업의 공식 발표는 확인되지 않았다."
+              },
+              "changed": "‘AI를 쓰는 법’보다 ‘AI로 만드는 법’을 어린이 대상 국가 대회로 처음 다뤘다. 국산 도구만 쓰게 한 점이 정책 의도를 보여 준다.",
+              "experiment": "지역별 예선 참가자 수를 딕셔너리로 만들고(가상의 숫자), 합계와 가장 많은 지역을 max()로 찾는다."
+            },
+            {
+              "id": "2026-10-26-itu-monitoring-handbook",
+              "kind": "gov",
+              "title": "전파감시 국제 안내서(ITU-R 핸드북) 개정판 발간 — 한국이 AI 기반 분석 절을 맡아 작성",
+              "stage": "국제 지침 · 개정판 발간(10.22)",
+              "gov": {
+                "date": "2026-10-26",
+                "source_name": "과학기술정보통신부(중앙전파관리소) 보도자료",
+                "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&mId=307&mPid=208&bbsSeqNo=94&nttSeqNo=3187888",
+                "what": "국제전기통신연합 전파통신 부문의 전파감시 안내서가 2010년 판 이후 처음 개정됐다. 데이터 처리·분석·자동화까지 범위를 넓혔고, 한국은 신호 처리와 AI 기반 분석 절차를 정리한 절의 실무 책임을 맡았다."
+              },
+              "corp": {
+                "confirmed": false,
+                "what": "이 마감 범위(10/23 20시~10/26 20시)에 관련 기업의 공식 발표는 확인되지 않았다."
+              },
+              "changed": "전파감시가 ‘측정 장비’ 중심에서 ‘데이터·AI 분석’ 중심으로 바뀐다는 점이 국제 문서에 반영됐다.",
+              "experiment": "1초마다 측정한 신호 세기 리스트에서 평균보다 크게 튀는 값만 if문으로 찾아 ‘이상 신호’로 출력한다(가장 작은 이상 탐지)."
+            }
+          ]
+        },
+        "llm": {
+          "label": "LLM 기업 프로젝트",
+          "rule": "대형 LLM 기업별 최신 공식 발표로 현황을 갱신(발표일 표기)",
+          "as_of": "2026-10-26T20:00:00+09:00",
+          "items": [
+            {
+              "id": "llm-openai-2026-10-26",
+              "company": "OpenAI",
+              "title": "‘ChatGPT로 하는 일의 지도’ — 업무 사용 데이터(OpenAI Signals) 연구자에게 공개",
+              "date": "2026-10-26",
+              "source_name": "OpenAI 공식 블로그",
+              "url": "https://openai.com/index/chatgpt-expanding-world-of-work/",
+              "what": "165개 업무 활동 범주를 거의 100개국에 걸쳐 2025년 1분기~2026년 3분기 분기별로 공개했다. 상위 10개 활동의 비중은 56.0%에서 51.1%로 낮아져, 사람들이 더 다양한 일에 쓰고 있음을 보여 준다고 밝혔다(개인 플랜 데이터).",
+              "changed": "회사가 사용 통계를 연구용 데이터로 정기 공개하기 시작했다.",
+              "experiment": "분기별 ‘상위 10개 비중’ 숫자 리스트로 pandas Series를 만들고 diff()로 분기마다 얼마나 변했는지 계산한다."
+            },
+            {
+              "id": "llm-anthropic-2026-10-22",
+              "company": "Anthropic",
+              "title": "Agent Skills 표준을 Agentic AI Foundation에 기증",
+              "date": "2026-10-22",
+              "source_name": "Anthropic 공식 뉴스",
+              "url": "https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation",
+              "what": "에이전트에게 전문 지식·작업 절차를 붙이는 개방 표준 Agent Skills를 Linux Foundation 산하 Agentic AI Foundation에 넘겼다. 회사 설명으로는 70개 넘는 에이전트 플랫폼이 이미 통합했고, 공개된 스킬은 100만 개, 설치 수는 약 2억 8천만 회다.",
+              "changed": "한 회사가 만든 규격을 중립 재단으로 옮겨 ‘업계 공용 표준’으로 만드는 단계.",
+              "experiment": "‘스킬’을 딕셔너리(이름 → 함수)로 만들고, 입력 문장에 맞는 스킬을 골라 실행하는 작은 디스패처를 짠다."
+            },
+            {
+              "id": "llm-google-2026-10-13",
+              "company": "Google",
+              "title": "Gemini 4 Argon 공개 — 가장 어려운 문제용 모델",
+              "date": "2026-10-13",
+              "source_name": "Google 공식 블로그",
+              "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/",
+              "what": "Gemini API(AI Studio), Google AI Ultra 구독자의 Antigravity, Ultra·Pro 구독자의 Gemini 앱과 검색 AI 모드에서 쓸 수 있다. 100만 토큰 입출력 한도를 지원하고, 도입 가격은 입력 100만 토큰당 2달러·출력 10달러였다.",
+              "changed": "이 마감 범위까지 Google의 가장 최근 대형 모델 공식 발표. 세대 안에서 용도별 모델을 나눠 내놓는 흐름의 시작.",
+              "experiment": "같은 질문에 대한 ‘모델별 점수’ 딕셔너리를 만들고 max()와 key=로 가장 높은 모델을 찾는다."
+            },
+            {
+              "id": "llm-amazon-2026-10-19",
+              "company": "Amazon",
+              "title": "TorchNeuron — PyTorch 코드를 고치지 않고 AWS Trainium 칩에서 실행",
+              "date": "2026-10-19",
+              "source_name": "About Amazon",
+              "url": "https://www.aboutamazon.com/news/innovation-at-amazon/torchneuron-pytorch-aws-trainium-chips-ai",
+              "what": "기존 PyTorch 코드를 설정 한 줄만 바꿔 Amazon의 AI 칩 Trainium2·3에서 돌리게 하는 백엔드다. 10월 20일 PyTorch Conference에서 Apache 2.0 오픈소스로 공개한다고 밝혔다.",
+              "changed": "자체 AI 칩의 가장 큰 벽인 ‘코드 다시 쓰기’를 없애, 엔비디아 GPU 대신 고를 수 있는 선택지를 넓히려는 움직임.",
+              "experiment": "같은 계산(리스트 원소 제곱의 합)을 for 반복문 버전과 sum()+리스트 컴프리헨션 버전으로 만들어 결과가 같은지 확인한다 — ‘코드를 바꿔도 결과는 같아야 한다’ 연습."
+            }
+          ]
+        },
+        "kr": {
+          "label": "한국 테크 기업",
+          "rule": "한국 테크 기업의 최근 3일 공식 발표",
+          "items": [
+            {
+              "id": "kr-skt-2026-10-26",
+              "company": "SK텔레콤",
+              "title": "「AI 거버넌스 리포트」 첫 발간 — ‘AI 트러스트 경영’ 강화",
+              "date": "2026-10-26",
+              "source_name": "SK텔레콤 뉴스룸",
+              "url": "https://news.sktelecom.com/232386",
+              "what": "AI 거버넌스 원칙·책임 체계·실행 방안을 정리한 첫 보고서다. 사내 AI 에이전트의 개발·테스트·운영·종료 전 과정에 같은 관리 기준을 적용하고, 개인정보 보호를 설계 단계부터 넣는(Privacy by Design) 원칙을 밝혔다.",
+              "changed": "10월에 사내 AI 에이전트 관리체계까지 국제 표준(ISO/IEC 42001) 인증을 받았다고 밝혔다. 서비스뿐 아니라 ‘사내 에이전트’도 관리 대상이 됐다.",
+              "experiment": "에이전트 상태를 ['개발','테스트','운영','종료'] 리스트로 두고, 정해진 순서로만 다음 단계로 넘어가게 하는 함수를 if문으로 만든다."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-10-23",
+      "window_start": "2026-10-22T20:00:00+09:00",
+      "window_end": "2026-10-23T20:00:00+09:00",
+      "status": "ok",
+      "collected_at": "2026-12-02T22:40:00+09:00",
+      "collected_by": "수동 실행(지난 마감판 보충)",
+      "excluded": [
+        {
+          "title": "국가데이터처-폴란드 통계청 데이터·AI 협력",
+          "reason": "원문 본문을 확인하지 못함"
+        },
+        {
+          "title": "AI 창작대회 본선(과기정통부)",
+          "reason": "보도 시점이 10월 24일 14시 — 10월 26일 마감판 대상"
+        }
+      ],
+      "faces": {
+        "gov": {
+          "label": "정부 지침",
+          "rule": "한국 시간 20시 마감 직전 24시간의 정부 공식 발표",
+          "items": [
+            {
+              "id": "2026-10-23-aidc-ecosystem",
+              "kind": "gov",
+              "title": "과기정통부, 제2차 규제합리화위원회에서 ‘AI 데이터센터(AIDC) 생태계 지원 방안’ 발표",
+              "stage": "방안 발표 · 특별법 시행령 입법예고 예정(10월 말)",
+              "gov": {
+                "date": "2026-10-23",
+                "source_name": "과학기술정보통신부 보도자료",
+                "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&mId=307&mPid=208&bbsSeqNo=94&nttSeqNo=3187892",
+                "what": "대통령 주재 규제합리화위원회에서 AI 데이터센터 지원책을 냈다. 인허가 일괄처리 절차를 줄이고 전담 창구를 두며, 무인 설비는 건물 규모 산정에서 빼는 하위법령을 만들고, 2027년 약 2천억 원(정부안) 규모 국산 설루션 개발·실증 사업과 2027년 상반기 AIDC 특구 지정, 지역 상생 가이드라인을 추진한다."
+              },
+              "background": {
+                "date": "2026-06-18",
+                "source_name": "과학기술정보통신부 보도자료 「인공지능(AI) 데이터센터 특별법」 하위법령 본격 마련",
+                "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&mId=307&mPid=208&bbsSeqNo=94&nttSeqNo=3187452",
+                "what": "앞선 단계: 6월 특별법 제정 후 하위법령 마련 착수."
+              },
+              "corp": {
+                "confirmed": false,
+                "what": "이 마감 범위(10/22 20시~10/23 20시)에 관련 기업의 공식 발표는 확인되지 않았다."
+              },
+              "changed": "6월 「AI 데이터센터 특별법」 제정 뒤 하위법령을 준비해 온 단계에서, 시행령 입법예고를 10월 말에 하겠다는 일정이 공식화됐다. 특구 혜택의 필수 요건으로 ‘지역 상생 계획’을 넣는 것이 새 내용이다.",
+              "experiment": "데이터센터 건물 면적 리스트에서 무인 설비 면적을 빼고 ‘규모 산정 면적’을 다시 계산하는 함수를 만든다. 뺄 항목 하나를 바꿔 결과가 어떻게 달라지는지 비교한다."
+            }
+          ]
+        },
+        "llm": {
+          "label": "LLM 기업 프로젝트",
+          "rule": "대형 LLM 기업별 최신 공식 발표로 현황을 갱신(발표일 표기)",
+          "as_of": "2026-10-23T20:00:00+09:00",
+          "items": [
+            {
+              "id": "llm-openai-2026-10-22",
+              "company": "OpenAI",
+              "title": "Decisions API 정식 출시 — 빠르고 싼 ‘판단 전용’ 호출",
+              "date": "2026-10-22",
+              "source_name": "OpenAI 공식 블로그",
+              "url": "https://openai.com/index/decisions-api/",
+              "what": "GPT-6 Luna 기반의 전용 엔드포인트로, 짧은 판단(분류·선택)을 빠르게 돌려준다. 회사 설명으로는 기존 방식보다 최대 10배 빠르고, 한 요청에 질문 400개까지 묶을 수 있으며 입력 100만 토큰당 0.10달러에 출력 요금이 없다(한국 시간 10월 23일 새벽 발표).",
+              "changed": "긴 답을 쓰는 모델과 별도로 ‘예/아니오·분류’만 싸게 처리하는 길을 따로 열었다. 용도별로 호출 방식을 나누는 흐름.",
+              "experiment": "문장 리스트를 ‘질문/요청/기타’로 나누는 규칙 함수를 if문으로 만들고, 한 번에 여러 문장을 처리해 결과를 딕셔너리로 모은다(묶음 처리 연습)."
+            },
+            {
+              "id": "llm-anthropic-2026-10-22",
+              "company": "Anthropic",
+              "title": "Agent Skills 표준을 Agentic AI Foundation에 기증",
+              "date": "2026-10-22",
+              "source_name": "Anthropic 공식 뉴스",
+              "url": "https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation",
+              "what": "에이전트에게 전문 지식·작업 절차를 붙이는 개방 표준 Agent Skills를 Linux Foundation 산하 Agentic AI Foundation에 넘겼다. 회사 설명으로는 70개 넘는 에이전트 플랫폼이 이미 통합했고, 공개된 스킬은 100만 개, 설치 수는 약 2억 8천만 회다.",
+              "changed": "한 회사가 만든 규격을 중립 재단으로 옮겨 ‘업계 공용 표준’으로 만드는 단계.",
+              "experiment": "‘스킬’을 딕셔너리(이름 → 함수)로 만들고, 입력 문장에 맞는 스킬을 골라 실행하는 작은 디스패처를 짠다."
+            },
+            {
+              "id": "llm-google-2026-10-13",
+              "company": "Google",
+              "title": "Gemini 4 Argon 공개 — 가장 어려운 문제용 모델",
+              "date": "2026-10-13",
+              "source_name": "Google 공식 블로그",
+              "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/",
+              "what": "Gemini API(AI Studio), Google AI Ultra 구독자의 Antigravity, Ultra·Pro 구독자의 Gemini 앱과 검색 AI 모드에서 쓸 수 있다. 100만 토큰 입출력 한도를 지원하고, 도입 가격은 입력 100만 토큰당 2달러·출력 10달러였다.",
+              "changed": "이 마감 범위까지 Google의 가장 최근 대형 모델 공식 발표. 세대 안에서 용도별 모델을 나눠 내놓는 흐름의 시작.",
+              "experiment": "같은 질문에 대한 ‘모델별 점수’ 딕셔너리를 만들고 max()와 key=로 가장 높은 모델을 찾는다."
+            },
+            {
+              "id": "llm-amazon-2026-10-19",
+              "company": "Amazon",
+              "title": "TorchNeuron — PyTorch 코드를 고치지 않고 AWS Trainium 칩에서 실행",
+              "date": "2026-10-19",
+              "source_name": "About Amazon",
+              "url": "https://www.aboutamazon.com/news/innovation-at-amazon/torchneuron-pytorch-aws-trainium-chips-ai",
+              "what": "기존 PyTorch 코드를 설정 한 줄만 바꿔 Amazon의 AI 칩 Trainium2·3에서 돌리게 하는 백엔드다. 10월 20일 PyTorch Conference에서 Apache 2.0 오픈소스로 공개한다고 밝혔다.",
+              "changed": "자체 AI 칩의 가장 큰 벽인 ‘코드 다시 쓰기’를 없애, 엔비디아 GPU 대신 고를 수 있는 선택지를 넓히려는 움직임.",
+              "experiment": "같은 계산(리스트 원소 제곱의 합)을 for 반복문 버전과 sum()+리스트 컴프리헨션 버전으로 만들어 결과가 같은지 확인한다 — ‘코드를 바꿔도 결과는 같아야 한다’ 연습."
+            }
+          ]
+        },
+        "kr": {
+          "label": "한국 테크 기업",
+          "rule": "한국 테크 기업의 최근 3일 공식 발표",
+          "items": [
+            {
+              "id": "kr-skt-2026-10-22",
+              "company": "SK텔레콤",
+              "title": "수학 난제 연구로 독자 AI 모델 ‘A.X K2’ 추론 성능 높인다",
+              "date": "2026-10-22",
+              "source_name": "SK텔레콤 뉴스룸",
+              "url": "https://news.sktelecom.com/232303",
+              "what": "서울대·KAIST·고등과학원 수학·AI 연구진과 협력해 독자 AI 파운데이션 모델 A.X K2의 수학 추론 능력을 높이고 수학 난제 연구에 도전한다. 강화된 추론 능력은 에이전틱 AI와 자기개선 AI 연구 기반으로 쓸 계획이다.",
+              "changed": "국가 독자 AI 모델 사업의 모델을 ‘수학 추론’이라는 구체적 목표로 고도화하겠다는 방향이 나왔다.",
+              "experiment": "1부터 n까지 합을 for 반복문으로 구한 값과 공식 n*(n+1)//2 값을 여러 n에서 비교해 항상 같은지 확인한다(추측 → 검증)."
+            },
+            {
+              "id": "kr-kakao-2026-10-21",
+              "company": "카카오",
+              "title": "자체 비전 인코더 ‘Kanana-2-vision-encoder’ 2종 오픈소스 공개",
+              "date": "2026-10-21",
+              "source_name": "카카오 보도자료",
+              "url": "https://www.kakaocorp.com/page/detail/12173",
+              "what": "AI가 이미지를 이해하도록 돕는 ‘눈’ 역할의 비전 인코더 2종(4억 2,600만·9,800만 파라미터)을 허깅페이스에 공개했다. 한국어 문서 이해 등 9개 평가 영역에서 비교 모델보다 좋은 성능을 냈다고 밝혔고, 상업적 활용이 가능한 라이선스를 적용했다.",
+              "changed": "10월 13일 개발자 컨퍼런스에서 예고한 공개를 실제로 이행했다. 멀티모달 AI의 핵심 부품을 자체 개발해 내놓은 사례.",
+              "experiment": "이미지를 숫자 격자(2차원 리스트)로 보고, 각 칸 밝기의 평균을 구하는 함수를 짠다. 이미지 ‘특징’을 숫자로 바꾸는 가장 작은 예."
+            },
+            {
+              "id": "kr-naver-2026-10-21",
+              "company": "네이버",
+              "title": "네이버 D2SF, 온디바이스 AI 스타트업 ‘트레이스위브’에 투자",
+              "date": "2026-10-21",
+              "source_name": "네이버 보도자료",
+              "url": "https://www.navercorp.com/media/pressReleasesDetail?seq=10034775",
+              "what": "메모리가 작은 기기에서도 AI 에이전트를 돌릴 수 있는 자체 모델 구조 ‘Phase-TITAN’을 만든 스타트업에 신규 투자했다. 로봇·자동차·스마트글래스 등으로 사업화를 모색 중이다.",
+              "changed": "클라우드가 아닌 ‘기기 안에서 도는 AI’에 대한 투자가 이어지고 있다.",
+              "experiment": "기기 메모리(GB)와 모델 크기(파라미터 수 × 2바이트)를 비교해 ‘돌릴 수 있음/없음’을 출력하는 함수를 만든다."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-10-22",
+      "window_start": "2026-10-21T20:00:00+09:00",
+      "window_end": "2026-10-22T20:00:00+09:00",
+      "status": "ok",
+      "collected_at": "2026-12-02T22:40:00+09:00",
+      "collected_by": "수동 실행(지난 마감판 보충)",
+      "excluded": [
+        {
+          "title": "OpenAI Decisions API 정식 출시",
+          "reason": "한국 시간 10월 23일 새벽 발표 — 10월 23일 마감판 대상"
+        }
+      ],
+      "faces": {
+        "gov": {
+          "label": "정부 지침",
+          "rule": "한국 시간 20시 마감 직전 24시간의 정부 공식 발표",
+          "items": [
+            {
+              "id": "2026-10-22-ftc-ai-ad-guideline",
+              "kind": "gov",
+              "title": "공정위, 「인공지능(AI) 관련 표시·광고 가이드라인」 초안 의견청취 — ‘AI 워싱’ 판단 기준 제시",
+              "stage": "가이드라인 초안 · 의견청취(10.22~11.11)",
+              "gov": {
+                "date": "2026-10-22",
+                "source_name": "정책브리핑 · 공정거래위원회 보도자료",
+                "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156786092",
+                "what": "AI를 실제로 쓰지 않았는데 쓴 것처럼 광고하거나(이른바 AI 워싱), 적용 범위·작동 조건·성능 한계를 충분히 알리지 않는 광고를 가려낼 판단 기준과 사례, 자가점검 체크리스트를 담은 초안이다. 11월 11일까지 기업·소비자·전문가 의견을 받는다."
+              },
+              "corp": {
+                "confirmed": false,
+                "what": "이 마감 범위(10/21 20시~10/22 20시)에 관련 기업의 공식 발표는 확인되지 않았다."
+              },
+              "changed": "소비자 조사에서 응답자 57.9%가 AI 적용 제품이면 더 비싸도 사겠다고 답했다(한국소비자원, 2025년 11월). ‘AI’라는 단어 자체가 가격을 올리는 만큼 광고 기준이 처음 문서로 나왔다.",
+              "experiment": "광고 문구 리스트를 만들고, 'AI'가 들어간 문구 중 근거 단어(예: '정확도', '조건')가 없는 것만 if문으로 골라 ‘점검 필요’로 표시한다."
+            }
+          ]
+        },
+        "llm": {
+          "label": "LLM 기업 프로젝트",
+          "rule": "대형 LLM 기업별 최신 공식 발표로 현황을 갱신(발표일 표기)",
+          "as_of": "2026-10-22T20:00:00+09:00",
+          "items": [
+            {
+              "id": "llm-openai-2026-10-21-gcloud",
+              "company": "OpenAI",
+              "title": "OpenAI 모델, Google Cloud에 들어간다",
+              "date": "2026-10-21",
+              "source_name": "OpenAI 공식 블로그",
+              "url": "https://openai.com/index/openai-models-google-cloud/",
+              "what": "OpenAI의 프런티어 모델과 Codex를 Google Cloud의 Model Garden에서 쓸 수 있게 하는 협력이다. Google Cloud Marketplace에서 구매할 수 있고, 정식 제공은 ‘몇 주 안’으로 예고했다(한국 시간 10월 21일 밤 발표).",
+              "changed": "경쟁하는 회사의 클라우드에도 모델을 공급하면서, 모델 회사와 클라우드 회사의 관계가 ‘독점’에서 ‘여러 곳 동시 판매’로 바뀌는 흐름.",
+              "experiment": "같은 질문을 두 ‘가상 서비스’ 함수에 보내고 응답 시간을 time 모듈로 재서 더 빠른 쪽을 고르는 코드를 짠다(실제 API 없이 sleep으로 흉내)."
+            },
+            {
+              "id": "llm-anthropic-2026-10-21",
+              "company": "Anthropic",
+              "title": "장기공익신탁(LTBT)에 물리학자 합류",
+              "date": "2026-10-21",
+              "source_name": "Anthropic 공식 뉴스",
+              "url": "https://www.anthropic.com/news/christopher-stubbs-joins-long-term-benefit-trust",
+              "what": "이사회 과반을 임명할 권한을 가진 장기공익신탁(Long-Term Benefit Trust)에 하버드 물리학자가 새 위원으로 합류했다. 같은 주에 첫 공익 보고서(Public Benefit Report)도 공개했다고 밝혔다.",
+              "changed": "직전 공익 기금 발표(10/18)에 이어 회사 지배구조 쪽 소식이 이어졌다.",
+              "experiment": "위원 명단을 리스트로 두고 append/remove로 합류·퇴임을 처리한 뒤 len()으로 인원을 확인하는 작은 명부 프로그램을 만든다(이름 대신 번호 사용)."
+            },
+            {
+              "id": "llm-google-2026-10-13",
+              "company": "Google",
+              "title": "Gemini 4 Argon 공개 — 가장 어려운 문제용 모델",
+              "date": "2026-10-13",
+              "source_name": "Google 공식 블로그",
+              "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/",
+              "what": "Gemini API(AI Studio), Google AI Ultra 구독자의 Antigravity, Ultra·Pro 구독자의 Gemini 앱과 검색 AI 모드에서 쓸 수 있다. 100만 토큰 입출력 한도를 지원하고, 도입 가격은 입력 100만 토큰당 2달러·출력 10달러였다.",
+              "changed": "이 마감 범위까지 Google의 가장 최근 대형 모델 공식 발표. 세대 안에서 용도별 모델을 나눠 내놓는 흐름의 시작.",
+              "experiment": "같은 질문에 대한 ‘모델별 점수’ 딕셔너리를 만들고 max()와 key=로 가장 높은 모델을 찾는다."
+            },
+            {
+              "id": "llm-amazon-2026-10-19",
+              "company": "Amazon",
+              "title": "TorchNeuron — PyTorch 코드를 고치지 않고 AWS Trainium 칩에서 실행",
+              "date": "2026-10-19",
+              "source_name": "About Amazon",
+              "url": "https://www.aboutamazon.com/news/innovation-at-amazon/torchneuron-pytorch-aws-trainium-chips-ai",
+              "what": "기존 PyTorch 코드를 설정 한 줄만 바꿔 Amazon의 AI 칩 Trainium2·3에서 돌리게 하는 백엔드다. 10월 20일 PyTorch Conference에서 Apache 2.0 오픈소스로 공개한다고 밝혔다.",
+              "changed": "자체 AI 칩의 가장 큰 벽인 ‘코드 다시 쓰기’를 없애, 엔비디아 GPU 대신 고를 수 있는 선택지를 넓히려는 움직임.",
+              "experiment": "같은 계산(리스트 원소 제곱의 합)을 for 반복문 버전과 sum()+리스트 컴프리헨션 버전으로 만들어 결과가 같은지 확인한다 — ‘코드를 바꿔도 결과는 같아야 한다’ 연습."
+            }
+          ]
+        },
+        "kr": {
+          "label": "한국 테크 기업",
+          "rule": "한국 테크 기업의 최근 3일 공식 발표",
+          "items": [
+            {
+              "id": "kr-skt-2026-10-22",
+              "company": "SK텔레콤",
+              "title": "수학 난제 연구로 독자 AI 모델 ‘A.X K2’ 추론 성능 높인다",
+              "date": "2026-10-22",
+              "source_name": "SK텔레콤 뉴스룸",
+              "url": "https://news.sktelecom.com/232303",
+              "what": "서울대·KAIST·고등과학원 수학·AI 연구진과 협력해 독자 AI 파운데이션 모델 A.X K2의 수학 추론 능력을 높이고 수학 난제 연구에 도전한다. 강화된 추론 능력은 에이전틱 AI와 자기개선 AI 연구 기반으로 쓸 계획이다.",
+              "changed": "국가 독자 AI 모델 사업의 모델을 ‘수학 추론’이라는 구체적 목표로 고도화하겠다는 방향이 나왔다.",
+              "experiment": "1부터 n까지 합을 for 반복문으로 구한 값과 공식 n*(n+1)//2 값을 여러 n에서 비교해 항상 같은지 확인한다(추측 → 검증)."
+            },
+            {
+              "id": "kr-kakao-2026-10-21",
+              "company": "카카오",
+              "title": "자체 비전 인코더 ‘Kanana-2-vision-encoder’ 2종 오픈소스 공개",
+              "date": "2026-10-21",
+              "source_name": "카카오 보도자료",
+              "url": "https://www.kakaocorp.com/page/detail/12173",
+              "what": "AI가 이미지를 이해하도록 돕는 ‘눈’ 역할의 비전 인코더 2종(4억 2,600만·9,800만 파라미터)을 허깅페이스에 공개했다. 한국어 문서 이해 등 9개 평가 영역에서 비교 모델보다 좋은 성능을 냈다고 밝혔고, 상업적 활용이 가능한 라이선스를 적용했다.",
+              "changed": "10월 13일 개발자 컨퍼런스에서 예고한 공개를 실제로 이행했다. 멀티모달 AI의 핵심 부품을 자체 개발해 내놓은 사례.",
+              "experiment": "이미지를 숫자 격자(2차원 리스트)로 보고, 각 칸 밝기의 평균을 구하는 함수를 짠다. 이미지 ‘특징’을 숫자로 바꾸는 가장 작은 예."
+            },
+            {
+              "id": "kr-naver-2026-10-21",
+              "company": "네이버",
+              "title": "네이버 D2SF, 온디바이스 AI 스타트업 ‘트레이스위브’에 투자",
+              "date": "2026-10-21",
+              "source_name": "네이버 보도자료",
+              "url": "https://www.navercorp.com/media/pressReleasesDetail?seq=10034775",
+              "what": "메모리가 작은 기기에서도 AI 에이전트를 돌릴 수 있는 자체 모델 구조 ‘Phase-TITAN’을 만든 스타트업에 신규 투자했다. 로봇·자동차·스마트글래스 등으로 사업화를 모색 중이다.",
+              "changed": "클라우드가 아닌 ‘기기 안에서 도는 AI’에 대한 투자가 이어지고 있다.",
+              "experiment": "기기 메모리(GB)와 모델 크기(파라미터 수 × 2바이트)를 비교해 ‘돌릴 수 있음/없음’을 출력하는 함수를 만든다."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-10-21",
+      "window_start": "2026-10-20T20:00:00+09:00",
+      "window_end": "2026-10-21T20:00:00+09:00",
+      "status": "ok",
+      "collected_at": "2026-12-02T22:40:00+09:00",
+      "collected_by": "수동 실행(지난 마감판 보충)",
+      "excluded": [
+        {
+          "title": "OpenAI 모델, Google Cloud에 들어간다",
+          "reason": "한국 시간 10월 21일 21시 발표 — 마감 뒤라 10월 22일 마감판 대상"
+        },
+        {
+          "title": "Anthropic 장기공익신탁 새 위원 합류",
+          "reason": "미국 날짜 10월 21일 — 한국 시간 마감 전인지 원문으로 확인할 수 없어 10월 22일 마감판 대상"
+        }
+      ],
+      "faces": {
+        "gov": {
+          "label": "정부 지침",
+          "rule": "한국 시간 20시 마감 직전 24시간의 정부 공식 발표",
+          "items": [
+            {
+              "id": "2026-10-21-public-ai-challenge",
+              "kind": "gov",
+              "title": "행안부 「2026년 공공 AI 대전환 챌린지」 참가작 접수 — 공무원이 만든 AI 도구를 범정부 서비스로",
+              "stage": "공모 · 11월 11일까지 접수, 11월 25일 결선",
+              "gov": {
+                "date": "2026-10-21",
+                "source_name": "정책브리핑 · 행정안전부 보도자료",
+                "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156785970",
+                "what": "공무원이 생성형 AI와 대화형 코딩으로 직접 만든 업무 도구를 겨루는 경진대회다. 11월 11일까지 참가작을 받고 11월 25일 정부혁신박람회에서 결선을 열며, 대통령상 등 23점을 시상하고 수상작은 범정부 공공재로 쓰도록 제도화를 추진한다."
+              },
+              "corp": {
+                "confirmed": false,
+                "what": "이 마감 범위(10/20 20시~10/21 20시)에 관련 기업의 공식 발표는 확인되지 않았다."
+              },
+              "changed": "‘AI 정부 실험실 공공 저장소’에 1,086개 과제가 등록됐지만 대부분 개인 실험에 머물렀다(10월 8일 기준). 이번 챌린지는 ‘개인이 실험하고 기관이 운영하는’ 구조로 넘기는 첫 단계다.",
+              "experiment": "내 업무 도구 미니판: 반복 작업 하나(예: 파일 이름 바꾸기 목록 만들기)를 for 반복문 함수로 만들고, 손으로 했을 때와 함수로 했을 때 걸리는 단계 수를 세어 비교한다."
+            },
+            {
+              "id": "2026-10-21-korea-japan-ai",
+              "kind": "gov",
+              "title": "제2차 「한일 AI 실무협의」 개최 — AI 안전·표준·지재권 협력 논의",
+              "stage": "정례 실무협의 · 2차 회의(결정 사항 없음)",
+              "gov": {
+                "date": "2026-10-21",
+                "source_name": "정책브리핑 · 외교부 보도자료",
+                "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156786023",
+                "what": "10월 21일 오후 외교부에서 한일 양국 실무급 30여 명이 모여 AI 정책 현황을 공유했다. AI 풀스택·연구 협력 가능성, AI 안전과 표준·지재권 거버넌스 협력, 다자무대 공조를 논의했고 협의를 정례적으로 운영하기로 했다."
+              },
+              "corp": {
+                "confirmed": false,
+                "what": "이 마감 범위(10/20 20시~10/21 20시)에 관련 기업의 공식 발표는 확인되지 않았다."
+              },
+              "changed": "2월 도쿄 1차 회의에 이어 두 번째 회의다. 양국 AI 안전연구소가 함께 참여해 ‘안전·표준’이 협력 의제로 올라왔다.",
+              "experiment": "두 나라 AI 정책 키워드를 리스트 두 개로 만들고, set의 교집합(&)으로 겹치는 키워드만 뽑아 출력한다."
+            },
+            {
+              "id": "2026-10-21-mega-project-sme",
+              "kind": "gov",
+              "title": "중기부, 반도체·AI 데이터센터·피지컬 AI ‘3대 메가프로젝트’ 성과 확산 중소기업 간담회",
+              "stage": "국가 프로젝트 · 업계 의견 청취(간담회)",
+              "gov": {
+                "date": "2026-10-21",
+                "source_name": "정책브리핑 · 중소벤처기업부 보도자료",
+                "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156786044",
+                "what": "3대 메가프로젝트(반도체·AI 데이터센터·피지컬 AI, 1,500조 원 이상 투자)의 성과를 중소기업과 지역으로 넓히는 방안을 두고, 해당 분야 중소·벤처·스타트업 9개사와 벤처·이노비즈 등 협단체가 참석한 간담회를 열었다."
+              },
+              "corp": {
+                "confirmed": false,
+                "what": "이 마감 범위(10/20 20시~10/21 20시)에 관련 기업의 공식 발표는 확인되지 않았다."
+              },
+              "changed": "대기업 중심으로 발표된 대형 투자 계획에 공급망 속 중소기업이 어떻게 참여할지 정부가 의견을 모으기 시작했다.",
+              "experiment": "분야별 투자액을 딕셔너리로 만들고(가상의 숫자), 전체에서 각 분야가 차지하는 비율(%)을 for 반복문으로 계산해 출력한다."
+            }
+          ]
+        },
+        "llm": {
+          "label": "LLM 기업 프로젝트",
+          "rule": "대형 LLM 기업별 최신 공식 발표로 현황을 갱신(발표일 표기)",
+          "as_of": "2026-10-21T20:00:00+09:00",
+          "items": [
+            {
+              "id": "llm-openai-2026-10-21",
+              "company": "OpenAI",
+              "title": "‘프런티어 AI의 민주적 거버넌스 2부’ — 사이버 방어자를 돕는 정책 청사진",
+              "date": "2026-10-21",
+              "source_name": "OpenAI 공식 블로그",
+              "url": "https://openai.com/index/empowering-cyber-defenders/",
+              "what": "정부와 업계에 세 갈래 제안을 냈다: 첨단 AI의 안전·보안 책임을 분명히 하고, 사이버보안을 현대화하며, 공공기관의 회복력을 높이자는 것. 제품 출시가 아닌 정책 제안이다.",
+              "changed": "AI가 공격에도 쓰일 수 있는 만큼 ‘방어하는 쪽에 먼저 쥐여 주자’는 방향을 연재 형식으로 구체화했다.",
+              "experiment": "로그인 기록 리스트(시각, 성공/실패)에서 5분 안에 실패가 3번 넘는 경우를 찾는 함수를 짠다(가장 작은 탐지 규칙)."
+            },
+            {
+              "id": "llm-anthropic-2026-10-18",
+              "company": "Anthropic",
+              "title": "‘공익 기금’ 설립 — 회사 주식 일부를 공익 목적에 출자",
+              "date": "2026-10-18",
+              "source_name": "Anthropic 공식 뉴스",
+              "url": "https://www.anthropic.com/news/public-benefit-fund",
+              "what": "새 자회사 Anthropic Public Benefit Fund에 현재 주식의 5%를 약정하고(주주 승인 전제), 회사 가치가 기준보다 50% 오를 때마다 이사회 재량으로 2%를 더할 수 있게 했다. 이 기금의 주식은 로비·정치자금에 쓰지 않는다고 밝혔다.",
+              "changed": "창업자 서약 등과 합쳐 주식의 약 20%가 공익에 쓰일 것이라며, 회사 구조 자체로 공익 약속을 묶어 두는 방식을 택했다.",
+              "experiment": "회사 가치가 오를 때마다 기금 비율을 더하는 규칙을 while 반복문으로 흉내 낸다(가치 리스트를 넣으면 최종 비율 출력)."
+            },
+            {
+              "id": "llm-google-2026-10-13",
+              "company": "Google",
+              "title": "Gemini 4 Argon 공개 — 가장 어려운 문제용 모델",
+              "date": "2026-10-13",
+              "source_name": "Google 공식 블로그",
+              "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/",
+              "what": "Gemini API(AI Studio), Google AI Ultra 구독자의 Antigravity, Ultra·Pro 구독자의 Gemini 앱과 검색 AI 모드에서 쓸 수 있다. 100만 토큰 입출력 한도를 지원하고, 도입 가격은 입력 100만 토큰당 2달러·출력 10달러였다.",
+              "changed": "이 마감 범위까지 Google의 가장 최근 대형 모델 공식 발표. 세대 안에서 용도별 모델을 나눠 내놓는 흐름의 시작.",
+              "experiment": "같은 질문에 대한 ‘모델별 점수’ 딕셔너리를 만들고 max()와 key=로 가장 높은 모델을 찾는다."
+            },
+            {
+              "id": "llm-amazon-2026-10-19",
+              "company": "Amazon",
+              "title": "TorchNeuron — PyTorch 코드를 고치지 않고 AWS Trainium 칩에서 실행",
+              "date": "2026-10-19",
+              "source_name": "About Amazon",
+              "url": "https://www.aboutamazon.com/news/innovation-at-amazon/torchneuron-pytorch-aws-trainium-chips-ai",
+              "what": "기존 PyTorch 코드를 설정 한 줄만 바꿔 Amazon의 AI 칩 Trainium2·3에서 돌리게 하는 백엔드다. 10월 20일 PyTorch Conference에서 Apache 2.0 오픈소스로 공개한다고 밝혔다.",
+              "changed": "자체 AI 칩의 가장 큰 벽인 ‘코드 다시 쓰기’를 없애, 엔비디아 GPU 대신 고를 수 있는 선택지를 넓히려는 움직임.",
+              "experiment": "같은 계산(리스트 원소 제곱의 합)을 for 반복문 버전과 sum()+리스트 컴프리헨션 버전으로 만들어 결과가 같은지 확인한다 — ‘코드를 바꿔도 결과는 같아야 한다’ 연습."
+            }
+          ]
+        },
+        "kr": {
+          "label": "한국 테크 기업",
+          "rule": "한국 테크 기업의 최근 3일 공식 발표",
+          "items": [
+            {
+              "id": "kr-kakao-2026-10-21",
+              "company": "카카오",
+              "title": "자체 비전 인코더 ‘Kanana-2-vision-encoder’ 2종 오픈소스 공개",
+              "date": "2026-10-21",
+              "source_name": "카카오 보도자료",
+              "url": "https://www.kakaocorp.com/page/detail/12173",
+              "what": "AI가 이미지를 이해하도록 돕는 ‘눈’ 역할의 비전 인코더 2종(4억 2,600만·9,800만 파라미터)을 허깅페이스에 공개했다. 한국어 문서 이해 등 9개 평가 영역에서 비교 모델보다 좋은 성능을 냈다고 밝혔고, 상업적 활용이 가능한 라이선스를 적용했다.",
+              "changed": "10월 13일 개발자 컨퍼런스에서 예고한 공개를 실제로 이행했다. 멀티모달 AI의 핵심 부품을 자체 개발해 내놓은 사례.",
+              "experiment": "이미지를 숫자 격자(2차원 리스트)로 보고, 각 칸 밝기의 평균을 구하는 함수를 짠다. 이미지 ‘특징’을 숫자로 바꾸는 가장 작은 예."
+            },
+            {
+              "id": "kr-naver-2026-10-21",
+              "company": "네이버",
+              "title": "네이버 D2SF, 온디바이스 AI 스타트업 ‘트레이스위브’에 투자",
+              "date": "2026-10-21",
+              "source_name": "네이버 보도자료",
+              "url": "https://www.navercorp.com/media/pressReleasesDetail?seq=10034775",
+              "what": "메모리가 작은 기기에서도 AI 에이전트를 돌릴 수 있는 자체 모델 구조 ‘Phase-TITAN’을 만든 스타트업에 신규 투자했다. 로봇·자동차·스마트글래스 등으로 사업화를 모색 중이다.",
+              "changed": "클라우드가 아닌 ‘기기 안에서 도는 AI’에 대한 투자가 이어지고 있다.",
+              "experiment": "기기 메모리(GB)와 모델 크기(파라미터 수 × 2바이트)를 비교해 ‘돌릴 수 있음/없음’을 출력하는 함수를 만든다."
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,8 @@
+CLAUDE.local.md
+W/
+*.pyc
+__pycache__/
+cases.json
+strat.json
+fp.json
+.claude/settings.local.json

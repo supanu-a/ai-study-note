@@ -1,0 +1,158 @@
+{
+  "editions": [
+    {
+      "date": "2026-12-01",
+      "window_start": "2026-11-30T20:00:00+09:00",
+      "window_end": "2026-12-01T20:00:00+09:00",
+      "status": "ok",
+      "collected_at": "2026-12-02T15:50:00+09:00",
+      "collected_by": "수동 실행(세 면 개편)",
+      "excluded": [
+        {
+          "title": "Amazon Ergo 1.0 공개",
+          "reason": "미국 시간 12월 1일 발표 — 한국 시간으로 12월 2일 새벽이라 12월 2일 마감판 대상"
+        },
+        {
+          "title": "Dario Amodei, ‘We Must Pace the Frontier, Part 2’",
+          "reason": "원문 페이지가 날짜를 월 단위로만 표기해 마감 범위 안인지 원문으로 확인하지 못함"
+        },
+        {
+          "title": "과기정통부 12월 1일 보도자료(과학교사상, 정보보호 인재 등)",
+          "reason": "AI 규제·집행·국가 프로젝트와 직접 관련이 약함"
+        }
+      ],
+      "faces": {
+        "gov": {
+          "label": "정부 지침",
+          "rule": "한국 시간 20시 마감 직전 24시간의 정부 공식 발표",
+          "items": [
+            {
+              "id": "2026-12-01-moduai-cabinet",
+              "kind": "gov",
+              "title": "국무회의에 「내 삶을 바꾸는 AI 추진성과 및 확산 방안」 보고 — ‘모두의 AI’ 이용 유인으로 ‘데이터 배당’ 제안",
+              "stage": "국가 프로젝트 · 사업자 선정 이후, 출시 준비 단계의 성과 보고",
+              "gov": {
+                "date": "2026-12-01",
+                "source_name": "청와대 대변인 서면 브리핑(제51회 국무회의 결과)",
+                "url": "https://www.president.go.kr/briefings/tNcDidHE",
+                "what": "과기정통부가 「내 삶을 바꾸는 AI 추진성과 및 확산 방안」을 보고했다. 대통령은 국민이 쓰던 AI 대신 모두의 AI를 고르려면 뚜렷한 장점이 필요하다며, 많이 쓸수록 혜택을 주는 ‘데이터 배당’을 제안했다."
+              },
+              "background": {
+                "date": "2026-08-28",
+                "source_name": "정책브리핑 · 과기정통부 보도자료 「모두의 AI」 프로젝트, 사업자 선정 결과 발표",
+                "url": "https://korea.kr/briefing/pressReleaseView.do?newsId=156775850",
+                "what": "앞선 단계: 8월 말 사업자 선정 결과가 발표됨(공모 → 선정)."
+              },
+              "corp": {
+                "confirmed": false,
+                "what": "이 마감 범위(11/30 20시~12/1 20시)에 참여 기업의 공식 발표는 확인되지 않았다."
+              },
+              "changed": "모두의 AI는 공모·선정까지 공개된 상태였다. 이번에는 대통령 주재 국무회의에서 추진성과가 보고되고, 이용을 늘릴 보상 방식(데이터 배당)이 공식 논의 기록에 올랐다. 출시일 같은 세부 일정은 이 브리핑 원문에 없다 — 12월 2일 과기정통부 보도자료(다음 마감판 대상)에서 확인한다.",
+              "experiment": "보상 규칙 미니 실험: 하루 사용 횟수 리스트를 만들고, if문으로 구간별 포인트를 주는 함수를 짠다. 구간 기준 하나(예: 10회 → 5회)만 바꿔 총 지급 포인트가 어떻게 달라지는지 비교한다."
+            }
+          ]
+        },
+        "llm": {
+          "label": "LLM 기업 프로젝트",
+          "rule": "대형 LLM 기업별 최신 공식 발표로 현황을 갱신(발표일 표기)",
+          "as_of": "2026-12-02T15:50:00+09:00",
+          "items": [
+            {
+              "id": "llm-openai-2026-11-30",
+              "company": "OpenAI",
+              "title": "‘사람이 미래의 통제권을 유지해야 한다’ — 업계 공동 안전 기준 제안",
+              "date": "2026-11-30",
+              "source_name": "OpenAI 공식 블로그",
+              "url": "https://openai.com/index/people-must-remain-in-control-of-the-future/",
+              "what": "초지능이 사람 능력을 얼마나 넘어설 수 있는지에 단계별 상한을 두고, 안전·정렬 기술이 좋아질수록 상한을 넓히자는 원칙을 냈다. 다음 단계로 넘어가려면 충분한 안전장치를 먼저 입증해야 한다는 조건도 붙였다.",
+              "changed": "9월에 가장 성능이 높은 모델의 학습·평가를 안전·보안 작업 때문에 멈췄다는 사실을 처음 공개했다. 같은 날 Anthropic의 연기 발표와 함께 ‘속도 조절’이 업계 의제가 됐다.",
+              "experiment": "버전별 [능력 점수, 안전검사 통과 여부] 리스트를 만들고, 통과한 버전까지만 다음 단계로 넘어가는 while 반복 ‘게이트’ 함수를 짜 본다."
+            },
+            {
+              "id": "llm-anthropic-2026-11-30",
+              "company": "Anthropic",
+              "title": "다음 프런티어 모델 사전학습을 11월에서 1월로, 최소 6주 연기",
+              "date": "2026-11-30",
+              "source_name": "Dario Amodei(Anthropic CEO) 에세이 ‘We Must Pace the Frontier, Part 2’",
+              "url": "https://darioamodei.com/post/we-must-pace-the-frontier-part-2",
+              "what": "모델 가중치 보안을 강화하고 정렬을 개선할 시간을 벌기 위해 사전학습 시작을 미룬다. 특정 사고 때문은 아니라고 밝혔다. 위험 평가 의무, 정부·공인 제3자 시험, 재귀적 자기개선 속도를 늦추는 대기 기간 등을 담은 입법 방향도 제안했다.",
+              "changed": "출시 경쟁 중인 회사가 스스로 학습 일정을 늦춘 사례. 법으로 정할 최소 기준(연방)과 그보다 강한 주 규정을 허용하자는 구체안까지 내놨다.",
+              "experiment": "datetime으로 원래 시작일에 timedelta(weeks=6)를 더해 새 시작일을 구하고, 일정표 리스트 전체를 한 번에 미루는 함수를 만든다(7일차 날짜 복습)."
+            },
+            {
+              "id": "llm-google-2026-11-18",
+              "company": "Google",
+              "title": "Gemini 4 Neon 공개 — 추론력과 속도·비용의 균형",
+              "date": "2026-11-18",
+              "source_name": "Google 공식 블로그",
+              "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/",
+              "what": "복잡한 코딩·분석·과학 작업을 겨냥하면서 속도와 비용을 낮춘 모델이다. Google AI Studio의 Gemini API, 기업용 Gemini, Antigravity(유료 구독), Gemini 앱(Pro·Ultra)에서 쓸 수 있다.",
+              "changed": "11월에만 Gemini 4 Carbon·Hydrogen·Neon이 차례로 나왔다. 같은 세대 안에서 용도별로 모델을 나눠 고르게 하는 흐름.",
+              "experiment": "모델 이름·응답 시간·정답 여부를 기록하는 작은 표를 pandas DataFrame으로 만들고 groupby로 모델별 평균 시간과 정답률을 비교한다(20일차 복습)."
+            },
+            {
+              "id": "llm-amazon-2026-12-01",
+              "company": "Amazon",
+              "title": "re:Invent — 오픈 웨이트 모델 Ergo, 추론 칩 Trainium3SR, OpenAI와 협력 확대",
+              "date": "2026-12-01",
+              "source_name": "About Amazon",
+              "url": "https://www.aboutamazon.com/amazon-ergo",
+              "what": "Amazon Ergo를 빠르고 저렴한 오픈 웨이트 모델로 소개하고, 소프트웨어 개발과 에이전트 작업용이라고 밝혔다. 같은 날 추론용 칩 Trainium3SR과 AWS·OpenAI 협력 확대도 발표했다.",
+              "links": [
+                [
+                  "AWS·OpenAI 협력 (OpenAI)",
+                  "https://openai.com/index/openai-aws-reinvent-2026/"
+                ],
+                [
+                  "re:Invent 2026 발표 모음",
+                  "https://www.aboutamazon.com/news/aws/aws-re-invent-2026-ai-news-updates"
+                ]
+              ],
+              "changed": "클라우드 회사가 자체 오픈 웨이트 모델과 칩을 함께 내놓으며 ‘모델 + 하드웨어’를 한 번에 파는 구도가 뚜렷해졌다.",
+              "experiment": "오픈 웨이트는 모델 파일을 직접 내려받아 돌릴 수 있다는 뜻이다. 작은 공개 모델 하나의 크기(파라미터 수)와 내 PC 메모리를 비교해 ‘돌릴 수 있나’를 계산하는 함수를 써 본다."
+            }
+          ]
+        },
+        "kr": {
+          "label": "한국 테크 기업",
+          "rule": "한국 테크 기업의 최근 3일 공식 발표",
+          "items": [
+            {
+              "id": "kr-moduai-2026-12-02",
+              "company": "SKT · 카카오 · KT",
+              "title": "‘모두의 AI’ 공동 브랜드 확정, 12월 15일 세 서비스 동시 출시",
+              "date": "2026-12-02",
+              "source_name": "과학기술정보통신부 보도자료",
+              "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&mId=307&mPid=208&bbsSeqNo=94&nttSeqNo=3188032",
+              "what": "세 컨소시엄이 국산 AI 모델로 만든 대국민 서비스를 12월 15일 함께 내놓는다. 서비스 이름은 SKT ‘에이닷올’, 카카오 ‘톡톡박사’, KT ‘이음큐브’.",
+              "changed": "12월 1일 국무회의 보고(1면) 다음 날, 출시일과 회사별 서비스 이름이 공식 문서로 확정됐다.",
+              "experiment": "세 서비스 이름과 출시일을 딕셔너리로 만들고, 오늘 날짜에서 출시까지 남은 날 수를 계산해 출력한다(12/2 기준 13일)."
+            },
+            {
+              "id": "kr-skt-2026-11-30",
+              "company": "SK텔레콤",
+              "title": "5G 단독모드(SA) 상용화 — 네트워크 슬라이싱 시범, AI-RAN 시험",
+              "date": "2026-11-30",
+              "source_name": "SK텔레콤 뉴스룸",
+              "url": "https://news.sktelecom.com/233390",
+              "what": "12월 1일부터 기존 5G 기지국에 5G 전용 코어망을 연결한 SA 서비스를 추가 비용·요금제 변경 없이 시작했다. 혼잡 지역 고객 대상 네트워크 슬라이싱 시범을 12월 1일~2월 28일 운영하고, 기지국에 AI 연산을 붙여 로봇 연산 일부를 맡기는 AI-RAN도 시험 중이다.",
+              "changed": "통신망이 ‘데이터를 나르는 길’에서 ‘AI 연산을 나눠 맡는 장소’로 바뀌는 단계로 소개됐다.",
+              "experiment": "사용자 요청 리스트를 ‘우선(영상 중계)’과 ‘일반’으로 나눠, 우선 요청을 먼저 처리하는 간단한 대기열을 리스트로 흉내 내 본다(슬라이싱 개념)."
+            },
+            {
+              "id": "kr-naver-2026-11-30",
+              "company": "네이버클라우드",
+              "title": "해군 해양정보에 AI 접목 — 작전 판단·수색구조 지원",
+              "date": "2026-11-30",
+              "source_name": "네이버 보도자료",
+              "url": "https://www.navercorp.com/media/pressReleasesDetail?seq=10034926",
+              "what": "해군 해양정보단, 한남대 국가MDA연구센터와 업무협약을 맺고 해군의 해양 데이터를 AI로 묶는다. 해역·시간·함정 종류에 따라 임무가 가능한지 판단을 돕고, 물에 빠진 사람의 표류를 예측해 알맞은 구조선을 추천하는 데 쓴다.",
+              "changed": "공공·국방 영역에서 ‘흩어진 데이터를 합쳐 판단을 돕는 AI’ 사례가 하나 더 생겼다.",
+              "experiment": "표류 예측의 가장 작은 버전: 시작 좌표에 매시간 (조류 x, y) 이동량을 반복해서 더해 6시간 뒤 위치를 리스트로 출력한다(2일차 누적합 복습)."
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

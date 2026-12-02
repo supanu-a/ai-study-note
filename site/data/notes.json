@@ -1,0 +1,3318 @@
+{
+  "notes": [
+    {
+      "id": "2026-12-02-ml-25-stratify",
+      "date": "2026-12-02",
+      "topic": "머신러닝 · 학습/테스트 분리",
+      "title": "CSV 표로 학습하고, stratify로 정답 비율 지키기",
+      "day_label": 25,
+      "kind": "lesson",
+      "basis": "2026-12-02(25일차) 수업 변경분 — 유방암 분류 실습, CSV 데이터 학습, 설비 상태 분류 — 에 근거해 다시 쓴 복습입니다. 아래 숫자 예제는 직접 만든 데이터입니다.",
+      "problem": "표(CSV)에서 입력과 정답을 꺼내 학습·테스트로 나눌 때, 테스트 쪽에 정답 종류가 한쪽으로 쏠리지 않게 하고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "설비 측정표 16줄: 온도, 진동, 상태(정상 12줄 · 이상 4줄). 측정번호 같은 식별값은 입력에 넣지 않는다."
+        },
+        {
+          "label": "출력",
+          "text": "train_test_split은 X_train, X_test, y_train, y_test 네 개를 이 순서로 돌려준다."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "test_size=0.25 → 16 × 0.25 = 테스트 4줄. 전체에서 이상은 4/16 = 25%."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "pandas로 CSV 읽기, df[['열1','열2']]는 표(2차원), df['열']은 한 줄짜리(Series), 리스트의 count()."
+        }
+      ],
+      "predict": {
+        "question": "stratify=y 를 주고 테스트 4줄을 뽑으면, 그 안에 ‘이상’은 몇 줄일까?",
+        "options": [
+          "0줄",
+          "1줄",
+          "2줄",
+          "실행할 때마다 다르다"
+        ],
+        "answer": 1,
+        "why": "stratify는 전체 정답 비율(이상 25%)을 테스트에도 그대로 맞춘다. 4 × 0.25 = 1줄. random_state를 0~5로 바꿔 봐도 항상 정상 3 · 이상 1이었다. 반대로 stratify를 빼면 random_state 0과 5에서 이상이 0줄이 됐다 — 그러면 테스트 정확도가 ‘이상을 잡는 능력’을 전혀 재지 못한다.",
+        "table": [
+          [
+            "조건",
+            "정상",
+            "이상"
+          ],
+          [
+            "stratify=y (seed 0~5)",
+            "3",
+            "1"
+          ],
+          [
+            "stratify 없음, seed 0",
+            "4",
+            "0"
+          ],
+          [
+            "stratify 없음, seed 1",
+            "3",
+            "1"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: test_size를 0.25 → 0.5로.",
+        "steps": [
+          "테스트 줄 수: 16 × 0.5 = 8줄",
+          "비율 유지: 정상 12 × 0.5 = 6, 이상 4 × 0.5 = 2",
+          "실행 결과도 정상 6 · 이상 2"
+        ],
+        "takeaway": "테스트를 늘리면 평가는 더 믿을 만해지지만 학습에 쓰는 줄이 줄어든다(16 → 8). 비율은 stratify가 지켜 준다."
+      },
+      "code": {
+        "snippet": "import pandas as pd\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\ndf = pd.read_csv(\"machine.csv\", encoding=\"utf-8-sig\")\nX = df[[\"온도\", \"진동\"]]   # 입력: 열 두 개(표)\ny = df[\"상태\"]             # 정답: 열 한 개\n\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, random_state=42, stratify=y)\n\nprint(y_test.tolist().count(\"이상\"))   # 테스트 속 이상 개수\n\nmodel = DecisionTreeClassifier(random_state=42)\nmodel.fit(X_train, y_train)\nprint(model.score(X_test, y_test))      # 0~1 사이 정확도",
+        "walk": [
+          "pd.read_csv(파일경로) → 입력: 파일, 반환: DataFrame(표). utf-8-sig는 엑셀에서 저장한 CSV의 앞 글자 깨짐을 막는다.",
+          "대괄호 두 겹 df[[...]]는 표, 한 겹 df[...]는 한 줄짜리 — 모델은 입력을 표 모양으로 받는다.",
+          "train_test_split(X, y, ...) → 반환값 네 개를 순서대로 변수 네 개에 받는다. random_state는 섞는 순서를 고정하는 번호.",
+          "y_test.tolist()로 리스트로 바꾸면 이미 아는 count()로 개수를 셀 수 있다.",
+          "model.score(X, y) → 맞힌 비율(0~1). 100을 곱하면 퍼센트."
+        ]
+      },
+      "exercise": {
+        "prompt": "정답 리스트 y와 test_size를 받아, stratify를 쓸 때 테스트에 정답 종류별로 몇 줄이 들어갈지 딕셔너리로 돌려주는 함수 expected_test(y, test_size)를 만들어라. 예: 정상 12 · 이상 4, 0.25 → {'정상': 3, '이상': 1}",
+        "hints": [
+          "y를 for문으로 돌면서 처음 보는 값만 처리한다(딕셔너리에 없을 때).",
+          "y.count(값) × test_size 가 그 종류의 테스트 줄 수다.",
+          "소수가 나오면 round()로 반올림한다."
+        ],
+        "answer": "def expected_test(y, test_size):\n    result = {}\n    for label in y:\n        if label not in result:\n            result[label] = round(y.count(label) * test_size)\n    return result\n\ny = [\"정상\"] * 12 + [\"이상\"] * 4\nprint(expected_test(y, 0.25))   # {'정상': 3, '이상': 1}\nprint(expected_test(y, 0.5))    # {'정상': 6, '이상': 2}",
+        "answer_explain": "정상 12 × 0.25 = 3, 이상 4 × 0.25 = 1. 실제 train_test_split 결과와 같다."
+      },
+      "deep": [
+        "개수가 딱 나눠떨어지지 않으면 scikit-learn은 전체 테스트 줄 수를 먼저 맞춘 뒤 나머지를 배분하므로 이 함수와 1줄 차이가 날 수 있다.",
+        "결정트리는 이 비율이 지켜진 학습 데이터에서 지니 불순도가 가장 많이 줄어드는 질문(예: 온도 ≤ 60?)을 고른다 — 같은 날 올린 ‘지니 불순도’ 독립 예제 참고."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "테스트 4줄 안의 ‘이상’ 개수 (전체 비율이면 1)",
+        "items": [
+          [
+            "stratify=y",
+            1
+          ],
+          [
+            "stratify 없음, seed 0",
+            0
+          ],
+          [
+            "stratify 없음, seed 1",
+            1
+          ],
+          [
+            "stratify 없음, seed 5",
+            0
+          ]
+        ],
+        "max": 2
+      }
+    },
+    {
+      "id": "2026-12-02-gini-standalone",
+      "date": "2026-12-02",
+      "topic": "머신러닝 · 결정트리",
+      "title": "지니 불순도: 공 4개로 분할 고르기",
+      "day_label": null,
+      "kind": "standalone",
+      "basis": "독립 예제 — 강사 저장소에 접근할 수 없어 실제 수업 변경분에 근거하지 않은 자체 제작 예제입니다. 같은 주제의 수업 자료가 확인되면 수업 노트로 다시 씁니다.",
+      "problem": "공을 한 번 나눴을 때, 어느 쪽 나눔이 ‘색을 더 잘 갈랐는지’를 숫자 하나로 비교하고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "공 4개: 빨강 2개, 파랑 2개. 색이 섞인 정도만 본다."
+        },
+        {
+          "label": "출력",
+          "text": "지니 불순도 = 1 − (빨강 비율² + 파랑 비율²). 0이면 한 색만 있음, 클수록 섞임."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "빨강 2/4 = 0.5, 파랑 2/4 = 0.5 → 1 − (0.25 + 0.25) = 0.5"
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "리스트, for 반복문, 나눗셈, 함수 정의(def)만 있으면 계산할 수 있다."
+        }
+      ],
+      "predict": {
+        "question": "두 가지로 나눌 수 있다. 나눈 뒤 불순도가 더 낮은 쪽은?",
+        "options": [
+          "A: 왼쪽 [빨강, 빨강] · 오른쪽 [파랑, 파랑]",
+          "B: 왼쪽 [빨강, 파랑] · 오른쪽 [빨강, 파랑]",
+          "둘이 같다"
+        ],
+        "answer": 0,
+        "why": "A는 양쪽 모두 한 색이라 각각 0. 양쪽 개수(2/4, 2/4)로 가중 평균해도 0이다. B는 양쪽 모두 반반이라 각각 0.5, 가중 평균도 0.5 — 나누기 전(0.5)과 똑같아서 아무것도 가르지 못했다.",
+        "table": [
+          [
+            "분할",
+            "왼쪽",
+            "오른쪽",
+            "가중 평균"
+          ],
+          [
+            "A",
+            "0",
+            "0",
+            "2/4×0 + 2/4×0 = 0"
+          ],
+          [
+            "B",
+            "0.5",
+            "0.5",
+            "2/4×0.5 + 2/4×0.5 = 0.5"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 시작 공을 빨강 3개·파랑 1개로.",
+        "steps": [
+          "빨강 3/4 = 0.75, 파랑 1/4 = 0.25",
+          "제곱: 0.5625 + 0.0625 = 0.625",
+          "1 − 0.625 = 0.375"
+        ],
+        "takeaway": "이미 한쪽 색이 많으면 나누기 전부터 덜 섞여 있다(0.5 → 0.375). 분할의 가치는 ‘나누기 전보다 얼마나 줄었나’로 본다."
+      },
+      "code": {
+        "snippet": "def gini(counts):\n    total = 0\n    for c in counts:          # 공 전체 개수\n        total = total + c\n    s = 0\n    for c in counts:          # 색마다 비율의 제곱을 더함\n        p = c / total\n        s = s + p * p\n    return 1 - s\n\nprint(gini([2, 2]))   # 0.5\nprint(gini([2, 0]))   # 0.0",
+        "walk": [
+          "counts는 색별 개수 리스트. [2, 2]는 빨강 2, 파랑 2.",
+          "첫 반복문은 전체 개수 total을 만든다(4).",
+          "둘째 반복문은 비율 p를 구해 p*p를 s에 누적한다(0.25 + 0.25).",
+          "return 1 - s 가 함수의 반환값(0.5)."
+        ]
+      },
+      "exercise": {
+        "prompt": "빨강 3·파랑 1인 공을 왼쪽 [빨강, 빨강] / 오른쪽 [빨강, 파랑]으로 나눴다. gini 함수를 이용해 나눈 뒤 가중 평균 불순도를 구하는 함수 split_gini(left, right)를 만들어라.",
+        "hints": [
+          "왼쪽은 [2, 0], 오른쪽은 [1, 1] 처럼 색별 개수로 적는다.",
+          "각 쪽의 공 개수(2, 2)를 전체(4)로 나눈 값이 가중치다.",
+          "가중치 × gini(쪽) 을 두 번 더한다."
+        ],
+        "answer": "def split_gini(left, right):\n    nl = left[0] + left[1]\n    nr = right[0] + right[1]\n    n = nl + nr\n    return nl / n * gini(left) + nr / n * gini(right)\n\nprint(split_gini([2, 0], [1, 1]))   # 0.25",
+        "answer_explain": "왼쪽 0, 오른쪽 0.5, 가중치 각 2/4 → 0.25. 나누기 전 0.375에서 0.125 줄었다."
+      },
+      "deep": [
+        "scikit-learn의 DecisionTreeClassifier(criterion='gini')는 가능한 분할마다 이 가중 평균을 계산해 가장 많이 줄어드는 분할을 고른다.",
+        "엔트로피(criterion='entropy')도 같은 역할을 하는 다른 불순도 지표다. 공 4개 예에서 반반일 때 1, 한 색일 때 0."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "나눈 뒤 지니 불순도 (낮을수록 잘 가름)",
+        "items": [
+          [
+            "나누기 전",
+            0.5
+          ],
+          [
+            "분할 A",
+            0
+          ],
+          [
+            "분할 B",
+            0.5
+          ]
+        ],
+        "max": 0.5
+      }
+    },
+    {
+      "id": "2026-12-01-ml-24-fit-predict",
+      "date": "2026-12-01",
+      "topic": "머신러닝 · 첫 모델과 학습/테스트",
+      "day_label": 24,
+      "kind": "lesson",
+      "title": "기준을 쓰지 않고 사례로 배우기: fit → predict → score",
+      "basis": "2026-12-01(24일차) 수업 변경분 — 머신러닝의 특징, 정상·불량 판정, 과일 분류, 붓꽃 학습/테스트 분리, 와인 분류 — 에 근거해 다시 쓴 복습입니다. 사과 예제 숫자는 직접 만든 데이터이고, 붓꽃 결과는 scikit-learn 내장 데이터로 직접 실행한 값입니다.",
+      "problem": "사람이 ‘135g 이상이면 양품’ 같은 기준을 직접 쓰지 않고, 정답이 붙은 사례만 주면 컴퓨터가 기준을 찾게 할 수 있을까? 그리고 그 기준이 처음 보는 데이터에도 맞는지 어떻게 확인할까?",
+      "facts": [
+        {
+          "label": "입력 X",
+          "text": "사과 6개의 [무게(g), 크기(cm)]: 양품 150/15, 140/14.5, 160/16 · 불량 110/10, 120/11.5, 100/9.5"
+        },
+        {
+          "label": "정답 y",
+          "text": "[1, 1, 1, 0, 0, 0] — 1은 양품, 0은 불량. X와 같은 순서."
+        },
+        {
+          "label": "규칙 방식",
+          "text": "if 무게 >= 135 and 크기 >= 14: 양품 — 사람이 기준을 미리 알아야 한다."
+        },
+        {
+          "label": "모델 방식",
+          "text": "model.fit(X, y)로 사례를 주고, model.predict(새 X)로 판정을 받는다. 기준은 모델이 찾는다."
+        }
+      ],
+      "predict": {
+        "question": "이 6개로 학습한 결정트리는 어떤 기준을 찾았을까?",
+        "options": [
+          "무게 ≤ 130 이면 불량",
+          "무게 ≥ 135 이면 양품 (사람 기준과 같음)",
+          "크기 ≤ 12.75 이면 불량",
+          "기준 없이 사례를 외운다"
+        ],
+        "answer": 0,
+        "why": "불량 중 가장 무거운 120g과 양품 중 가장 가벼운 140g의 한가운데인 130에서 잘랐다. 무게 하나로 이미 완벽히 갈라지므로 크기는 쓰지 않았다(export_text로 확인). 그래서 131g·13cm 사과는 사람 규칙으로는 불량인데 모델은 양품이라고 답한다.",
+        "table": [
+          [
+            "새 사과",
+            "사람 규칙",
+            "모델 예측"
+          ],
+          [
+            "131g · 13cm",
+            "0 (불량)",
+            "1 (양품)"
+          ],
+          [
+            "129g · 12.6cm",
+            "0",
+            "0"
+          ],
+          [
+            "125g · 14cm",
+            "0",
+            "0"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 붓꽃 150개를 학습 120 · 테스트 30으로 나누고(stratify), 트리 깊이 제한(max_depth)만 바꾼다.",
+        "steps": [
+          "제한 없음(실제 깊이 5): 학습 100% · 테스트 93.33%",
+          "max_depth=3: 학습 98.33% · 테스트 96.67%",
+          "max_depth=1: 학습 66.67% · 테스트 66.67%"
+        ],
+        "takeaway": "학습 정확도는 모의고사, 테스트 정확도는 실전이다. 모의고사 100%가 실전 최고는 아니었다(과대적합). 반대로 너무 얕으면 둘 다 낮다(과소적합). 모델을 고를 때는 테스트 정확도를 본다."
+      },
+      "code": {
+        "snippet": "from sklearn.tree import DecisionTreeClassifier, export_text\n\nX = [[150, 15], [140, 14.5], [160, 16],\n     [110, 10], [120, 11.5], [100, 9.5]]\ny = [1, 1, 1, 0, 0, 0]\n\nmodel = DecisionTreeClassifier(random_state=42)\nmodel.fit(X, y)                       # 사례로 기준 찾기\n\nnew_X = [[131, 13], [129, 12.6]]\nprint(model.predict(new_X))           # [1 0]\nprint(export_text(model, feature_names=[\"무게\", \"크기\"]))",
+        "walk": [
+          "DecisionTreeClassifier(random_state=42) → 아직 아무것도 모르는 모델 하나를 만든다. random_state는 같은 결과를 다시 얻기 위한 번호.",
+          "model.fit(X, y) → 입력: 2차원 리스트 X와 같은 길이의 정답 리스트 y. 모델 안에 기준이 저장된다.",
+          "model.predict(new_X) → 입력: X와 같은 모양의 새 데이터. 반환: 줄마다 예측한 정답이 담긴 배열.",
+          "export_text(model, feature_names=[...]) → 모델이 찾은 기준을 if문처럼 읽을 수 있는 글자로 돌려준다.",
+          "model.score(X, y) → 맞힌 비율(0~1). 학습 데이터와 테스트 데이터에 각각 따로 쓴다."
+        ]
+      },
+      "exercise": {
+        "prompt": "모델이 찾은 기준(무게 ≤ 130 이면 불량)을 if문 함수 judge(weight)로 다시 써라. 그리고 반복문으로 [[131, 13], [129, 12.6], [125, 14]] 각각에 대해 judge 결과와 model.predict 결과가 같은지 출력하라.",
+        "hints": [
+          "judge는 숫자 하나(무게)만 받아 0 또는 1을 돌려주면 된다.",
+          "model.predict는 리스트 전체를 한 번에 받아 배열을 돌려준다. 먼저 한 번 받아 두고 i번째와 비교한다.",
+          "for i in range(len(new_X)) 로 같은 위치끼리 비교한다."
+        ],
+        "answer": "def judge(weight):\n    if weight <= 130:\n        return 0\n    else:\n        return 1\n\nnew_X = [[131, 13], [129, 12.6], [125, 14]]\npredictions = model.predict(new_X)\nfor i in range(len(new_X)):\n    mine = judge(new_X[i][0])\n    print(new_X[i], mine, predictions[i], mine == predictions[i])",
+        "answer_explain": "세 줄 모두 True. 결과는 1, 0, 0으로 모델과 같다. 모델이 찾은 기준은 결국 if문 하나와 같다는 걸 직접 확인한 것이다."
+      },
+      "deep": [
+        "왜 하필 130일까: 학습 사례만으로는 120g과 140g 사이 어디에서 잘라도 6개를 모두 맞힌다. 결정트리는 그 사이의 한가운데를 고른다. 사례가 적으면 사람이 아는 기준(135)과 달라질 수 있다.",
+        "model.predict_proba(new_X)는 정답별 확률을 돌려준다. 이 예처럼 완벽히 갈라진 트리는 0 또는 1만 나온다."
+      ],
+      "fig": {
+        "type": "scatter",
+        "title": "사과 6개와 모델이 찾은 선: 무게 130",
+        "points": [
+          [
+            150,
+            15,
+            1
+          ],
+          [
+            140,
+            14.5,
+            1
+          ],
+          [
+            160,
+            16,
+            1
+          ],
+          [
+            110,
+            10,
+            0
+          ],
+          [
+            120,
+            11.5,
+            0
+          ],
+          [
+            100,
+            9.5,
+            0
+          ],
+          [
+            131,
+            13,
+            2
+          ]
+        ],
+        "split": 130,
+        "xlabel": "무게(g)",
+        "ylabel": "크기(cm)",
+        "legend": [
+          "불량",
+          "양품",
+          "새 사과 131g"
+        ]
+      }
+    },
+    {
+      "id": "2026-11-30-d23-coin-circularity",
+      "date": "2026-11-30",
+      "day_label": 23,
+      "kind": "lesson",
+      "topic": "미니프로젝트 · 동전 분석",
+      "title": "동전 분석: 원형도 4πA/P²로 ‘동그란 정도’를 숫자 하나로",
+      "basis": "2026-11-30(23일차) 수업 변경분 — 동전 분석(한 개 → 함수화 → 폴더 단위), 데이터 이상치 검사, 동전 통계 처리, 정보 분석 및 리포트 생성 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "사진에서 찾은 윤곽선이 동전인지, 그림자나 겹친 물체인지 숫자로 거르고, 크기로 금액을 정하고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "윤곽선 하나의 면적 A와 둘레 P(cv2.contourArea, cv2.arcLength)."
+        },
+        {
+          "label": "출력",
+          "text": "원형도 = 4πA ÷ P². 1에 가까울수록 원."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "반지름 50인 원: A = 7853.98, P = 314.16 → 원형도 1.0."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "윤곽선 찾기·면적(12일차), 함수로 묶기, pandas로 통계(19~21일차)."
+        }
+      ],
+      "predict": {
+        "question": "한 변 100인 정사각형의 원형도는?",
+        "options": [
+          "1.0",
+          "0.785",
+          "0.5",
+          "1.27"
+        ],
+        "answer": 1,
+        "why": "A = 10000, P = 400 → 4π × 10000 ÷ 160000 = π/4 ≈ 0.785. 원보다 낮다. 기준을 0.85 정도로 두면 네모난 물체나 겹친 동전(찌그러진 윤곽)을 걸러낼 수 있다.",
+        "table": [
+          [
+            "모양",
+            "면적",
+            "둘레",
+            "원형도"
+          ],
+          [
+            "원 r=50",
+            "7853.98",
+            "314.16",
+            "1.0"
+          ],
+          [
+            "정사각형 100",
+            "10000",
+            "400",
+            "0.785"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 금액 판정 기준을 면적으로. (직접 정한 기준: 면적 9,000 이상 → 500원, 7,000 이상 → 100원, 그 아래 → 10원)",
+        "steps": [
+          "면적 9,500 → 500원",
+          "면적 8,000 → 100원",
+          "카메라 높이가 바뀌면 같은 동전도 면적이 달라진다 → 기준을 다시 맞춰야 함"
+        ],
+        "takeaway": "면적 기준은 촬영 조건이 고정일 때만 통한다. 그래서 원형도(크기와 무관한 비율)로 먼저 거르고, 면적은 같은 조건 안에서만 비교한다."
+      },
+      "code": {
+        "snippet": "import math\n\ndef circularity(area, perimeter):\n    return 4 * math.pi * area / perimeter ** 2\n\nr = 50\nprint(round(circularity(math.pi * r * r, 2 * math.pi * r), 3))   # 1.0\nprint(round(circularity(100 * 100, 400), 3))                     # 0.785\n\n# 실제 이미지에서는\n# area = cv2.contourArea(c); perimeter = cv2.arcLength(c, True)",
+        "walk": [
+          "math.pi는 원주율. ** 2는 제곱.",
+          "원형도는 크기와 상관없는 비율이라 사진 크기가 달라도 같은 기준을 쓸 수 있다.",
+          "cv2.arcLength(윤곽선, True) → 닫힌 도형의 둘레.",
+          "실제 픽셀 윤곽선은 계단 모양이라 완벽한 원도 0.85~0.9 정도로 나온다."
+        ]
+      },
+      "exercise": {
+        "prompt": "윤곽선 정보 리스트 [(면적, 원형도), ...]를 받아, 원형도 0.85 미만은 버리고 나머지를 면적 기준(위 기준)으로 금액을 매겨 총액을 돌려주는 total_price(items)를 만들어라. [(9500, 0.9), (8000, 0.88), (6000, 0.91), (9800, 0.6)] → 610",
+        "hints": [
+          "for 면적, 원형도 in items: 로 두 값을 한 번에 꺼낸다.",
+          "원형도 < 0.85 이면 continue로 건너뛴다.",
+          "if-elif로 500/100/10을 더한다."
+        ],
+        "answer": "def total_price(items):\n    total = 0\n    for area, circ in items:\n        if circ < 0.85:\n            continue\n        if area >= 9000:\n            total += 500\n        elif area >= 7000:\n            total += 100\n        else:\n            total += 10\n    return total\n\nprint(total_price([(9500, 0.9), (8000, 0.88), (6000, 0.91), (9800, 0.6)]))   # 610",
+        "answer_explain": "500 + 100 + 10 = 610. 마지막 (9800, 0.6)은 면적만 보면 500원이지만 동그랗지 않아 버려진다 — 두 기준을 순서대로 쓰는 이유."
+      },
+      "deep": [
+        "폴더 단위 분석: Path(폴더).glob(\"*.jpg\")로 파일을 돌며 한 장씩 같은 함수를 적용하고, 결과 행을 모아 DataFrame → CSV로 저장하면 리포트의 재료가 된다."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "원형도 — 기준 0.85 아래는 동전 아님",
+        "items": [
+          [
+            "원 r=50",
+            1.0
+          ],
+          [
+            "정사각형",
+            0.785
+          ]
+        ],
+        "max": 1.0,
+        "ref": 0.85,
+        "ref_label": "기준 0.85"
+      }
+    },
+    {
+      "id": "2026-11-26-d22-chart-excel",
+      "date": "2026-11-26",
+      "day_label": 22,
+      "kind": "lesson",
+      "topic": "pandas·시각화 · 차트·엑셀",
+      "title": "차트 고르기: 항목 비교는 막대, 시간 흐름은 꺾은선",
+      "basis": "2026-11-26(22일차) 수업 변경분 — 엑셀 입출력(시트 추가), matplotlib·pandas 막대그래프, Seaborn 막대·꺾은선·테마 설정, 한글 폰트 이름 찾기, 차트 실습, requirements 파일, 미니프로젝트 준비 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "집계한 숫자를 차트로 그릴 때, 어떤 차트를 고르고 무엇을 x·y에 넣어야 하는지 헷갈리지 않고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "지점별 매출 합계 {강남: 300, 홍대: 200}(20일차), 월별 합계 {11: 210, 12: 290}."
+        },
+        {
+          "label": "출력",
+          "text": "막대그래프 1개, 꺾은선 1개."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "막대: x = 지점 이름 2개, 높이 = 합계 2개 — 길이가 같아야 한다."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "groupby 결과 Series는 인덱스가 x, 값이 y가 된다."
+        }
+      ],
+      "predict": {
+        "question": "월별 매출 변화를 보여 줄 때 맞는 차트는?",
+        "options": [
+          "막대그래프",
+          "꺾은선 그래프",
+          "원그래프",
+          "산점도"
+        ],
+        "answer": 1,
+        "why": "순서가 있는 시간(월)의 변화는 점을 이은 꺾은선이 증감을 바로 보여 준다. 순서 없는 항목(지점) 비교는 막대. 산점도는 두 숫자 사이의 관계(25일차 결정트리 그림처럼 무게–크기)를 볼 때.",
+        "table": [
+          [
+            "질문",
+            "차트"
+          ],
+          [
+            "지점끼리 누가 큰가",
+            "막대"
+          ],
+          [
+            "달마다 늘었나",
+            "꺾은선"
+          ],
+          [
+            "무게와 크기가 함께 움직이나",
+            "산점도"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 한글 폰트 설정을 뺀다.",
+        "steps": [
+          "축 이름·제목의 한글이 네모(□)로 깨진다",
+          "plt.rcParams[\"font.family\"] = \"Malgun Gothic\"(윈도우)",
+          "음수 기호 깨짐은 axes.unicode_minus = False"
+        ],
+        "takeaway": "차트가 안 깨지는 건 코드가 아니라 실행하는 컴퓨터의 폰트 문제다. 폰트 영문 이름을 정확히 써야 한다."
+      },
+      "code": {
+        "snippet": "import pandas as pd\nimport matplotlib\nmatplotlib.use(\"Agg\")   # 화면 없이 파일로만 그리기\nimport matplotlib.pyplot as plt\n\nbranch = pd.Series({\"강남\": 300, \"홍대\": 200})\nplt.bar(branch.index, branch.values)\nplt.savefig(\"branch.png\")\nplt.close()\n\nmonth = pd.Series({11: 210, 12: 290})\nplt.plot(month.index, month.values, marker=\"o\")\nplt.savefig(\"month.png\")\nprint(len(branch.index) == len(branch.values))   # True",
+        "walk": [
+          "plt.bar(x 목록, 높이 목록) → 막대. 두 목록의 길이가 같아야 한다.",
+          "plt.plot(x, y, marker=\"o\") → 점과 선. 월처럼 순서가 있는 x에 쓴다.",
+          "plt.savefig(파일)로 저장, plt.close()로 다음 그림과 섞이지 않게 닫는다.",
+          "엑셀: df.to_excel(\"a.xlsx\", sheet_name=\"요약\", index=False), 여러 시트는 pd.ExcelWriter로."
+        ]
+      },
+      "exercise": {
+        "prompt": "DataFrame과 묶을 열·값 열 이름을 받아, 합계를 막대그래프로 저장하고 합계 딕셔너리를 돌려주는 bar_summary(df, key, value, path)를 만들어라. 20일차 cafe 표로 → {'강남': 300, '홍대': 200}",
+        "hints": [
+          "sums = df.groupby(key)[value].sum()",
+          "plt.bar(sums.index, sums.values) → savefig(path) → close()",
+          "return sums.to_dict()"
+        ],
+        "answer": "def bar_summary(df, key, value, path):\n    sums = df.groupby(key)[value].sum()\n    plt.bar(sums.index, sums.values)\n    plt.savefig(path)\n    plt.close()\n    return sums.to_dict()\n\ncafe = pd.DataFrame({\"지점\": [\"강남\", \"홍대\", \"강남\", \"홍대\", \"강남\"], \"매출\": [120, 90, 80, 110, 100]})\nprint(bar_summary(cafe, \"지점\", \"매출\", \"sum.png\"))",
+        "answer_explain": "집계(20일차)와 그리기를 한 함수로 묶었다. 숫자를 돌려주기 때문에 그림이 맞는지 숫자로 검사할 수 있다."
+      },
+      "deep": [
+        "requirements.txt는 이 프로젝트에 필요한 패키지 목록이다. pip install -r requirements.txt 한 줄로 다른 컴퓨터에서도 같은 환경을 만든다."
+      ],
+      "fig": {
+        "type": "line",
+        "title": "월별 매출 (만 원) — 꺾은선은 변화를 보여 준다",
+        "points": [
+          [
+            11,
+            210
+          ],
+          [
+            12,
+            290
+          ]
+        ],
+        "xlabel": "월",
+        "ylabel": "만 원"
+      }
+    },
+    {
+      "id": "2026-11-25-d21-pandas-quality",
+      "date": "2026-11-25",
+      "day_label": 21,
+      "kind": "lesson",
+      "topic": "pandas · 결측치·중복·정렬·품질검사",
+      "title": "평균은 빈칸을 건너뛴다: 결측치 처리 방법이 결과를 바꾼다",
+      "basis": "2026-11-25(21일차) 수업 변경분 — 학생정보 분석, 공장 검사데이터 관리(파일 경로 최적화), 데이터 품질검사(이상치·결측치·중복), 데이터 정렬, 학습 데이터 검사 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "검사 데이터에 빈칸·중복·말도 안 되는 값이 섞여 있을 때, 계산 전에 무엇을 확인하고 어떻게 처리할지 정하고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "측정값 [10, 빈칸(NaN), 30]."
+        },
+        {
+          "label": "출력",
+          "text": "평균."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "pandas mean은 빈칸을 빼고 계산: (10 + 30) ÷ 2 = 20."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "isna()는 빈칸이면 True. True를 sum하면 빈칸 개수(1)."
+        }
+      ],
+      "predict": {
+        "question": "빈칸을 0으로 채운 뒤(fillna(0)) 평균을 내면?",
+        "options": [
+          "20",
+          "13.33",
+          "15",
+          "에러"
+        ],
+        "answer": 1,
+        "why": "(10 + 0 + 30) ÷ 3 ≈ 13.33. 빈칸을 ‘측정 안 됨’으로 볼지 ‘0’으로 볼지는 데이터의 뜻에 따라 정할 일이지 코드가 정해 주지 않는다.",
+        "table": [
+          [
+            "처리",
+            "평균"
+          ],
+          [
+            "그대로(빈칸 제외)",
+            "20.0"
+          ],
+          [
+            "fillna(0)",
+            "13.33"
+          ],
+          [
+            "dropna()",
+            "20.0"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 중복 행 제거(drop_duplicates).",
+        "steps": [
+          "[1, 1, 2] → [1, 2] (행 3개 → 2개)",
+          "keep=\"first\"가 기본: 처음 것을 남긴다",
+          "subset=[\"열\"]로 특정 열만 보고 중복 판단 가능"
+        ],
+        "takeaway": "같은 측정이 두 번 들어가면 평균·개수가 모두 틀어진다. 품질검사 순서: 개수 확인 → 결측 → 중복 → 범위(이상치)."
+      },
+      "code": {
+        "snippet": "import pandas as pd\n\ns = pd.Series([10, None, 30])\nprint(s.isna().sum())        # 1\nprint(s.mean())               # 20.0\nprint(s.fillna(0).mean())     # 13.333...\n\ndf = pd.DataFrame({\"id\": [1, 1, 2], \"값\": [5, 5, 7]})\nprint(len(df.drop_duplicates()))                   # 2\nprint(df.sort_values(\"값\", ascending=False)[\"값\"].tolist())   # [7, 5, 5]",
+        "walk": [
+          "None은 pandas에서 NaN(빈칸)이 된다.",
+          "s.mean()은 기본으로 빈칸을 건너뛴다(skipna=True).",
+          "fillna(값)은 빈칸을 채운 새 Series, dropna()는 빈칸 행을 뺀 새 Series.",
+          "sort_values(열, ascending=False) → 큰 값부터 정렬한 새 표."
+        ]
+      },
+      "exercise": {
+        "prompt": "측정값 Series를 받아 {\"빈칸\": 개수, \"범위밖\": 개수}를 돌려주는 quality(s, low, high)를 만들어라. 범위 밖은 low 미만 또는 high 초과(빈칸은 세지 않음). quality(pd.Series([10, None, 30, -5, 120]), 0, 100) → {'빈칸': 1, '범위밖': 2}",
+        "hints": [
+          "빈칸: s.isna().sum()",
+          "범위 밖: ((s < low) | (s > high)).sum() — NaN 비교는 False라 자동으로 빠진다.",
+          "int()로 감싸 보기 좋게."
+        ],
+        "answer": "import pandas as pd\n\ndef quality(s, low, high):\n    return {\"빈칸\": int(s.isna().sum()),\n            \"범위밖\": int(((s < low) | (s > high)).sum())}\n\nprint(quality(pd.Series([10, None, 30, -5, 120]), 0, 100))   # {'빈칸': 1, '범위밖': 2}",
+        "answer_explain": "-5와 120이 범위 밖. 이 함수를 계산 전에 먼저 돌리는 습관이 ‘데이터 품질검사’다."
+      },
+      "deep": [
+        "파일 경로는 Path(__file__).resolve().parent / \"data\" / \"파일.csv\"처럼 실행 위치가 아닌 코드 파일 위치 기준으로 만들면 어디서 실행해도 찾는다."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "[10, 빈칸, 30]의 평균 — 처리 방법에 따라",
+        "items": [
+          [
+            "그대로 (빈칸 제외)",
+            20
+          ],
+          [
+            "dropna()",
+            20
+          ],
+          [
+            "fillna(0)",
+            13.33
+          ]
+        ],
+        "max": 30
+      }
+    },
+    {
+      "id": "2026-11-24-d20-pandas-groupby-csv",
+      "date": "2026-11-24",
+      "day_label": 20,
+      "kind": "lesson",
+      "topic": "pandas · 데이터 변경·집계·CSV",
+      "title": "groupby: 지점별 합계와 평균이 다른 이야기를 한다",
+      "basis": "2026-11-24(20일차) 수업 변경분 — 데이터프레임 조건·변경 실습, 영화관 상영정보 관리, 데이터 집계 예제, 카페 지점별 매출 분석, CSV 입력·출력 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "여러 날 매출 기록에서 지점별 실적을 한 번에 요약하고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "강남 120·80·100, 홍대 90·110 (단위 만 원, 직접 만든 데이터)."
+        },
+        {
+          "label": "출력",
+          "text": "지점별 합계·평균."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "강남 합 300, 홍대 합 200. 평균은 둘 다 100."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "필터(19일차), 딕셔너리로 이름별 세기(7일차) — groupby는 그걸 한 줄로 한다."
+        }
+      ],
+      "predict": {
+        "question": "지점별 ‘평균’ 매출로 비교하면 어느 지점이 더 잘했나?",
+        "options": [
+          "강남",
+          "홍대",
+          "같다",
+          "알 수 없다"
+        ],
+        "answer": 2,
+        "why": "평균은 둘 다 100으로 같다. 합계로 보면 강남 300 > 홍대 200 — 기록된 날이 더 많아서다. 무엇으로 묶어 무엇을 계산하느냐(합/평균)가 결론을 바꾼다.",
+        "table": [
+          [
+            "지점",
+            "기록 수",
+            "합계",
+            "평균"
+          ],
+          [
+            "강남",
+            "3",
+            "300",
+            "100"
+          ],
+          [
+            "홍대",
+            "2",
+            "200",
+            "100"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: to_csv의 index 옵션.",
+        "steps": [
+          "기본(index=True): 0,1,2… 번호 열이 파일에 함께 저장",
+          "다시 읽으면 ‘Unnamed: 0’ 열이 생긴다",
+          "index=False면 데이터 열만 저장"
+        ],
+        "takeaway": "저장 옵션 하나가 다음에 읽을 때 쓰레기 열을 만든다. 읽고 → 저장하고 → 다시 읽어서 열 목록을 확인하자."
+      },
+      "code": {
+        "snippet": "import pandas as pd\n\ncafe = pd.DataFrame({\n    \"지점\": [\"강남\", \"홍대\", \"강남\", \"홍대\", \"강남\"],\n    \"매출\": [120, 90, 80, 110, 100],\n})\nprint(cafe.groupby(\"지점\")[\"매출\"].sum())    # 강남 300, 홍대 200\nprint(cafe.groupby(\"지점\")[\"매출\"].mean())   # 둘 다 100.0\n\ncafe.to_csv(\"cafe.csv\", index=False, encoding=\"utf-8-sig\")\nprint(pd.read_csv(\"cafe.csv\", encoding=\"utf-8-sig\").columns.tolist())   # ['지점', '매출']",
+        "walk": [
+          "groupby(\"지점\") → 지점 값이 같은 행끼리 묶음. 그 뒤 [\"매출\"]로 열을 고르고 sum/mean/count로 요약.",
+          "결과는 지점이 인덱스인 Series. .to_dict()로 딕셔너리로 바꿀 수 있다.",
+          "to_csv(경로, index=False) → 번호 열 없이 저장. utf-8-sig는 엑셀에서 한글이 안 깨지게 한다.",
+          "read_csv는 숫자 열을 숫자로 읽어 준다(8일차 csv 모듈과 다른 점)."
+        ]
+      },
+      "exercise": {
+        "prompt": "cafe에 \"월\" 열을 추가해 [11, 11, 12, 12, 12]를 넣고, 월별 매출 합계를 딕셔너리로 돌려주는 monthly(df)를 만들어라. → {11: 210, 12: 290}",
+        "hints": [
+          "df[\"월\"] = 리스트 로 새 열을 만든다.",
+          "groupby(\"월\")[\"매출\"].sum()",
+          ".to_dict()"
+        ],
+        "answer": "cafe[\"월\"] = [11, 11, 12, 12, 12]\n\ndef monthly(df):\n    return df.groupby(\"월\")[\"매출\"].sum().to_dict()\n\nprint(monthly(cafe))   # {11: 210, 12: 290}",
+        "answer_explain": "11월 120 + 90 = 210, 12월 80 + 110 + 100 = 290. 같은 표를 다른 열로 묶으면 다른 요약이 나온다."
+      },
+      "deep": [
+        "여러 통계를 한 번에: groupby(\"지점\")[\"매출\"].agg([\"sum\", \"mean\", \"count\"])."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "지점별 합계 vs 평균 (만 원)",
+        "items": [
+          [
+            "강남 합계",
+            300
+          ],
+          [
+            "홍대 합계",
+            200
+          ],
+          [
+            "강남 평균",
+            100
+          ],
+          [
+            "홍대 평균",
+            100
+          ]
+        ]
+      }
+    },
+    {
+      "id": "2026-11-23-d19-pandas-series-df",
+      "date": "2026-11-23",
+      "day_label": 19,
+      "kind": "lesson",
+      "topic": "pandas · 시리즈·데이터프레임·필터",
+      "title": "데이터프레임 필터: and 대신 &, 괄호는 필수",
+      "basis": "2026-11-23(19일차) 수업 변경분 — bbox 만들기 실습 완료, Pandas 시리즈·실습, 데이터프레임 예제·실습, 조건에 의한 필터링 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "표에서 ‘80점 이상’이나 ‘1반이면서 70점 이상’ 같은 행만 반복문 없이 골라내고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "이름 가·나·다·라, 점수 72·88·95·60, 반 1·2·1·2."
+        },
+        {
+          "label": "출력",
+          "text": "조건에 맞는 행."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "점수 >= 80 → 나(88), 다(95) = 2행. 평균 점수 78.75."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "NumPy 배열 필터 m[m > 3](9일차)과 같은 원리. 열 하나 = Series, 표 = DataFrame."
+        }
+      ],
+      "predict": {
+        "question": "df[df[\"점수\"] >= 70 and df[\"반\"] == 1] 을 실행하면?",
+        "options": [
+          "1반 70점 이상 2행",
+          "에러",
+          "빈 표",
+          "모든 행"
+        ],
+        "answer": 1,
+        "why": "Series 여러 개의 참/거짓을 and로 묶을 수 없어 ValueError가 난다. 칸별로 묶는 &를 쓰고, 각 조건을 괄호로 감싼다: (df[\"점수\"] >= 70) & (df[\"반\"] == 1) → 가(72), 다(95) 2행.",
+        "table": [
+          [
+            "조건",
+            "결과"
+          ],
+          [
+            "점수 >= 80",
+            "2행"
+          ],
+          [
+            "(점수 >= 70) & (반 == 1)",
+            "2행"
+          ],
+          [
+            "… and …",
+            "에러"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: & 를 | (또는)로.",
+        "steps": [
+          "(점수 >= 70) | (반 == 1)",
+          "가·나·다 3행(라는 60점·2반이라 제외)",
+          "&는 둘 다, |는 하나라도"
+        ],
+        "takeaway": "pandas에서 논리 연산은 & | ~ 세 기호. 괄호를 빼면 연산 순서 때문에 엉뚱한 에러가 난다."
+      },
+      "code": {
+        "snippet": "import pandas as pd\n\ndf = pd.DataFrame({\n    \"이름\": [\"가\", \"나\", \"다\", \"라\"],\n    \"점수\": [72, 88, 95, 60],\n    \"반\": [1, 2, 1, 2],\n})\nprint(len(df[df[\"점수\"] >= 80]))                          # 2\nprint(df[(df[\"점수\"] >= 70) & (df[\"반\"] == 1)][\"이름\"].tolist())   # ['가', '다']\nprint(df[\"점수\"].mean())                                   # 78.75",
+        "walk": [
+          "pd.DataFrame(딕셔너리) → 키가 열 이름, 리스트가 열 값.",
+          "df[\"점수\"] >= 80 → 행마다 True/False인 Series.",
+          "df[그 Series] → True인 행만 남긴 새 표(원본은 그대로).",
+          ".tolist()는 Series를 리스트로, .mean()은 평균."
+        ]
+      },
+      "exercise": {
+        "prompt": "df와 반 번호를 받아 그 반의 평균 점수를 돌려주는 class_avg(df, n)를 만들어라. class_avg(df, 1) → 83.5, class_avg(df, 2) → 74.0",
+        "hints": [
+          "df[df[\"반\"] == n] 으로 그 반만 고른다.",
+          "고른 표의 [\"점수\"].mean().",
+          "반복문은 필요 없다."
+        ],
+        "answer": "def class_avg(df, n):\n    return df[df[\"반\"] == n][\"점수\"].mean()\n\nprint(class_avg(df, 1), class_avg(df, 2))   # 83.5 74.0",
+        "answer_explain": "(72 + 95) ÷ 2 = 83.5, (88 + 60) ÷ 2 = 74. 반이 많아지면 groupby(20일차)가 한 번에 해 준다."
+      },
+      "deep": [
+        "df.loc[행조건, 열이름]은 고르기와 바꾸기를 한 번에 할 때 쓴다(예: df.loc[df[\"점수\"] < 60, \"결과\"] = \"재시험\")."
+      ],
+      "fig": {
+        "type": "table",
+        "title": "df[df[\"점수\"] >= 80] → 강조한 2행만 남는다",
+        "rows": [
+          [
+            "이름",
+            "점수",
+            "반"
+          ],
+          [
+            "가",
+            "72",
+            "1"
+          ],
+          [
+            "나",
+            "88",
+            "2"
+          ],
+          [
+            "다",
+            "95",
+            "1"
+          ],
+          [
+            "라",
+            "60",
+            "2"
+          ]
+        ],
+        "hi": [
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "2026-11-20-d18-canvas-gray-bbox",
+      "date": "2026-11-20",
+      "day_label": 18,
+      "kind": "lesson",
+      "topic": "Tkinter·Pillow · 캔버스·이미지 편집기",
+      "title": "그레이스케일은 단순 평균이 아니다: 빨강 255 → 76",
+      "basis": "2026-11-20(18일차) 수업 변경분 — Canvas 예제·실습, 캔버스에 이미지 그리기, 이미지 편집기(파일 메뉴·최근 파일·그레이스케일), bbox 개요 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "이미지 편집기에서 컬러를 흑백으로 바꿀 때, 색마다 밝기가 어떻게 정해지는지 알고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "순수 빨강 (255, 0, 0), 초록 (0, 255, 0), 파랑 (0, 0, 255)."
+        },
+        {
+          "label": "출력",
+          "text": "Pillow convert(\"L\") 결과 밝기."
+        },
+        {
+          "label": "공식",
+          "text": "L = 0.299×R + 0.587×G + 0.114×B — 사람 눈이 초록에 가장 민감하다."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "흑백은 0~255 한 숫자(9일차), 컬러는 세 숫자(10일차)."
+        }
+      ],
+      "predict": {
+        "question": "순수 빨강을 흑백으로 바꾸면 몇일까?",
+        "options": [
+          "85 (세 값의 평균)",
+          "76",
+          "255",
+          "0"
+        ],
+        "answer": 1,
+        "why": "0.299 × 255 ≈ 76. 단순 평균이었다면 85. 같은 255라도 초록은 150, 파랑은 29로 훨씬 달라진다(직접 실행).",
+        "table": [
+          [
+            "색",
+            "평균이면",
+            "실제 L"
+          ],
+          [
+            "빨강",
+            "85",
+            "76"
+          ],
+          [
+            "초록",
+            "85",
+            "150"
+          ],
+          [
+            "파랑",
+            "85",
+            "29"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: bbox를 오른쪽 아래에서 왼쪽 위로 드래그한다.",
+        "steps": [
+          "시작 (200,150) → 끝 (50,40)",
+          "그대로 쓰면 x1 > x2",
+          "min·max로 정리 → (50, 40, 200, 150)"
+        ],
+        "takeaway": "사각형 좌표는 항상 (왼쪽, 위, 오른쪽, 아래)로 정리해 저장해야 자르기·저장이 깨지지 않는다."
+      },
+      "code": {
+        "snippet": "from PIL import Image\n\nfor rgb in [(255, 0, 0), (0, 255, 0), (0, 0, 255)]:\n    px = Image.new(\"RGB\", (1, 1), rgb).convert(\"L\").getpixel((0, 0))\n    print(rgb, px)   # 76, 150, 29\n\n# 캔버스: canvas.create_rectangle(x1, y1, x2, y2, outline=\"red\")\n# canvas.bind(\"<ButtonPress-1>\", 시작), (\"<B1-Motion>\", 끌기), (\"<ButtonRelease-1>\", 끝)",
+        "walk": [
+          "Image.new(\"RGB\", (1,1), 색) → 1픽셀짜리 시험 이미지.",
+          "convert(\"L\") → 흑백(밝기 한 채널)으로 변환한 새 이미지.",
+          "getpixel((x, y)) → 그 픽셀 값.",
+          "캔버스 마우스 이벤트 세 개(누름·끌기·뗌)로 bbox를 그린다. 이벤트의 event.x, event.y가 좌표."
+        ]
+      },
+      "exercise": {
+        "prompt": "드래그 시작·끝 좌표를 받아 (왼쪽, 위, 오른쪽, 아래)로 정리하는 normalize_bbox(x1, y1, x2, y2)를 만들어라. (200,150,50,40) → (50, 40, 200, 150)",
+        "hints": [
+          "왼쪽 = min(x1, x2), 오른쪽 = max(x1, x2).",
+          "위·아래도 y로 똑같이.",
+          "튜플로 돌려준다."
+        ],
+        "answer": "def normalize_bbox(x1, y1, x2, y2):\n    return min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2)\n\nprint(normalize_bbox(200, 150, 50, 40))   # (50, 40, 200, 150)\nprint(normalize_bbox(10, 10, 60, 80))     # (10, 10, 60, 80)",
+        "answer_explain": "어느 방향으로 끌어도 같은 사각형이 된다. Pillow의 img.crop(bbox)에 바로 넣을 수 있는 형태."
+      },
+      "deep": [
+        "최근 열어본 파일 목록은 ‘중복 제거 후 맨 앞에 넣고 최대 N개 유지’ 규칙이다: 리스트에서 remove → insert(0, 경로) → [:N]."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "같은 255라도 흑백 밝기는 다르다 (평균이면 모두 85)",
+        "items": [
+          [
+            "빨강",
+            76
+          ],
+          [
+            "초록",
+            150
+          ],
+          [
+            "파랑",
+            29
+          ]
+        ],
+        "max": 255,
+        "ref": 85,
+        "ref_label": "단순 평균 85"
+      }
+    },
+    {
+      "id": "2026-11-19-d17-pillow-thumbnail-menu",
+      "date": "2026-11-19",
+      "day_label": 17,
+      "kind": "lesson",
+      "topic": "Tkinter·Pillow · 메뉴·썸네일",
+      "title": "썸네일은 비율을 지킨다: 1200×800 → 300×200",
+      "basis": "2026-11-19(17일차) 수업 변경분 — Tkinter의 이미지 처리(+Pillow), 이미지 열어서 표시하기, 썸네일 자동 크기 변경, 메뉴 구현, 이미지 편집 문항 준비 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "큰 사진을 작은 창에 넣을 때 찌그러지지 않게 줄이고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "1200×800 사진, 최대 상자 300×300."
+        },
+        {
+          "label": "출력",
+          "text": "줄어든 크기."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "가로 비율 300/1200 = 0.25, 세로 비율 300/800 = 0.375 → 더 작은 0.25로 둘 다 줄인다."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "Pillow: Image.open(경로), img.size → (가로, 세로). 사진 비율은 가로 ÷ 세로."
+        }
+      ],
+      "predict": {
+        "question": "img.thumbnail((300, 300)) 후 크기는?",
+        "options": [
+          "300×300",
+          "300×200",
+          "450×300",
+          "200×300"
+        ],
+        "answer": 1,
+        "why": "thumbnail은 상자 안에 들어가는 가장 큰 크기로, 비율을 유지해 줄인다. 1200×800 × 0.25 = 300×200 (직접 실행해 확인).",
+        "table": [
+          [
+            "상자",
+            "결과"
+          ],
+          [
+            "300×300",
+            "300×200"
+          ],
+          [
+            "300×100",
+            "150×100"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 상자를 300×100으로.",
+        "steps": [
+          "가로 비율 0.25, 세로 비율 0.125 → 작은 쪽 0.125",
+          "결과 150×100",
+          "이번엔 세로가 기준이 된다"
+        ],
+        "takeaway": "‘두 비율 중 작은 것’이 규칙의 전부. resize((300,300))는 비율을 무시해서 찌그러진다."
+      },
+      "code": {
+        "snippet": "from PIL import Image\n\nimg = Image.new(\"RGB\", (1200, 800))   # 실제로는 Image.open(경로)\nimg.thumbnail((300, 300))\nprint(img.size)   # (300, 200)\n\n# Tkinter에 표시: from PIL import ImageTk\n# photo = ImageTk.PhotoImage(img); label.config(image=photo); label.image = photo",
+        "walk": [
+          "Image.new(모드, 크기)는 빈 이미지. 실습에서는 Image.open으로 파일을 연다.",
+          "thumbnail(상자)은 원본 객체 자체를 바꾸고 None을 돌려준다(4일차 sort와 같은 성격).",
+          "ImageTk.PhotoImage는 Tkinter가 그릴 수 있는 형태로 바꾼다.",
+          "label.image = photo 로 붙잡아 두지 않으면 함수가 끝날 때 이미지가 사라진다."
+        ]
+      },
+      "exercise": {
+        "prompt": "원래 크기 (w, h)와 상자 (bw, bh)를 받아 thumbnail과 같은 결과 크기를 계산하는 fit_size(w, h, bw, bh)를 Pillow 없이 만들어라. 줄이기만 하고 키우지는 않는다.",
+        "hints": [
+          "ratio = min(bw / w, bh / h, 1)",
+          "새 크기 = round(w * ratio), round(h * ratio)",
+          "1을 넣어 작은 사진은 그대로 둔다."
+        ],
+        "answer": "def fit_size(w, h, bw, bh):\n    ratio = min(bw / w, bh / h, 1)\n    return round(w * ratio), round(h * ratio)\n\nprint(fit_size(1200, 800, 300, 300))   # (300, 200)\nprint(fit_size(1200, 800, 300, 100))   # (150, 100)\nprint(fit_size(200, 100, 300, 300))    # (200, 100)",
+        "answer_explain": "Pillow가 내부에서 하는 계산을 직접 써 본 것. 반올림 방식에 따라 1픽셀 차이가 날 수 있다."
+      },
+      "deep": [
+        "메뉴: menubar = tk.Menu(root) → 하위 메뉴를 add_cascade로 붙이고, 항목은 add_command(label=, command=). root.config(menu=menubar)로 창에 단다."
+      ],
+      "fig": {
+        "type": "boxes",
+        "title": "상자 안에 비율을 지켜 넣기",
+        "boxes": [
+          [
+            "원본 1200×800",
+            1200,
+            800
+          ],
+          [
+            "상자 300×300",
+            300,
+            300
+          ],
+          [
+            "결과 300×200",
+            300,
+            200
+          ]
+        ]
+      }
+    },
+    {
+      "id": "2026-11-18-d16-tk-signup-center",
+      "date": "2026-11-18",
+      "day_label": 16,
+      "kind": "lesson",
+      "topic": "Tkinter · 이벤트·파일선택·회원가입",
+      "title": "회원가입 검사 함수: 오류를 모두 모아 한 번에 보여주기",
+      "basis": "2026-11-18(16일차) 수업 변경분 — 키패드 업그레이드, 회원가입 문제 풀이(파일 저장·창 중앙 계산), 이벤트 바인딩, 텍스트 파일 열어 표시, 파일 선택 GUI, X 버튼 제어, Tkinter 이미지 처리(+Pillow) — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "회원가입 버튼을 눌렀을 때 틀린 항목을 하나씩이 아니라 한 번에 모두 알려 주고, 창은 화면 가운데에 띄우고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "아이디, 비밀번호, 비밀번호 확인 (직접 정한 규칙: 아이디 5~12자 소문자·숫자, 비밀번호 8자 이상, 두 비밀번호 같음)."
+        },
+        {
+          "label": "출력",
+          "text": "오류 메시지 리스트. 비어 있으면 통과."
+        },
+        {
+          "label": "창 가운데",
+          "text": "x = (화면 가로 − 창 가로) // 2, y = (화면 세로 − 창 세로) // 2 → 1920×1080 화면, 400×300 창이면 (760, 390)."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "정규표현식(6일차), 리스트 append, root.geometry(\"가로x세로+x+y\")."
+        }
+      ],
+      "predict": {
+        "question": "아이디 \"kh\", 비밀번호 \"1234\", 확인 \"1235\"를 넣으면 오류 메시지는 몇 개?",
+        "options": [
+          "1개",
+          "2개",
+          "3개",
+          "0개"
+        ],
+        "answer": 2,
+        "why": "아이디 짧음, 비밀번호 짧음, 확인 불일치 — 3개. if-elif로 쓰면 첫 오류 하나만 보이지만, 독립된 if 세 개로 쓰면 모두 모인다.",
+        "table": [
+          [
+            "검사",
+            "결과"
+          ],
+          [
+            "아이디 규칙",
+            "실패"
+          ],
+          [
+            "비밀번호 8자",
+            "실패"
+          ],
+          [
+            "확인 일치",
+            "실패"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 검사들을 if-elif로 묶는다.",
+        "steps": [
+          "첫 실패(아이디)에서 멈춘다",
+          "사용자는 세 번 고쳐서 세 번 눌러야 한다",
+          "독립 if는 한 번에 3개를 알려 준다"
+        ],
+        "takeaway": "‘하나라도 틀리면 거절’과 ‘무엇이 틀렸는지 모두 알려주기’는 다른 요구다. 오류를 리스트에 모으면 둘 다 된다."
+      },
+      "code": {
+        "snippet": "import re\n\ndef check_signup(uid, pw, pw2):\n    errors = []\n    if not re.fullmatch(r\"[a-z0-9]{5,12}\", uid):\n        errors.append(\"아이디는 소문자·숫자 5~12자\")\n    if len(pw) < 8:\n        errors.append(\"비밀번호는 8자 이상\")\n    if pw != pw2:\n        errors.append(\"비밀번호 확인이 다름\")\n    return errors\n\nprint(check_signup(\"kh\", \"1234\", \"1235\"))\nprint(check_signup(\"kh2026\", \"abcd1234\", \"abcd1234\"))   # []",
+        "walk": [
+          "errors = [] 로 시작해 실패할 때마다 append.",
+          "세 if가 서로 독립이라 모두 검사된다.",
+          "반환된 리스트가 비었는지(if not errors:)로 통과를 판단하고, 아니면 \"\\n\".join(errors)를 메시지 창에 띄운다.",
+          "이벤트 바인딩: entry.bind(\"<Return>\", 함수)로 엔터 키에도 같은 검사를 연결할 수 있다(함수는 event 인자를 받는다)."
+        ]
+      },
+      "exercise": {
+        "prompt": "화면 크기와 창 크기를 받아 geometry 문자열을 만드는 center_geometry(sw, sh, w, h)를 작성하라. (1920, 1080, 400, 300) → \"400x300+760+390\"",
+        "hints": [
+          "x, y는 위 공식으로 // 계산.",
+          "f-string으로 \"{w}x{h}+{x}+{y}\".",
+          "실제 화면 크기는 root.winfo_screenwidth()로 얻는다."
+        ],
+        "answer": "def center_geometry(sw, sh, w, h):\n    x = (sw - w) // 2\n    y = (sh - h) // 2\n    return f\"{w}x{h}+{x}+{y}\"\n\nprint(center_geometry(1920, 1080, 400, 300))   # 400x300+760+390",
+        "answer_explain": "남는 공간을 반으로 나누면 가운데. 화면이 달라도 같은 함수가 동작한다."
+      },
+      "deep": [
+        "파일 선택: filedialog.askopenfilename()은 고른 경로(문자열)를 돌려주고, 취소하면 빈 문자열을 돌려준다 → 빈 값 검사 필수."
+      ],
+      "fig": {
+        "type": "flow",
+        "title": "독립 if 세 개 → 오류를 모두 모음",
+        "steps": [
+          "아이디 규칙 검사",
+          "비밀번호 8자 검사",
+          "두 비밀번호 비교",
+          "errors 리스트 → 비었으면 통과"
+        ]
+      }
+    },
+    {
+      "id": "2026-11-17-d15-tk-fare-grid",
+      "date": "2026-11-17",
+      "day_label": 15,
+      "kind": "lesson",
+      "topic": "Tkinter · 입력창·그리드·계산기",
+      "title": "화면과 계산을 나누기: 지하철 요금 함수",
+      "basis": "2026-11-17(15일차) 수업 변경분 — 글자크기 변경, 상품 금액 계산 화면, 지하철 요금 계산기, 그리드 배치 옵션, 키패드 구현 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "버튼을 누르면 요금이 나오는 화면을 만들 때, 계산이 맞는지 화면 없이도 확인할 수 있게 만들고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "이동 거리 km(직접 정한 규칙: 10km까지 1,400원, 이후 5km마다 100원 추가)."
+        },
+        {
+          "label": "출력",
+          "text": "요금."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "10km → 1,400 / 11km → 1,500 / 15km → 1,500 / 16km → 1,600."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "Entry.get()은 글자를 돌려준다 → int()로 바꾼다. 올림은 math.ceil."
+        }
+      ],
+      "predict": {
+        "question": "23km의 요금은?",
+        "options": [
+          "1,600원",
+          "1,700원",
+          "1,800원",
+          "2,700원"
+        ],
+        "answer": 1,
+        "why": "초과 13km ÷ 5 = 2.6 → 올림 3구간 → 1,400 + 300 = 1,700원. 버림(//)을 쓰면 1,600원으로 틀린다.",
+        "table": [
+          [
+            "거리",
+            "초과 구간",
+            "요금"
+          ],
+          [
+            "10",
+            "0",
+            "1400"
+          ],
+          [
+            "11",
+            "1",
+            "1500"
+          ],
+          [
+            "23",
+            "3",
+            "1700"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 올림(math.ceil) 대신 몫(//).",
+        "steps": [
+          "11km: (11−10)//5 = 0 → 1,400원 (틀림)",
+          "15km까지 모두 1,400원",
+          "구간이 ‘시작되면’ 요금을 받는 규칙이면 올림이 맞다"
+        ],
+        "takeaway": "‘5km마다’라는 말이 올림인지 버림인지가 규칙의 핵심. 경계값 11·15·16km로 확인한다."
+      },
+      "code": {
+        "snippet": "import math\n\ndef fare(km):\n    if km <= 10:\n        return 1400\n    return 1400 + math.ceil((km - 10) / 5) * 100\n\nfor km in [10, 11, 15, 16, 23]:\n    print(km, fare(km))\n\n# 화면에서는 버튼 명령에서 함수만 부른다\n# result_label.config(text=f\"{fare(int(entry.get()))}원\")",
+        "walk": [
+          "fare는 화면과 상관없는 순수 계산 함수라 반복문으로 바로 시험할 수 있다.",
+          "math.ceil(x) → x보다 크거나 같은 가장 작은 정수(2.6 → 3).",
+          "Tkinter 버튼의 command에는 함수 이름을 넘기고, 그 안에서 entry.get() → int → fare → label.config 순서로 처리한다.",
+          "grid(row=, column=)는 표처럼 칸 번호로 배치. 키패드는 반복문으로 row = i // 3, column = i % 3."
+        ]
+      },
+      "exercise": {
+        "prompt": "키패드처럼 버튼 1~9를 3열로 배치할 때, 숫자 n(1~9)의 (row, column)을 돌려주는 pos(n)을 만들어라. pos(1) → (0, 0), pos(5) → (1, 1), pos(9) → (2, 2)",
+        "hints": [
+          "0부터 세는 번호 i = n − 1 로 바꾼다.",
+          "row = i // 3, column = i % 3.",
+          "튜플로 두 값을 돌려준다."
+        ],
+        "answer": "def pos(n):\n    i = n - 1\n    return i // 3, i % 3\n\nprint(pos(1), pos(5), pos(9))   # (0, 0) (1, 1) (2, 2)",
+        "answer_explain": "몫은 줄, 나머지는 칸 — 5일차 거스름돈의 //와 %가 화면 배치에도 그대로 쓰인다."
+      },
+      "deep": [
+        "화면 코드와 계산 코드를 나누면, 화면을 바꿔도 계산은 그대로 재사용할 수 있다."
+      ],
+      "fig": {
+        "type": "line",
+        "title": "거리별 요금 — 5km마다 계단처럼 오른다",
+        "points": [
+          [
+            0,
+            1400
+          ],
+          [
+            1,
+            1400
+          ],
+          [
+            2,
+            1400
+          ],
+          [
+            3,
+            1400
+          ],
+          [
+            4,
+            1400
+          ],
+          [
+            5,
+            1400
+          ],
+          [
+            6,
+            1400
+          ],
+          [
+            7,
+            1400
+          ],
+          [
+            8,
+            1400
+          ],
+          [
+            9,
+            1400
+          ],
+          [
+            10,
+            1400
+          ],
+          [
+            11,
+            1500
+          ],
+          [
+            12,
+            1500
+          ],
+          [
+            13,
+            1500
+          ],
+          [
+            14,
+            1500
+          ],
+          [
+            15,
+            1500
+          ],
+          [
+            16,
+            1600
+          ],
+          [
+            17,
+            1600
+          ],
+          [
+            18,
+            1600
+          ],
+          [
+            19,
+            1600
+          ],
+          [
+            20,
+            1600
+          ],
+          [
+            21,
+            1700
+          ],
+          [
+            22,
+            1700
+          ],
+          [
+            23,
+            1700
+          ],
+          [
+            24,
+            1700
+          ],
+          [
+            25,
+            1700
+          ],
+          [
+            26,
+            1800
+          ],
+          [
+            27,
+            1800
+          ],
+          [
+            28,
+            1800
+          ],
+          [
+            29,
+            1800
+          ],
+          [
+            30,
+            1800
+          ]
+        ],
+        "xlabel": "km",
+        "ylabel": "원",
+        "step": true
+      }
+    },
+    {
+      "id": "2026-11-16-d14-perspective-sharpen-tk",
+      "date": "2026-11-16",
+      "day_label": 14,
+      "kind": "lesson",
+      "topic": "OpenCV·Tkinter · 원근변환·샤프닝·첫 창",
+      "title": "샤프닝 커널: 평평한 곳은 그대로, 경계만 더 진하게",
+      "basis": "2026-11-16(14일차) 수업 변경분 — 원근변환 예제·실습, 클릭 감지(좌표 확인), 샤프닝, 동영상 입출력, 물체 탐지(+텍스트), Tkinter 창 만들기·라벨과 버튼·색상 변경 버튼 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "흐릿한 사진의 경계를 또렷하게 하고 싶은데, 왜 어떤 곳은 변하고 어떤 곳은 안 변하는지 이해하고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "샤프닝 커널 [[0,-1,0],[-1,5,-1],[0,-1,0]] — 가운데 ×5, 상하좌우 ×(−1)."
+        },
+        {
+          "label": "출력",
+          "text": "필터 후 픽셀 값."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "커널 숫자의 합 = 5 − 4 = 1. 모든 이웃이 같은 값이면 결과도 그 값."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "필터 = 커널 칸마다 곱해서 더하기. 블러(11일차)는 모든 칸 1/9인 커널이었다."
+        }
+      ],
+      "predict": {
+        "question": "모든 픽셀이 100인 평평한 이미지에 이 커널을 적용하면?",
+        "options": [
+          "100",
+          "500",
+          "0",
+          "255"
+        ],
+        "answer": 0,
+        "why": "5×100 − 4×100 = 100. 커널 합이 1이라 평평한 곳은 그대로다. 밝기가 100|150으로 바뀌는 경계에서는 어두운 쪽 100이 50으로, 밝은 쪽 150이 200으로 벌어진다 — 경계가 진해진다.",
+        "table": [
+          [
+            "위치",
+            "주변",
+            "결과"
+          ],
+          [
+            "평평한 곳",
+            "모두 100",
+            "100"
+          ],
+          [
+            "경계 어두운 쪽 100",
+            "오른쪽만 150",
+            "50"
+          ],
+          [
+            "경계 밝은 쪽 150",
+            "왼쪽만 100",
+            "200"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 원근변환에서 클릭한 네 점의 순서.",
+        "steps": [
+          "대응점 순서는 좌상→우상→우하→좌하로 정했다",
+          "순서를 바꿔 찍으면 결과 그림이 뒤집히거나 꼬인다",
+          "(0,0)~(100,100) 사각형을 2배로 펴면 (50,50) → (100,100)"
+        ],
+        "takeaway": "원근변환은 ‘이 점은 저 점으로’라는 네 쌍의 약속이다. 클릭 순서가 곧 약속의 순서라 고정해 둔다."
+      },
+      "code": {
+        "snippet": "import numpy as np, cv2\n\nk = np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]], np.float32)\nflat = np.full((5, 5), 100, np.uint8)\nprint(cv2.filter2D(flat, -1, k)[2, 2])   # 100\n\nsrc = np.float32([[0, 0], [100, 0], [100, 100], [0, 100]])\ndst = np.float32([[0, 0], [200, 0], [200, 200], [0, 200]])\nM = cv2.getPerspectiveTransform(src, dst)\nprint(cv2.perspectiveTransform(np.float32([[[50, 50]]]), M))   # [[[100. 100.]]]",
+        "walk": [
+          "cv2.filter2D(이미지, -1, 커널) → 커널을 모든 픽셀에 적용. -1은 입력과 같은 자료형.",
+          "np.full(모양, 값) → 같은 값으로 채운 배열.",
+          "getPerspectiveTransform(원래 4점, 바뀔 4점) → 3×3 변환 행렬.",
+          "perspectiveTransform(점들, 행렬) → 점이 어디로 가는지 계산. 이미지 전체는 warpPerspective."
+        ]
+      },
+      "exercise": {
+        "prompt": "3×3 숫자 표 patch와 커널 k를 받아 가운데 결과를 반복문으로 계산하는 apply(patch, k)를 만들어라(라이브러리 없이). 경계 예 [[100,100,100],[100,100,150],[100,100,100]] → 50",
+        "hints": [
+          "9칸을 행 i, 열 j로 이중 반복한다.",
+          "patch[i][j] * k[i][j]를 합계에 더한다.",
+          "합계가 결과(0~255로 자르는 건 생략)."
+        ],
+        "answer": "def apply(patch, k):\n    total = 0\n    for i in range(3):\n        for j in range(3):\n            total += patch[i][j] * k[i][j]\n    return total\n\nk = [[0, -1, 0], [-1, 5, -1], [0, -1, 0]]\nprint(apply([[100, 100, 100], [100, 100, 150], [100, 100, 100]], k))   # 50",
+        "answer_explain": "500 − (100 + 100 + 150 + 100) = 50. filter2D가 픽셀마다 하는 일을 손으로 한 번 해 본 것."
+      },
+      "deep": [
+        "Tkinter의 첫 세 줄: root = tk.Tk() 로 창, 위젯을 만들고 pack()으로 배치, root.mainloop()로 이벤트를 기다린다. mainloop 아래 코드는 창을 닫아야 실행된다."
+      ],
+      "fig": {
+        "type": "grids",
+        "title": "경계 한 줄에 샤프닝 — 100|150 이 50|200 으로 벌어짐",
+        "panels": [
+          [
+            "원본",
+            [
+              [
+                100,
+                100,
+                100,
+                150,
+                150,
+                150
+              ]
+            ]
+          ],
+          [
+            "샤프닝 후",
+            [
+              [
+                100,
+                100,
+                50,
+                200,
+                150,
+                150
+              ]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "2026-11-13-d12-threshold-morph-contour",
+      "date": "2026-11-13",
+      "day_label": 12,
+      "kind": "lesson",
+      "topic": "NumPy·OpenCV · 이진화·모폴로지·윤곽선",
+      "title": "침식 한 번으로 노이즈 윤곽선 지우기",
+      "basis": "2026-11-13(12일차) 수업 변경분 — HSV 색상 변환과 채도에 의한 과일 추출, 오츠 이진화, 모폴로지(침식·팽창), 경계선 추출(Canny), 윤곽선 탐지, 웹캠 연동 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "물체 개수를 윤곽선으로 세는데, 작은 노이즈 점까지 물체로 세는 문제를 없애고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "10×10 흑백 이진 이미지: 5×5 흰 사각형 하나 + 흰 점 하나(1픽셀)."
+        },
+        {
+          "label": "출력",
+          "text": "찾은 윤곽선 개수."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "흰 픽셀 26개(25 + 1). 눈으로는 물체 1개 + 노이즈 1개."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "이진화 = 기준값보다 크면 255, 아니면 0. 오츠(OTSU)는 그 기준을 자동으로 고른다(값 10, 60, 200, 250 → 기준 60)."
+        }
+      ],
+      "predict": {
+        "question": "cv2.findContours로 이 이미지의 윤곽선을 찾으면 몇 개?",
+        "options": [
+          "1개",
+          "2개",
+          "26개",
+          "0개"
+        ],
+        "answer": 1,
+        "why": "점 하나도 흰 덩어리라서 윤곽선 2개가 된다. 3×3 침식(erode)을 한 번 하면 점은 사라지고 사각형은 3×3(9픽셀)으로 줄어든다 → 윤곽선 1개.",
+        "table": [
+          [
+            "단계",
+            "흰 픽셀",
+            "윤곽선"
+          ],
+          [
+            "원본",
+            "26",
+            "2"
+          ],
+          [
+            "침식 3×3",
+            "9",
+            "1"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 침식 뒤에 같은 크기로 팽창(dilate)한다(열림 연산).",
+        "steps": [
+          "점은 이미 사라져 되살아나지 않는다",
+          "사각형은 다시 원래 크기 쪽으로 커진다",
+          "노이즈만 지우고 물체 크기는 거의 유지"
+        ],
+        "takeaway": "침식 → 팽창(열림)은 ‘작은 것만 지우기’. 순서를 바꾸면(닫힘) 작은 구멍을 메우는 반대 효과가 난다."
+      },
+      "code": {
+        "snippet": "import numpy as np, cv2\n\nimg = np.zeros((10, 10), dtype=np.uint8)\nimg[2:7, 2:7] = 255   # 물체\nimg[8, 8] = 255       # 노이즈\n\ncnts, _ = cv2.findContours(img, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)\nprint(len(cnts))      # 2\n\nclean = cv2.erode(img, np.ones((3, 3), np.uint8))\ncnts, _ = cv2.findContours(clean, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)\nprint(len(cnts))      # 1",
+        "walk": [
+          "cv2.findContours(이진이미지, 모드, 근사) → (윤곽선 리스트, 계층 정보) 두 개를 돌려준다.",
+          "RETR_EXTERNAL은 가장 바깥 윤곽선만.",
+          "cv2.erode(이미지, 커널) → 커널 안이 모두 흰색일 때만 흰색을 남긴다. 그래서 작은 점이 사라진다.",
+          "len(리스트)로 개수를 센다."
+        ]
+      },
+      "exercise": {
+        "prompt": "윤곽선 리스트에서 면적이 min_area 이상인 것만 세는 count_objects(cnts, min_area) 를 만들어라. 위 원본 윤곽선에서 min_area=5 → 1.",
+        "hints": [
+          "cv2.contourArea(윤곽선) → 면적(실수).",
+          "for로 돌며 조건에 맞으면 카운트.",
+          "침식 없이도 면적 기준으로 노이즈를 거를 수 있다."
+        ],
+        "answer": "import cv2\n\ndef count_objects(cnts, min_area):\n    n = 0\n    for c in cnts:\n        if cv2.contourArea(c) >= min_area:\n            n += 1\n    return n\n\ncnts, _ = cv2.findContours(img, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)\nprint(count_objects(cnts, 5))   # 1",
+        "answer_explain": "점 하나의 윤곽선 면적은 0이고 사각형은 16(꼭짓점 기준 4×4)이다. 기준 하나로 노이즈를 거르는 두 번째 방법."
+      },
+      "deep": [
+        "HSV는 색(H)·채도(S)·밝기(V)를 나눠 둔 표현이다. 그림자는 밝기만 낮고 색은 비슷해서, 채도(S)로 이진화하면 그림자를 덜 타고 과일을 뽑을 수 있다."
+      ],
+      "fig": {
+        "type": "grids",
+        "title": "침식 3×3 전후 — 윤곽선 2개 → 1개",
+        "panels": [
+          [
+            "원본 (흰 26칸)",
+            [
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                255,
+                255,
+                255,
+                255,
+                255,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                255,
+                255,
+                255,
+                255,
+                255,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                255,
+                255,
+                255,
+                255,
+                255,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                255,
+                255,
+                255,
+                255,
+                255,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                255,
+                255,
+                255,
+                255,
+                255,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                255,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ],
+          [
+            "침식 후 (흰 9칸)",
+            [
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                255,
+                255,
+                255,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                255,
+                255,
+                255,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                255,
+                255,
+                255,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ]
+        ],
+        "nolabel": true
+      }
+    },
+    {
+      "id": "2026-11-12-d11-seed-noise-blur",
+      "date": "2026-11-12",
+      "day_label": 11,
+      "kind": "lesson",
+      "topic": "NumPy·OpenCV · 랜덤·노이즈·블러",
+      "title": "평균 블러는 노이즈를 퍼뜨리고, 중간값 블러는 지운다",
+      "basis": "2026-11-12(11일차) 수업 변경분 — 모자이크 처리, 시드 개념(OTP 생성기), 흑백·컬러 노이즈 생성, 평균·가우시안·메디안 블러 비교, 블러 전후 밝은 픽셀 수, 사과·과일 찾기 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "사진에 튄 하얀 점(노이즈)을 없애고 싶은데, 어떤 블러가 점을 정말로 없애는지 숫자로 확인하고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "3×3 검은 칸 가운데에 흰 점 하나(255)."
+        },
+        {
+          "label": "출력",
+          "text": "블러 후 가운데 값."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "9칸 평균 = 255 ÷ 9 ≈ 28.3. 중간값 = 9개를 정렬한 5번째 = 0."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "시드를 고정하면 랜덤도 매번 같은 결과가 나온다(default_rng(42)를 두 번 만들면 같은 숫자 [0, 7, 6, 4, 4])."
+        }
+      ],
+      "predict": {
+        "question": "흰 점 하나에 3×3 평균 블러(cv2.blur)를 적용하면 가운데 값은?",
+        "options": [
+          "255",
+          "28",
+          "0",
+          "128"
+        ],
+        "answer": 1,
+        "why": "평균 블러는 주변 9칸 평균이라 점이 약해질 뿐 주변으로 번진다(28). 같은 점에 중간값 블러(cv2.medianBlur)를 쓰면 0 — 점이 사라진다.",
+        "table": [
+          [
+            "블러",
+            "가운데 값"
+          ],
+          [
+            "원본",
+            "255"
+          ],
+          [
+            "평균 3×3",
+            "28"
+          ],
+          [
+            "중간값 3×3",
+            "0"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 모자이크 블록 크기. 4×4 배열(0~15)을 2×2 블록 평균으로 줄인다.",
+        "steps": [
+          "왼쪽 위 블록 0,1,4,5 → 평균 2.5",
+          "결과 [[2.5, 4.5], [10.5, 12.5]]",
+          "블록을 키울수록 더 뭉개진다"
+        ],
+        "takeaway": "모자이크 = 블록마다 평균 하나로 바꾸기. 블록 크기가 곧 가려지는 정도다."
+      },
+      "code": {
+        "snippet": "import numpy as np, cv2\n\nspot = np.zeros((3, 3), dtype=np.uint8)\nspot[1, 1] = 255\nprint(cv2.blur(spot, (3, 3))[1, 1])     # 28\nprint(cv2.medianBlur(spot, 3)[1, 1])    # 0\n\nrng1 = np.random.default_rng(42)\nrng2 = np.random.default_rng(42)\nprint(rng1.integers(0, 10, 5), rng2.integers(0, 10, 5))   # 같은 숫자",
+        "walk": [
+          "cv2.blur(이미지, (가로, 세로)) → 그 크기 창 안의 평균으로 바꾼 새 이미지.",
+          "cv2.medianBlur(이미지, 크기) → 창 안의 중간값. 크기는 홀수.",
+          "np.random.default_rng(시드) → 랜덤 생성기. 같은 시드 = 같은 순서의 숫자.",
+          "OTP처럼 ‘같은 시드에서 같은 숫자’가 나와야 할 때 시드를 쓴다."
+        ]
+      },
+      "exercise": {
+        "prompt": "2차원 배열 img와 블록 크기 k를 받아, 블록마다 평균으로 채운 모자이크 배열을 돌려주는 mosaic(img, k)를 반복문으로 만들어라(가로·세로는 k의 배수라고 가정).",
+        "hints": [
+          "결과 배열을 img와 같은 크기로 복사해 둔다(astype(float)).",
+          "행은 range(0, 세로, k), 열은 range(0, 가로, k)로 블록 시작점을 돈다.",
+          "블록 = img[r:r+k, c:c+k], 그 자리에 블록.mean()을 채운다."
+        ],
+        "answer": "import numpy as np\n\ndef mosaic(img, k):\n    out = img.astype(float).copy()\n    h, w = img.shape\n    for r in range(0, h, k):\n        for c in range(0, w, k):\n            out[r:r+k, c:c+k] = img[r:r+k, c:c+k].mean()\n    return out\n\nimg = np.arange(16).reshape(4, 4)\nprint(mosaic(img, 2)[0])   # [2.5 2.5 4.5 4.5]",
+        "answer_explain": "크기는 그대로 두고 블록 안을 같은 값으로 채우는 방식. 수업처럼 작게 줄였다가 다시 키우는(resize) 방법도 결과는 비슷하다."
+      },
+      "deep": [
+        "가우시안 블러는 가운데에 가중치를 더 주는 평균이다. 경계가 평균 블러보다 덜 뭉개진다."
+      ],
+      "fig": {
+        "type": "grids",
+        "title": "흰 점 하나에 3×3 블러",
+        "panels": [
+          [
+            "원본",
+            [
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                255,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ],
+          [
+            "평균 블러: 28로 번짐",
+            [
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                28,
+                28,
+                28,
+                0
+              ],
+              [
+                0,
+                28,
+                28,
+                28,
+                0
+              ],
+              [
+                0,
+                28,
+                28,
+                28,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ],
+          [
+            "중간값 블러: 사라짐",
+            [
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "2026-11-11-d10-color-stack",
+      "date": "2026-11-11",
+      "day_label": 10,
+      "kind": "lesson",
+      "topic": "NumPy·OpenCV · 컬러 이미지·배열 합치기",
+      "title": "컬러 이미지는 3장 겹친 표, 그리고 BGR 순서",
+      "basis": "2026-11-11(10일차) 수업 변경분 — 컬러 이미지 제어, 체스판·바둑판 만들기, 무지개 만들기·합치기, 배열 합치기, 이미지 읽기·리사이즈, 한글 파일명 처리, 흑백·컬러 채널 맞추기와 합성 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "숫자 배열로 색이 있는 그림을 만들고 붙이려면 배열 모양을 어떻게 맞춰야 할까?",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "컬러 이미지 = shape (세로, 가로, 3). 마지막 3이 색 채널."
+        },
+        {
+          "label": "출력",
+          "text": "원하는 색의 픽셀."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "OpenCV는 채널 순서가 B, G, R. [255, 0, 0]은 파랑."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "슬라이싱 img[행범위, 열범위] = 값 으로 영역을 한 번에 칠할 수 있다."
+        }
+      ],
+      "predict": {
+        "question": "OpenCV에서 픽셀 값 [0, 0, 255]는 무슨 색?",
+        "options": [
+          "파랑",
+          "초록",
+          "빨강",
+          "검정"
+        ],
+        "answer": 2,
+        "why": "OpenCV는 BGR 순서라 마지막 칸이 빨강이다. matplotlib·Pillow는 RGB라서 같은 배열이 파랗게 보일 수 있다 — 표시할 때 순서를 바꿔야 한다.",
+        "table": [
+          [
+            "값 [B, G, R]",
+            "색"
+          ],
+          [
+            "[255, 0, 0]",
+            "파랑"
+          ],
+          [
+            "[0, 255, 0]",
+            "초록"
+          ],
+          [
+            "[0, 0, 255]",
+            "빨강"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 붙이는 방향.",
+        "steps": [
+          "np.hstack: 가로로 붙임 → 세로(행 수)가 같아야 함. (2,3)+(2,4) → (2,7)",
+          "np.vstack: 세로로 붙임 → 가로(열 수)가 같아야 함. (2,3)+(4,3) → (6,3)",
+          "다르면 에러"
+        ],
+        "takeaway": "붙이는 방향과 수직인 길이가 같아야 한다. 흑백(2차원)과 컬러(3차원)를 붙이려면 흑백을 3채널로 바꿔 차원부터 맞춘다."
+      },
+      "code": {
+        "snippet": "import numpy as np\n\nboard = np.zeros((8, 8), dtype=np.uint8)\nfor r in range(8):\n    for c in range(8):\n        if (r + c) % 2 == 0:\n            board[r, c] = 255\nprint((board == 255).sum())   # 32\n\nred = np.zeros((2, 2, 3), dtype=np.uint8)\nred[:, :] = [0, 0, 255]       # BGR 빨강",
+        "walk": [
+          "np.zeros((8, 8)) → 0으로 채운 8×8 배열.",
+          "(r + c) % 2 == 0 이면 칸이 번갈아 칠해진다(체스판 규칙).",
+          "(board == 255).sum()은 True를 1로 세어 흰 칸 수를 구한다.",
+          "red[:, :] = [0, 0, 255] → 모든 픽셀에 색 세 값을 한 번에 넣는다."
+        ]
+      },
+      "exercise": {
+        "prompt": "한 칸이 50픽셀인 8×8 체스판 이미지(400×400)를 반복문 두 개와 슬라이싱으로 만드는 함수 chess(size=50)를 작성하라. 왼쪽 위 칸은 흰색.",
+        "hints": [
+          "전체 배열은 (8*size, 8*size).",
+          "칸 (r, c)의 픽셀 범위는 r*size ~ (r+1)*size.",
+          "(r + c) % 2 == 0 인 칸만 255."
+        ],
+        "answer": "import numpy as np\n\ndef chess(size=50):\n    img = np.zeros((8 * size, 8 * size), dtype=np.uint8)\n    for r in range(8):\n        for c in range(8):\n            if (r + c) % 2 == 0:\n                img[r*size:(r+1)*size, c*size:(c+1)*size] = 255\n    return img\n\nimg = chess()\nprint(img.shape, img[0, 0], img[0, 50])   # (400, 400) 255 0",
+        "answer_explain": "칸 번호(r, c)를 픽셀 범위로 바꾸는 곱셈이 핵심. 반복은 64번뿐이고 픽셀 16만 개는 슬라이싱이 처리한다."
+      },
+      "deep": [
+        "한글 경로는 cv2.imread가 못 읽을 수 있다. np.fromfile로 바이트를 읽고 cv2.imdecode로 푸는 방법을 쓴다."
+      ],
+      "fig": {
+        "type": "grids",
+        "title": "(r + c) % 2 == 0 인 칸만 255 → 흰 칸 32개",
+        "panels": [
+          [
+            "8×8 체스판",
+            [
+              [
+                255,
+                0,
+                255,
+                0,
+                255,
+                0,
+                255,
+                0
+              ],
+              [
+                0,
+                255,
+                0,
+                255,
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                0,
+                255,
+                0,
+                255,
+                0,
+                255,
+                0
+              ],
+              [
+                0,
+                255,
+                0,
+                255,
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                0,
+                255,
+                0,
+                255,
+                0,
+                255,
+                0
+              ],
+              [
+                0,
+                255,
+                0,
+                255,
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                0,
+                255,
+                0,
+                255,
+                0,
+                255,
+                0
+              ],
+              [
+                0,
+                255,
+                0,
+                255,
+                0,
+                255,
+                0,
+                255
+              ]
+            ]
+          ]
+        ],
+        "nolabel": true
+      }
+    },
+    {
+      "id": "2026-11-10-d09-numpy-basics",
+      "date": "2026-11-10",
+      "day_label": 9,
+      "kind": "lesson",
+      "topic": "NumPy · 배열 기초",
+      "title": "NumPy 배열: 250 + 10이 4가 되는 이유",
+      "basis": "2026-11-10(9일차) 수업 변경분 — NumPy 사용 이유, 배열 생성·슬라이싱·사칙연산, 배열과 논리연산(필터링), 차원, 축별 통계, 흑백 이미지 생성·밝기 조절 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "이미지 같은 큰 숫자 표를 반복문 없이 한 번에 계산하되, 밝기를 올릴 때 숫자가 깨지지 않게 하고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "픽셀 배열 [250, 100], 자료형 uint8(0~255 정수)."
+        },
+        {
+          "label": "출력",
+          "text": "밝기 +10 결과."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "리스트라면 반복문이 필요하지만 배열은 a + 10 한 줄로 모든 칸에 더해진다."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "흑백 이미지는 0(검정)~255(흰색) 숫자가 담긴 2차원 표다."
+        }
+      ],
+      "predict": {
+        "question": "np.array([250, 100], dtype=np.uint8) + 10 의 결과는?",
+        "options": [
+          "[260, 110]",
+          "[255, 110]",
+          "[4, 110]",
+          "에러"
+        ],
+        "answer": 2,
+        "why": "uint8은 255를 넘으면 0부터 다시 센다(260 − 256 = 4). 밝게 하려던 픽셀이 거의 검정이 된다. 큰 자료형으로 바꿔 계산한 뒤 np.clip으로 0~255로 자르면 [255, 110].",
+        "table": [
+          [
+            "방법",
+            "결과"
+          ],
+          [
+            "uint8 그대로 +10",
+            "[4, 110]"
+          ],
+          [
+            "int16으로 +10 → clip",
+            "[255, 110]"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 2×3 배열 [[1,2,3],[4,5,6]]의 합계를 axis만 바꿔 구한다.",
+        "steps": [
+          "axis=0 (세로로 묶어서) → [5, 7, 9]",
+          "axis=1 (가로로 묶어서) → [6, 15]",
+          "축을 안 주면 전체 합 21"
+        ],
+        "takeaway": "axis는 ‘없어지는 방향’이다. axis=0이면 행이 사라져 열마다 하나씩 남는다."
+      },
+      "code": {
+        "snippet": "import numpy as np\n\na = np.array([250, 100], dtype=np.uint8)\nprint(a + 10)                                   # [  4 110]\nsafe = np.clip(a.astype(np.int16) + 10, 0, 255).astype(np.uint8)\nprint(safe)                                     # [255 110]\n\nm = np.array([[1, 2, 3], [4, 5, 6]])\nprint(m.sum(axis=0), m.sum(axis=1))             # [5 7 9] [ 6 15]\nprint(m[m > 3])                                 # [4 5 6]",
+        "walk": [
+          "np.array(리스트, dtype=…) → 배열. dtype은 칸마다 들어갈 숫자 종류.",
+          "a.astype(np.int16) → 더 큰 범위의 정수로 복사.",
+          "np.clip(배열, 최솟값, 최댓값) → 범위 밖 값을 끝값으로 자른다.",
+          "m > 3 은 True/False 배열, m[그 배열]은 True인 칸만 꺼낸다(필터링)."
+        ]
+      },
+      "exercise": {
+        "prompt": "흑백 이미지 배열 img와 정수 delta를 받아 밝기를 바꾼 uint8 배열을 돌려주는 brighten(img, delta)를 만들어라. 어두워질 때(delta가 음수)도 0 아래로 내려가지 않게 하라.",
+        "hints": [
+          "먼저 int16으로 바꿔 계산한다.",
+          "np.clip으로 0~255.",
+          "마지막에 uint8로 되돌린다."
+        ],
+        "answer": "import numpy as np\n\ndef brighten(img, delta):\n    out = img.astype(np.int16) + delta\n    return np.clip(out, 0, 255).astype(np.uint8)\n\nimg = np.array([[250, 100], [5, 0]], dtype=np.uint8)\nprint(brighten(img, 10))    # [[255 110] [ 15  10]]\nprint(brighten(img, -10))   # [[240  90] [  0   0]]",
+        "answer_explain": "같은 함수가 밝게·어둡게 모두 처리한다. uint8 그대로 빼면 5 − 10이 251이 되는 반대쪽 넘침도 막는다."
+      },
+      "deep": [
+        "shape는 (행, 열) 순서다. 이미지 가로 640·세로 480은 shape (480, 640)."
+      ],
+      "fig": {
+        "type": "grids",
+        "title": "uint8 픽셀에 +10",
+        "panels": [
+          [
+            "원본",
+            [
+              [
+                250,
+                100
+              ]
+            ]
+          ],
+          [
+            "uint8 그대로 +10",
+            [
+              [
+                4,
+                110
+              ]
+            ]
+          ],
+          [
+            "int16 → clip",
+            [
+              [
+                255,
+                110
+              ]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "2026-11-09-d08-file-csv",
+      "date": "2026-11-09",
+      "day_label": 8,
+      "kind": "lesson",
+      "topic": "파이썬 기초 · 파일·CSV·달력",
+      "title": "CSV로 저장했다 읽으면 숫자가 글자가 된다",
+      "basis": "2026-11-09(8일차) 수업 변경분 — 파일 기본 입출력, 로또번호 저장·출력, 닉네임 파일 연동, CSV 입출력(중첩 리스트·딕셔너리), 기념일 계산기, 달력 만들기 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "프로그램을 껐다 켜도 데이터가 남도록 파일에 저장하고, 다시 읽어 계산에 쓰고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "[{name: a, score: 90}, {name: b, score: 75}]를 CSV로 저장."
+        },
+        {
+          "label": "출력",
+          "text": "다시 읽은 행 2개."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "읽은 첫 행의 score는 90이 아니라 문자열 \"90\"."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "with open(파일, 모드, encoding=\"utf-8\") as f: 블록이 끝나면 파일이 자동으로 닫힌다."
+        }
+      ],
+      "predict": {
+        "question": "읽어 온 두 점수를 rows[0][\"score\"] + rows[1][\"score\"] 로 더하면?",
+        "options": [
+          "165",
+          "\"9075\"",
+          "에러",
+          "0"
+        ],
+        "answer": 1,
+        "why": "CSV는 글자만 저장하는 형식이라 읽으면 모두 문자열이다. 문자열 + 문자열은 이어 붙이기 → \"9075\". 계산하려면 int()로 바꾼다.",
+        "table": [
+          [
+            "코드",
+            "결과"
+          ],
+          [
+            "r0 + r1 (그대로)",
+            "\"9075\""
+          ],
+          [
+            "int(r0) + int(r1)",
+            "165"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 파일 모드 \"w\" → \"a\".",
+        "steps": [
+          "\"w\": 열 때마다 내용을 지우고 새로 쓴다",
+          "\"a\": 기존 내용 뒤에 이어 쓴다",
+          "같은 코드를 두 번 실행하면 \"a\"는 줄이 두 배"
+        ],
+        "takeaway": "저장 모드 한 글자가 데이터 유실(w)과 중복(a)을 가른다. 로그는 a, 설정 파일은 w."
+      },
+      "code": {
+        "snippet": "import csv\n\nrows = [{\"name\": \"a\", \"score\": 90}, {\"name\": \"b\", \"score\": 75}]\nwith open(\"scores.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    w = csv.DictWriter(f, fieldnames=[\"name\", \"score\"])\n    w.writeheader()\n    w.writerows(rows)\n\nwith open(\"scores.csv\", encoding=\"utf-8\") as f:\n    back = list(csv.DictReader(f))\nprint(back[0][\"score\"], type(back[0][\"score\"]))   # 90 <class 'str'>",
+        "walk": [
+          "DictWriter(f, fieldnames=…) → 딕셔너리를 한 줄씩 쓰는 도구. writeheader()가 첫 줄(열 이름)을 쓴다.",
+          "newline=\"\"은 윈도우에서 빈 줄이 끼는 것을 막는다.",
+          "DictReader(f) → 한 줄을 {열이름: 값} 딕셔너리로 돌려준다. list()로 모두 모은다.",
+          "type()으로 자료형을 직접 확인하는 습관."
+        ]
+      },
+      "exercise": {
+        "prompt": "scores.csv를 읽어 점수 합계를 돌려주는 total_score(path)를 만들어라. 위 파일이면 165.",
+        "hints": [
+          "DictReader로 한 줄씩 읽는다.",
+          "합계 변수에 int(row[\"score\"])를 더한다.",
+          "with 블록 안에서 반복한다."
+        ],
+        "answer": "import csv\n\ndef total_score(path):\n    total = 0\n    with open(path, encoding=\"utf-8\") as f:\n        for row in csv.DictReader(f):\n            total += int(row[\"score\"])\n    return total\n\nprint(total_score(\"scores.csv\"))   # 165",
+        "answer_explain": "읽는 쪽에서 자료형을 되돌리는 것이 CSV를 다루는 기본 규칙이다. pandas.read_csv는 숫자 열을 자동으로 숫자로 바꿔 준다(20일차)."
+      },
+      "deep": [
+        "calendar.monthrange(연, 월)은 (1일의 요일, 그 달의 날 수)를 돌려준다. 달력 칸 계산에 쓴다."
+      ],
+      "fig": {
+        "type": "flow",
+        "title": "숫자가 CSV를 지나가는 길",
+        "steps": [
+          "{'score': 90} 숫자",
+          "파일 안: 90 (글자)",
+          "읽기: '90' 문자열",
+          "int('90') → 90 숫자"
+        ]
+      }
+    },
+    {
+      "id": "2026-11-06-d07-dict-date",
+      "date": "2026-11-06",
+      "day_label": 7,
+      "kind": "lesson",
+      "topic": "파이썬 기초 · 딕셔너리·날짜·예외 확장",
+      "title": "딕셔너리로 표 세기: 인기투표",
+      "basis": "2026-11-06(7일차) 수업 변경분 — 딕셔너리 기본·조회, 인기투표, 회원관리, 날짜 예제·형식 변환, 함수를 이용한 예외 처리 확장, 나이 구하기 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "투표 결과처럼 같은 이름이 여러 번 나오는 목록에서, 이름별로 몇 표인지 한 번에 세고 1등을 찾고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "투표 6장: 김, 이, 김, 박, 김, 이"
+        },
+        {
+          "label": "출력",
+          "text": "{'김': 3, '이': 2, '박': 1}, 1등 김."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "처음 보는 이름은 0에서 시작해 1을 더한다. d.get(이름, 0)이 그 ‘처음이면 0’을 해 준다."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "딕셔너리 d[키] = 값, 반복문, max()."
+        }
+      ],
+      "predict": {
+        "question": "d.get 대신 d[x] = d[x] + 1 로 쓰면?",
+        "options": [
+          "똑같이 동작",
+          "첫 표에서 KeyError",
+          "모두 1이 된다",
+          "1등만 틀린다"
+        ],
+        "answer": 1,
+        "why": "처음 나온 이름은 아직 키가 없어서 d[x]를 읽는 순간 KeyError가 난다. get(키, 0)은 키가 없으면 0을 돌려준다.",
+        "table": [
+          [
+            "방법",
+            "첫 표"
+          ],
+          [
+            "d[x] + 1",
+            "KeyError"
+          ],
+          [
+            "d.get(x, 0) + 1",
+            "1"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 날짜 계산. 시작일 10월 29일을 1일째로 셀 때 100일째는?",
+        "steps": [
+          "시작일이 1일째이므로 99일을 더한다",
+          "date(2026,10,29) + timedelta(days=99) = 2027-02-05",
+          "100을 더하면 하루가 밀린다"
+        ],
+        "takeaway": "‘며칠째’는 시작일을 1로 세는지 0으로 세는지가 조건이다. 12월 2일부터 크리스마스까지는 23일 차이(빼기)."
+      },
+      "code": {
+        "snippet": "votes = [\"김\", \"이\", \"김\", \"박\", \"김\", \"이\"]\nd = {}\nfor v in votes:\n    d[v] = d.get(v, 0) + 1\nprint(d)                  # {'김': 3, '이': 2, '박': 1}\nprint(max(d, key=d.get))  # 김\n\nimport datetime\nstart = datetime.date(2026, 10, 29)\nprint(start + datetime.timedelta(days=99))   # 2027-02-05",
+        "walk": [
+          "d.get(v, 0): 키 v가 있으면 그 값, 없으면 0.",
+          "max(d, key=d.get): 키들 중에서 값이 가장 큰 키를 고른다.",
+          "date(연, 월, 일)은 날짜 하나. timedelta(days=n)은 날짜 간격.",
+          "날짜끼리 빼면 timedelta가 나오고 .days로 일수를 얻는다."
+        ]
+      },
+      "exercise": {
+        "prompt": "회원 딕셔너리 members = {\"kim\": 30, \"lee\": 25}에서 아이디를 받아 나이를 돌려주는 find_age(id)를 만들어라. 없는 아이디면 예외를 잡아 \"없는 회원\"을 돌려줘라.",
+        "hints": [
+          "members[id]는 없는 키에서 KeyError를 낸다.",
+          "try 안에서 return members[id].",
+          "except KeyError: 에서 문자열을 돌려준다."
+        ],
+        "answer": "members = {\"kim\": 30, \"lee\": 25}\n\ndef find_age(mid):\n    try:\n        return members[mid]\n    except KeyError:\n        return \"없는 회원\"\n\nprint(find_age(\"kim\"), find_age(\"park\"))   # 30 없는 회원",
+        "answer_explain": "같은 일을 members.get(mid, \"없는 회원\")으로도 할 수 있다. 예외 처리는 ‘실패할 수 있는 한 줄’을 감싸는 방식이다."
+      },
+      "deep": [
+        "strftime(\"%Y-%m-%d\")은 날짜를 글자로, strptime(글자, 형식)은 글자를 날짜로 바꾼다."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "인기투표 결과 d = {'김': 3, '이': 2, '박': 1}",
+        "items": [
+          [
+            "김",
+            3
+          ],
+          [
+            "이",
+            2
+          ],
+          [
+            "박",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "2026-11-05-d06-regex-exception",
+      "date": "2026-11-05",
+      "day_label": 6,
+      "kind": "lesson",
+      "topic": "파이썬 기초 · 정규표현식·예외",
+      "title": "아이디 규칙을 정규표현식 한 줄로 검사하기",
+      "basis": "2026-11-05(6일차) 수업 변경분 — 문자열 편집, 욕설 필터링, 정규표현식(휴대전화번호·아이디·생년월일·긍정/부정 탐색·파일명 검사), 예외의 기본 처리 흐름 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "‘영문 소문자로 시작, 소문자·숫자만, 5~12자’ 같은 규칙을 if문 여러 개 대신 한 줄로 검사하고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "아이디 후보: a1234, 1abcd, abc, hello_world, kh2026"
+        },
+        {
+          "label": "출력",
+          "text": "규칙에 맞으면 True."
+        },
+        {
+          "label": "규칙",
+          "text": "[a-z] 첫 글자 1개 + [a-z0-9]{4,11} 나머지 4~11개 = 전체 5~12자."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "re.fullmatch(패턴, 문자열)은 문자열 전체가 패턴과 맞아야 결과를 돌려준다(아니면 None)."
+        }
+      ],
+      "predict": {
+        "question": "다섯 개 중 통과하는 아이디는?",
+        "options": [
+          "a1234, kh2026",
+          "a1234, hello_world, kh2026",
+          "kh2026만",
+          "모두"
+        ],
+        "answer": 0,
+        "why": "1abcd는 숫자로 시작, abc는 3자로 짧음, hello_world는 밑줄(_)이 허용 문자에 없다. 실행 결과: True, False, False, False, True.",
+        "table": [
+          [
+            "아이디",
+            "결과",
+            "이유"
+          ],
+          [
+            "a1234",
+            "통과",
+            "5자"
+          ],
+          [
+            "1abcd",
+            "실패",
+            "숫자 시작"
+          ],
+          [
+            "abc",
+            "실패",
+            "짧음"
+          ],
+          [
+            "hello_world",
+            "실패",
+            "_ 불가"
+          ],
+          [
+            "kh2026",
+            "통과",
+            "6자"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 최소 길이를 8자로 ({4,11} → {7,11}).",
+        "steps": [
+          "a1234(5자) → 실패",
+          "kh2026(6자) → 실패",
+          "숫자 하나만 바꿨는데 통과자가 0명"
+        ],
+        "takeaway": "규칙은 패턴 속 숫자 하나로 바뀐다. 바꾼 뒤에는 경계 길이(7·8자) 아이디로 꼭 다시 확인한다."
+      },
+      "code": {
+        "snippet": "import re\n\ndef valid_id(text):\n    return re.fullmatch(r\"[a-z][a-z0-9]{4,11}\", text) is not None\n\nfor t in [\"a1234\", \"1abcd\", \"abc\", \"hello_world\", \"kh2026\"]:\n    print(t, valid_id(t))\n\ntry:\n    age = int(\"스물\")\nexcept ValueError:\n    print(\"숫자로 입력하세요\")",
+        "walk": [
+          "r\"...\"는 역슬래시를 그대로 쓰는 문자열(정규표현식에 편하다).",
+          "[a-z]는 글자 하나, {4,11}은 앞 글자가 4~11번 반복.",
+          "fullmatch는 맞으면 Match 객체, 아니면 None → is not None 으로 True/False를 만든다.",
+          "int(\"스물\")은 ValueError를 일으킨다. try-except로 잡으면 프로그램이 멈추지 않는다."
+        ]
+      },
+      "exercise": {
+        "prompt": "휴대전화번호가 010-숫자4개-숫자4개 형식인지 검사하는 valid_phone(text)를 만들어라. 010-0000-0000 → True, 010-000-0000 → False, 01000000000 → False",
+        "hints": [
+          "\\d는 숫자 한 글자.",
+          "\\d{4}는 숫자 4개.",
+          "하이픈(-)은 그대로 쓰면 된다."
+        ],
+        "answer": "import re\n\ndef valid_phone(text):\n    return re.fullmatch(r\"010-\\d{4}-\\d{4}\", text) is not None\n\nprint(valid_phone(\"010-0000-0000\"), valid_phone(\"010-000-0000\"), valid_phone(\"01000000000\"))   # True False False",
+        "answer_explain": "fullmatch라서 앞뒤에 다른 글자가 붙어도 실패한다. search를 쓰면 문장 속 일부만 맞아도 찾는다."
+      },
+      "deep": [
+        "긍정 탐색 (?=...)은 ‘뒤에 이것이 와야 한다’를 글자를 소비하지 않고 검사한다. 비밀번호에 숫자가 최소 하나: (?=.*\\d)"
+      ],
+      "fig": {
+        "type": "flow",
+        "title": "아이디 패턴을 조각으로 읽기",
+        "steps": [
+          "[a-z] 소문자 1글자",
+          "[a-z0-9]{4,11} 소문자·숫자 4~11글자",
+          "합계 5~12글자, 그 밖의 글자 불가"
+        ]
+      }
+    },
+    {
+      "id": "2026-11-04-d05-return-change",
+      "date": "2026-11-04",
+      "day_label": 5,
+      "kind": "lesson",
+      "topic": "파이썬 기초 · 반환값·문자열",
+      "title": "거스름돈 동전 개수: 몫(//)과 나머지(%)",
+      "basis": "2026-11-04(5일차) 수업 변경분 — 반환값이 있는 함수, 함수와 리스트, 문자열 기본·실습, 거스름돈 구하기 과제 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "거스름돈을 가장 적은 동전 개수로 주려면 각 동전이 몇 개씩 필요한지 계산하고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "거스름돈 1,870원, 동전 500·100·50·10원."
+        },
+        {
+          "label": "출력",
+          "text": "동전별 개수 리스트."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "1870 // 500 = 3, 나머지 370 → 370 // 100 = 3, 나머지 70 → 50원 1개, 10원 2개."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "// 는 몫, % 는 나머지. 큰 동전부터 쓰면 개수가 최소가 된다(이 동전 단위에서)."
+        }
+      ],
+      "predict": {
+        "question": "1,870원을 주는 데 필요한 동전은 모두 몇 개?",
+        "options": [
+          "7개",
+          "9개",
+          "11개",
+          "187개"
+        ],
+        "answer": 1,
+        "why": "3 + 3 + 1 + 2 = 9개. 큰 단위부터 몫을 구하고, 남은 금액(나머지)으로 다음 단위를 계산한다.",
+        "table": [
+          [
+            "동전",
+            "개수",
+            "남은 금액"
+          ],
+          [
+            "500",
+            "3",
+            "370"
+          ],
+          [
+            "100",
+            "3",
+            "70"
+          ],
+          [
+            "50",
+            "1",
+            "20"
+          ],
+          [
+            "10",
+            "2",
+            "0"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 금액을 2,990원으로.",
+        "steps": [
+          "500원 5개(남은 490)",
+          "100원 4개(남은 90)",
+          "50원 1개, 10원 4개 → 모두 14개"
+        ],
+        "takeaway": "같은 함수에 금액만 바꿔 넣으면 된다. 함수가 결과를 print하지 않고 return해야 이렇게 재사용·검사할 수 있다."
+      },
+      "code": {
+        "snippet": "def change(money):\n    counts = []\n    for coin in [500, 100, 50, 10]:\n        counts.append(money // coin)\n        money = money % coin\n    return counts\n\nprint(change(1870))   # [3, 3, 1, 2]\nprint(change(2990))   # [5, 4, 1, 4]",
+        "walk": [
+          "for coin in [...]: 동전 단위를 큰 것부터 하나씩 꺼낸다.",
+          "money // coin 이 그 동전 개수, money % coin 이 남은 금액.",
+          "return counts → 함수를 부른 쪽이 결과를 받아 다른 계산에 쓸 수 있다.",
+          "print만 하는 함수는 결과를 다시 쓸 수 없다."
+        ]
+      },
+      "exercise": {
+        "prompt": "change 함수의 결과를 받아 \"500원 3개, 100원 3개, 50원 1개, 10원 2개\" 처럼 0개인 동전은 빼고 한 줄 문자열로 만들어 돌려주는 함수 describe(money)를 만들어라.",
+        "hints": [
+          "동전 단위 리스트와 change 결과를 같은 순서로 돌면 된다(인덱스 i).",
+          "조건이 맞는 조각만 parts 리스트에 담는다.",
+          "\", \".join(parts)로 한 줄로 합친다."
+        ],
+        "answer": "def describe(money):\n    coins = [500, 100, 50, 10]\n    counts = change(money)\n    parts = []\n    for i in range(len(coins)):\n        if counts[i] > 0:\n            parts.append(f\"{coins[i]}원 {counts[i]}개\")\n    return \", \".join(parts)\n\nprint(describe(1870))\nprint(describe(600))   # 500원 1개, 100원 1개",
+        "answer_explain": "함수가 다른 함수의 반환값을 받아 다시 가공하는 구조. f-string으로 숫자를 문장에 끼워 넣는다."
+      },
+      "deep": [
+        "문자열도 리스트처럼 인덱스·슬라이싱이 된다. \"hello\"[1:3] → \"el\". 단, 문자열은 바꿀 수 없어서 replace()는 새 문자열을 돌려준다."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "1,870원 거스름돈 — 동전별 개수 (모두 9개)",
+        "items": [
+          [
+            "500원",
+            3
+          ],
+          [
+            "100원",
+            3
+          ],
+          [
+            "50원",
+            1
+          ],
+          [
+            "10원",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "2026-11-03-d04-func-slice-sort",
+      "date": "2026-11-03",
+      "day_label": 4,
+      "kind": "lesson",
+      "topic": "파이썬 기초 · 함수·슬라이싱·정렬",
+      "title": "슬라이싱과 정렬: 원본이 바뀌는가, 새로 만드는가",
+      "basis": "2026-11-03(4일차) 수업 변경분 — 함수 예제·실습, 튜플, 리스트 슬라이싱·전용 명령·정렬, 로또 번호 생성기, 경품 당첨, 사다리게임, 배달수입 분석 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "리스트에서 일부를 잘라 쓰거나 순서대로 정렬할 때, 원래 리스트가 바뀌는지 아닌지 헷갈리지 않고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "nums = [5, 3, 9, 1, 7]"
+        },
+        {
+          "label": "출력",
+          "text": "nums[1:4] → [3, 9, 1] (1번부터 4번 앞까지), nums[::2] → [5, 9, 7] (두 칸씩)."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "sorted(nums) → [1, 3, 5, 7, 9]인데 nums는 그대로. nums.sort()는 nums 자체를 바꾸고 None을 돌려준다."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "인덱스는 0부터, 끝 번호는 포함되지 않는다."
+        }
+      ],
+      "predict": {
+        "question": "result = nums.sort() 다음에 print(result) 하면?",
+        "options": [
+          "[1, 3, 5, 7, 9]",
+          "[5, 3, 9, 1, 7]",
+          "None",
+          "에러"
+        ],
+        "answer": 2,
+        "why": "sort()는 리스트를 제자리에서 바꾸는 명령이라 돌려주는 값이 없다(None). 정렬된 새 리스트가 필요하면 sorted(nums).",
+        "table": [
+          [
+            "명령",
+            "반환값",
+            "nums"
+          ],
+          [
+            "sorted(nums)",
+            "[1, 3, 5, 7, 9]",
+            "그대로"
+          ],
+          [
+            "nums.sort()",
+            "None",
+            "정렬됨"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: reverse=True 를 붙여 상위 3개를 뽑는다.",
+        "steps": [
+          "배달 수입 [120, 80, 150, 95, 60]",
+          "sorted(…, reverse=True)[:3] → [150, 120, 95]",
+          "합계 365"
+        ],
+        "takeaway": "‘정렬 → 앞에서 자르기’ 두 단계로 상위 N개를 구한다. 원본 순서가 필요하면 sorted를 쓴다."
+      },
+      "code": {
+        "snippet": "def top3_total(incomes):\n    ranked = sorted(incomes, reverse=True)\n    return sum(ranked[:3])\n\nday = [120, 80, 150, 95, 60]\nprint(top3_total(day))   # 365\nprint(day)               # 원본 그대로",
+        "walk": [
+          "def 함수(매개변수): 값을 받아 처리하고 return으로 돌려준다.",
+          "sorted(리스트, reverse=True) → 큰 값부터 정렬한 새 리스트.",
+          "ranked[:3] → 앞의 3개. 시작을 비우면 0부터.",
+          "함수 안에서 sorted를 썼기 때문에 밖의 day는 바뀌지 않는다."
+        ]
+      },
+      "exercise": {
+        "prompt": "로또처럼 1~45 중 서로 다른 숫자 6개를 뽑아 오름차순으로 출력하는 함수 lotto()를 만들어라. random.sample을 쓰고, random.seed(1)로 고정해 매번 같은 결과가 나오게 하라.",
+        "hints": [
+          "random.sample(range(1, 46), 6) → 겹치지 않는 6개 리스트.",
+          "sorted()로 정렬한 뒤 return.",
+          "seed는 함수 밖에서 한 번 설정한다."
+        ],
+        "answer": "import random\n\ndef lotto():\n    picked = random.sample(range(1, 46), 6)\n    return sorted(picked)\n\nrandom.seed(1)\nprint(lotto())   # [5, 8, 9, 17, 32, 37]",
+        "answer_explain": "seed가 같으면 결과가 같다(직접 실행해 확인한 값). seed를 지우면 매번 달라진다."
+      },
+      "deep": [
+        "튜플 (1, 2)는 리스트와 비슷하지만 바꿀 수 없다. 함수에서 값 두 개를 돌려줄 때 자동으로 튜플이 된다."
+      ],
+      "fig": {
+        "type": "strip",
+        "title": "nums[1:4] — 1번부터 4번 앞까지",
+        "values": [
+          5,
+          3,
+          9,
+          1,
+          7
+        ],
+        "pick": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "2026-11-02-d03-while-list",
+      "date": "2026-11-02",
+      "day_label": 3,
+      "kind": "lesson",
+      "topic": "파이썬 기초 · while·리스트",
+      "title": "리스트에 모으고 평균보다 높은 값 세기",
+      "basis": "2026-11-02(3일차) 수업 변경분 — while·for-else 구문, 업다운 게임, 구구단, 베스킨라빈스 게임, 리스트 기본·추가, 성적·소비 패턴 분석 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "점수를 하나씩 받아 모아 두고, 다 모은 뒤에 평균과 ‘평균보다 높은 사람 수’를 구하고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "점수 4개: 70, 85, 90, 65."
+        },
+        {
+          "label": "출력",
+          "text": "평균, 평균 초과 인원."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "합 310 ÷ 4 = 77.5. 77.5보다 큰 점수는 85, 90 → 2명."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "리스트 [], append(값)로 뒤에 추가, len(리스트), sum(리스트)."
+        }
+      ],
+      "predict": {
+        "question": "100점을 한 명 더 추가하면 평균 초과 인원은?",
+        "options": [
+          "2명",
+          "3명",
+          "4명",
+          "5명"
+        ],
+        "answer": 1,
+        "why": "평균이 410 ÷ 5 = 82로 올라간다. 82보다 큰 값은 85, 90, 100 → 3명. 새 값이 기준(평균) 자체를 바꾼다는 점이 핵심.",
+        "table": [
+          [
+            "점수 목록",
+            "평균",
+            "평균 초과"
+          ],
+          [
+            "70 85 90 65",
+            "77.5",
+            "2"
+          ],
+          [
+            "+ 100",
+            "82.0",
+            "3"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 평균 ‘초과’(>)를 ‘이상’(>=)으로.",
+        "steps": [
+          "77.5와 같은 점수가 없으므로 결과는 그대로 2명",
+          "평균이 정수로 딱 떨어지는 데이터에서만 차이가 난다"
+        ],
+        "takeaway": "경계값이 실제로 데이터에 있을 때만 > 와 >= 가 갈린다. 테스트 데이터에 경계값을 일부러 넣어 보자."
+      },
+      "code": {
+        "snippet": "scores = []\nwhile True:\n    s = int(input(\"점수(0이면 끝): \"))\n    if s == 0:\n        break\n    scores.append(s)\n\navg = sum(scores) / len(scores)\nabove = 0\nfor s in scores:\n    if s > avg:\n        above += 1\nprint(avg, above)",
+        "walk": [
+          "while True: 는 break를 만날 때까지 반복. 몇 번 받을지 모를 때 쓴다.",
+          "scores.append(s) → 리스트 맨 뒤에 추가. 반환값 없음.",
+          "평균은 다 모은 뒤에 한 번만 계산한다(반복 안에서 계산하면 매번 달라진다).",
+          "입력 70, 85, 90, 65, 0 → 77.5 2"
+        ]
+      },
+      "exercise": {
+        "prompt": "한 달 지출 리스트 [12000, 4500, 30000, 8000, 15000]에서 10,000원 이상인 지출만 새 리스트 big에 담고, big의 개수와 합계를 출력하라.",
+        "hints": [
+          "빈 리스트 big = [] 을 먼저 만든다.",
+          "for로 돌며 if 조건이 맞을 때만 append.",
+          "len(big), sum(big)."
+        ],
+        "answer": "spend = [12000, 4500, 30000, 8000, 15000]\nbig = []\nfor x in spend:\n    if x >= 10000:\n        big.append(x)\nprint(len(big), sum(big))   # 3 57000",
+        "answer_explain": "12000, 30000, 15000 → 3건, 57,000원."
+      },
+      "deep": [
+        "for-else: 반복이 break 없이 끝났을 때만 else가 실행된다. ‘끝까지 못 찾음’을 표시할 때 쓴다."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "점수와 평균선 77.5 — 선보다 긴 막대가 ‘평균 초과’",
+        "items": [
+          [
+            "70",
+            70
+          ],
+          [
+            "85",
+            85
+          ],
+          [
+            "90",
+            90
+          ],
+          [
+            "65",
+            65
+          ]
+        ],
+        "ref": 77.5,
+        "ref_label": "평균 77.5",
+        "max": 100
+      }
+    },
+    {
+      "id": "2026-10-30-d02-loop-count-sum",
+      "date": "2026-10-30",
+      "day_label": 2,
+      "kind": "lesson",
+      "topic": "파이썬 기초 · 반복·카운트·누적합",
+      "title": "반복문으로 세고 더하기: 스쿼트 7일 합계",
+      "basis": "2026-10-30(2일차) 수업 변경분 — 반복 기본 예제, 카운트·연령대별 카운트, 누적합계, 스쿼트 합계, 369 시뮬레이션, random 모듈 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "매일 조금씩 늘어나는 양을 일주일 동안 더한 값을, 손으로 쓰지 않고 반복문으로 구하고 싶다.",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "첫날 스쿼트 10개, 매일 5개씩 증가, 7일."
+        },
+        {
+          "label": "출력",
+          "text": "7일 합계 한 개."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "10, 15, 20, 25, 30, 35, 40 → 합계 175."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "for i in range(7): i는 0부터 6까지. 합계 변수는 반복 전에 0으로 만든다."
+        }
+      ],
+      "predict": {
+        "question": "total = 0 을 for 반복 안에 넣으면 출력은?",
+        "options": [
+          "175",
+          "40",
+          "0",
+          "에러"
+        ],
+        "answer": 1,
+        "why": "반복마다 total이 0으로 돌아가서 마지막 날 값(40)만 남는다. 누적 변수는 반드시 반복 밖에서 한 번만 만든다.",
+        "table": [
+          [
+            "total = 0 위치",
+            "결과"
+          ],
+          [
+            "반복 밖",
+            "175"
+          ],
+          [
+            "반복 안",
+            "40"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 하루 증가량을 5 → 10으로.",
+        "steps": [
+          "10, 20, …, 70",
+          "합계 280",
+          "첫날·일수는 그대로"
+        ],
+        "takeaway": "증가량만 바꾸면 합계가 175 → 280. 규칙을 변수 하나로 빼 두면 바꾸기 쉽다."
+      },
+      "code": {
+        "snippet": "total = 0\nfor i in range(7):\n    today = 10 + 5 * i\n    total = total + today\nprint(total)   # 175\n\n# 카운트: 1~30에서 3·6·9가 몇 번 나오나 (369 게임 박수)\nclaps = 0\nfor n in range(1, 31):\n    for ch in str(n):\n        if ch in \"369\":\n            claps += 1\nprint(claps)   # 10",
+        "walk": [
+          "range(7) → 0~6. 그래서 i번째 날은 10 + 5 * i.",
+          "total = total + today 는 지금까지 합에 오늘 값을 더해 다시 저장.",
+          "str(n)으로 숫자를 글자로 바꾸면 자리마다 반복할 수 있다.",
+          "claps += 1 은 claps = claps + 1 과 같다."
+        ]
+      },
+      "exercise": {
+        "prompt": "나이 리스트 [12, 25, 37, 41, 19, 58, 33]에서 20대·30대·40대 이상이 각각 몇 명인지 세어 출력하라.",
+        "hints": [
+          "카운트 변수를 세 개 만든다.",
+          "나이 // 10 을 하면 십의 자리가 나온다(25 → 2).",
+          "if-elif로 2, 3, 4 이상을 나눈다. 20 미만은 세지 않는다."
+        ],
+        "answer": "ages = [12, 25, 37, 41, 19, 58, 33]\nc20 = c30 = c40 = 0\nfor a in ages:\n    if a // 10 == 2:\n        c20 += 1\n    elif a // 10 == 3:\n        c30 += 1\n    elif a >= 40:\n        c40 += 1\nprint(c20, c30, c40)   # 1 2 2",
+        "answer_explain": "25 → 20대 1명, 37·33 → 30대 2명, 41·58 → 40대 이상 2명."
+      },
+      "deep": [
+        "random.randint(1, 6)처럼 범위 끝이 포함되는 함수와 range(1, 6)처럼 끝이 빠지는 함수를 구분하자."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "날마다 스쿼트 개수 — 7일 합계 175",
+        "items": [
+          [
+            "1일",
+            10
+          ],
+          [
+            "2일",
+            15
+          ],
+          [
+            "3일",
+            20
+          ],
+          [
+            "4일",
+            25
+          ],
+          [
+            "5일",
+            30
+          ],
+          [
+            "6일",
+            35
+          ],
+          [
+            "7일",
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "id": "2026-10-29-d01-movie-fare",
+      "date": "2026-10-29",
+      "day_label": 1,
+      "kind": "lesson",
+      "topic": "파이썬 기초 · 조건문",
+      "title": "영화 요금 계산기: if-elif는 위에서부터 첫 번째만",
+      "basis": "2026-10-29(1일차) 수업 변경분 — 영화요금 계산기 풀이, 개발 환경 연동 — 에 근거해 다시 쓴 복습입니다. 예제 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "나이에 따라 요금이 다를 때, 조건을 어떤 순서로 써야 모든 나이가 맞는 요금을 받을까?",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "나이 하나(정수)."
+        },
+        {
+          "label": "출력",
+          "text": "요금: 7세 이하 무료, 8~13세 5,000원, 14~64세 12,000원, 65세 이상 6,000원(직접 정한 규칙)."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "7 → 0원, 13 → 5,000원, 14 → 12,000원, 65 → 6,000원 — 경계값 네 개만 보면 된다."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "비교 연산자(<=, <, >=), if-elif-else는 참인 첫 줄 하나만 실행한다."
+        }
+      ],
+      "predict": {
+        "question": "age = 13 이면 몇 원일까?",
+        "options": [
+          "0원",
+          "5,000원",
+          "12,000원",
+          "6,000원"
+        ],
+        "answer": 1,
+        "why": "if age <= 7 이 거짓이라 다음 줄 elif age <= 13 에서 참 → 5,000원. 그 아래 조건은 보지도 않는다.",
+        "table": [
+          [
+            "나이",
+            "요금"
+          ],
+          [
+            "7",
+            "0"
+          ],
+          [
+            "13",
+            "5000"
+          ],
+          [
+            "14",
+            "12000"
+          ],
+          [
+            "65",
+            "6000"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 맨 위 줄을 if age <= 13 (5,000원)으로 올리고 무료 조건을 그 아래로 내린다.",
+        "steps": [
+          "7세: 첫 줄 age <= 13 이 참 → 5,000원",
+          "무료 조건(age <= 7)은 영영 실행되지 않는다",
+          "범위가 좁은 조건이 넓은 조건 뒤에 오면 묻힌다"
+        ],
+        "takeaway": "if-elif는 순서가 곧 규칙이다. 범위가 좁은 조건(작은 나이)부터 쓰거나, 범위를 양쪽으로 다 적는다."
+      },
+      "code": {
+        "snippet": "def ticket(age):\n    if age <= 7:\n        return 0\n    elif age <= 13:\n        return 5000\n    elif age <= 64:\n        return 12000\n    else:\n        return 6000\n\nfor a in [7, 13, 14, 65]:\n    print(a, ticket(a))",
+        "walk": [
+          "def ticket(age): 나이를 받아 요금을 돌려주는 함수.",
+          "elif는 위 조건이 모두 거짓일 때만 검사된다. 그래서 age <= 13 줄에 오면 이미 8세 이상이 보장된다.",
+          "else는 남은 모든 경우(65세 이상).",
+          "for 반복으로 경계값 네 개를 한 번에 확인한다."
+        ]
+      },
+      "exercise": {
+        "prompt": "조조 할인을 추가하라: ticket(age, hour)로 바꾸고, hour가 10 미만이면 14~64세 요금만 2,000원 깎아라. (13, 9) → 5000, (30, 9) → 10000, (30, 14) → 12000",
+        "hints": [
+          "기존 if-elif는 그대로 두고, 14~64세 줄 안에서만 hour를 한 번 더 검사한다.",
+          "if 안에 if를 넣어도 된다(중첩 조건).",
+          "return 값을 변수에 담았다가 마지막에 돌려줘도 된다."
+        ],
+        "answer": "def ticket(age, hour):\n    if age <= 7:\n        return 0\n    elif age <= 13:\n        return 5000\n    elif age <= 64:\n        if hour < 10:\n            return 10000\n        return 12000\n    else:\n        return 6000\n\nprint(ticket(13, 9), ticket(30, 9), ticket(30, 14))   # 5000 10000 12000",
+        "answer_explain": "할인은 14~64세 블록 안에서만 일어나므로 다른 나이에는 영향이 없다."
+      },
+      "deep": [
+        "input()으로 받은 나이는 문자열이라 int(input())으로 바꿔야 비교할 수 있다."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "나이별 요금 (원)",
+        "items": [
+          [
+            "0~7세",
+            0
+          ],
+          [
+            "8~13세",
+            5000
+          ],
+          [
+            "14~64세",
+            12000
+          ],
+          [
+            "65세 이상",
+            6000
+          ]
+        ]
+      }
+    }
+  ]
+}

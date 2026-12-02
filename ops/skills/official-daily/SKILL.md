@@ -1,0 +1,27 @@
+---
+name: official-daily
+description: AI 데일리(1면 정부 지침 · 2면 LLM 기업 프로젝트 · 3면 한국 테크 기업)를 공식 원문으로 편집해 data/daily.json에 넣을 때 사용
+---
+# 공식 출처 데일리 편집 (세 면)
+
+목적: 한국 시간 20시 마감판 하나에 세 면을 채운다. 사실은 모두 공식 원문으로 확인한다.
+
+입력: `state_tool.py plan`이 준 edition_date, window_start, window_end.
+
+면 구성 (`faces`)
+1. `gov` 정부 지침 — 마감 직전 24시간(전날 20:00~당일 20:00 KST)의 한국 정부 AI 규제·집행·국가 프로젝트. 최대 3건.
+   - 출처: 과기정통부 보도자료(https://www.msit.go.kr/bbs/list.do?sCode=user&mPid=208&mId=307, 등록일 확인), 청와대 브리핑(https://www.president.go.kr/briefings), 정책브리핑 korea.kr, 국회 의안정보.
+   - 단계 표기(stage): 입법예고/통과/시행 또는 공모/선정/착수. 같은 사안의 기업 대응은 `corp`, 없으면 `{"confirmed": false}`. 항목 형식: id, title, stage, gov{date, source_name, url, what}, corp, background?, changed, experiment.
+2. `llm` LLM 기업 프로젝트 — OpenAI·Google·Anthropic·Amazon·Meta·SpaceXAI(xAI)·DeepSeek 등 회사별로 가장 최근 공식 발표 1건씩, 현황판처럼 갱신. 최대 6건. `as_of`에 갱신 시각.
+   - 출처: openai.com/news, blog.google, deepmind.google, anthropic.com/news(대표 에세이 포함), aboutamazon.com, ai.meta.com/blog, x.ai/news, api-docs.deepseek.com.
+   - 이전 마감판과 같은 발표면 그대로 두지 말고 더 새 공식 발표가 있는지 먼저 찾는다.
+3. `kr` 한국 테크 기업 — 네이버·카카오·SKT·KT·LG유플러스·LG AI연구원·삼성전자·업스테이지 등 최근 3일 공식 발표. 최대 5건.
+   - 출처: 각 사 뉴스룸(navercorp.com/media/pressReleases, news.sktelecom.com, kakaocorp.com/page/presskit/press-release 등), 정부 문서에 기업이 공식 명시된 경우 그 문서.
+
+공통 규칙
+- llm·kr 항목 형식: id, company, title, date(발표일), source_name, url(https 공식 원문), links?[[이름, url]], what, changed, experiment.
+- 언론 기사는 후보 찾기에만 쓰고, 날짜·내용은 공식 원문에서 확인한다. 미국 발표는 KST로 환산.
+- 각 항목에 학습자 수준(파이썬·pandas·머신러닝 초급) 실험 아이디어 하나.
+- 결과: 한 면이라도 항목이 있으면 `ok`, 모두 비면 `empty`, 출처 접근 자체가 막히면 `failed`(error 기록). 면 단위로 막혔으면 그 면에 `status: "failed"`.
+- 테스트·가짜 기사 금지. 인용은 15단어 미만 1회, 나머지는 직접 요약.
+- `state_tool.py merge-daily`로 병합(같은 날 중복 발행 차단, 원문 없는 llm·kr 항목 거부).

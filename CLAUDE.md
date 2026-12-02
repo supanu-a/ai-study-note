@@ -1,0 +1,60 @@
+# AI 공부 노트 — 프로젝트 메모
+
+평일마다 배운 내용을 복습 노트로 쌓아 가는 개인 학습 사이트이자 포트폴리오다.
+비공개 값(수업 저장소 이름, PRIVATE_TERMS)은 git에 올리지 않는 `CLAUDE.local.md`에만 있다.
+
+## 구조
+```
+site/            공개 정적 사이트(빌드 도구 없음)
+  index.html     홈 · 복습 노트 · AI 데일리 (해시 라우팅 SPA)
+  lab.html       실험실 (tools/lab/build.py가 만든 결과물 — 직접 고치지 않는다)
+  data/          notes.json · days.json · daily.json · state.json · posts.json
+ops/             운영 문서(RUNBOOK.md)·스크립트·스킬 원본·테스트
+tools/           노트·그림 생성기, 실험실 원본(tools/lab/lab.src.html)·빌드·검증 도구
+.claude/skills/  ops/skills/* 복사본
+```
+
+## 절대 규칙
+- **강사 자료는 비공개.** 원문·diff·첨부·강사 코드는 사이트나 공개 저장소에 넣지 않는다. 사이트에는 직접 다시 쓴 복습 글과 실험 결과만.
+- **수업 저장소는 읽기 전용.** 대상은 CLAUDE.local.md에 적힌 저장소 하나뿐. 강사 원본 저장소는 보지 않는다. 푸시·커밋·강제 덮어쓰기 금지, 저장소 안의 코드·워크플로 실행 금지.
+- 유료 API, 카드 등록, 플랜 업그레이드를 전제로 하지 않는다.
+- 키·토큰·개인 설정을 저장소에 넣지 않는다(환경 변수나 OS 키체인, `gh auth login`만).
+- 테스트용 기사를 실제 뉴스처럼 게시하지 않는다. AI 데일리는 공식 원문으로 확인한 것만.
+- 개인정보가 조금이라도 의심되면 공개 파일에서 뺀다. 배포 전 `check_public.py`(PRIVATE_TERMS)가 막는다.
+- 공개 `state.json`에는 `lesson` / `news` / `deploy` 키의 상태·시각·기준 SHA만. runs·last_detail·repo·오류 상세 금지. 화면에 배포 시각·기준 시각을 쓰지 않는다.
+- 예시 전화번호는 `010-0000-0000` 같은 가짜만, 예시 아이디는 `cat2026`처럼 학원을 떠올리지 않는 값만.
+
+## 화면 규칙 (요청 없이 바꾸지 않는다)
+- index.html: 순검정 배경·흰 글자, 강조 노랑 #ffe600·시안 #00e5ff·연두 #7cff6b·마젠타 #ff4fd8. 제목·라벨 IBM Plex Mono. 회색 글자 금지. 코드 강조 `.k` 노랑 굵게, `.s` 연두, `.n` 마젠타, `.c` 시안 기울임.
+- 라우트 `#home` `#notes` `#note-<id>` `#daily` `#daily-<날짜>[-gov|-llm|-kr]`. 헤더 메뉴 글자 앞에 `~/`. 푸터는 비어 있다.
+- 홈·노트 목록은 읽기 편한 원래 구성. 랜덤 크기 사각형(bento)은 데일리 목록 화면에만(6열 / 태블릿 4열 / 모바일 2열, 한 줄 높이 맞춤).
+- lab.html: 차콜 #1e1f22 배경·회백색 #e6e3dc, 코드 색은 키워드 #ff9e44·함수 #ffd75f·숫자 #6cc8ff·문자열 #9be36a.
+
+## 복습 노트
+- 제1원리 순서: 문제 → 그림 → 가장 작은 사실 → 내 예상 → 조건 하나 바꾸기 → 코드 → 실험(LAB_IDS에 있는 노트만) → 다시 만들기 → 회고.
+- 모든 노트에 그림(`fig`) 하나 이상(bars, grids, strip, flow, boxes, table, line, scatter).
+- 노트 코드는 실제로 실행해서 주석의 출력값을 확인한다.
+- 독자는 2026년 10월 말에 파이썬을 시작한 초보자. 리스트·for·if·append 수준으로 설명하고, 처음 보는 함수는 입력·반환값부터. 심화는 접어 둔다.
+- id 형식: `YYYY-MM-DD-dNN-주제` 또는 `YYYY-MM-DD-ml-NN-주제`.
+- 회고(`retros`, `tried`)는 자동 실행이 절대 덮어쓰지 않는다.
+
+## 실험실
+- 원본은 `tools/lab/lab.src.html`, 빌드는 `python tools/lab/build.py`.
+- `code(s)`는 그대로 실행되는 Python, `out(s)`는 실제 실행 결과와 글자 하나까지 같아야 한다.
+- 자동 실행은 lab.html을 고치지 않는다. 새 노트의 실험은 사람이 요청할 때 추가하고 index.html의 `LAB_IDS`에 id를 넣는다.
+
+## AI 데일리
+- 마감판 하나 = 세 면: 1면 정부 지침(최대 3), 2면 대형 LLM 기업 프로젝트(최대 6), 3면 한국 테크 기업(최대 5). 공식 원문 링크와 발표일 필수. 형식은 `ops/skills/official-daily/SKILL.md`.
+
+## 확인 방법 (작업할 때마다)
+Windows에서는 `python3`가 스토어 바로가기라서 `~/.local/shim/python3`(→ python)를 PATH 앞에 둔다.
+1. `bash ops/tests/run_tests.sh` → 16개 PASS (`SITE_DIR=site`면 실제 사이트 공개 검사 포함)
+2. `PRIVATE_TERMS=... python -I ops/scripts/check_public.py --site site [--mirror W/course.git --rev HEAD]` → ok
+3. `python tools/lab/harness.py 80 && python tools/lab/runpy.py` → mismatch 0, `python tools/lab/exhaust.py` → bad 0
+4. `python tools/lab/ui.py` → errors []
+5. `python -m http.server --directory site` 에서 메뉴 → 실험실 → 실험 → 복습 노트 → 다시 실험 이동 확인
+
+## 작업 방식
+- 바꾸기 전에 무엇을 바꿀지 한 줄로 말하고, 끝나면 확인 결과와 함께 짧게 보고한다.
+- 커밋은 기능 단위. 공개 저장소에 올리기 전에는 반드시 check_public 통과.
+- 매일 절차는 `ops/RUNBOOK.md`.

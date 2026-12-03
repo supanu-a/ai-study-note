@@ -28,7 +28,7 @@ tools/           노트·그림 생성기, 실험실 원본(tools/lab/lab.src.ht
 - index.html: 순검정 배경·흰 글자, 강조 노랑 #ffe600·시안 #00e5ff·연두 #7cff6b·마젠타 #ff4fd8. 제목·라벨 IBM Plex Mono. 회색 글자 금지. 코드 강조 `.k` 노랑 굵게, `.s` 연두, `.n` 마젠타, `.c` 시안 기울임.
 - 라우트 `#home` `#notes` `#note-<id>` `#daily` `#daily-<날짜>[-gov|-llm|-kr|-intl]`. 헤더 메뉴 글자 앞에 `~/`. 푸터는 비어 있다.
 - 홈·노트 목록은 읽기 편한 원래 구성. 랜덤 크기 사각형(bento)은 데일리 목록 화면에만(6열 / 태블릿 4열 / 모바일 2열, 한 줄 높이 맞춤). 마감판마다 큰 박스 하나(왼쪽 위 날짜) 안에 면 사각형, 색은 면별 고정(1면 노랑·2면 시안·3면 연두·4면 마젠타), 글이 길수록 넓게. 데일리 화면에 마감·수집 시각, 수집 규칙 같은 운영 문구를 쓰지 않는다. 상세 화면 왼쪽 위에 ‘← 뒤로’.
-- lab.html: index.html과 같은 테마(순검정·흰 글자, 노랑·시안·연두·마젠타, IBM Plex Mono). 코드 색은 키워드 노랑·함수 시안·숫자 마젠타·문자열 연두·주석 시안 기울임.
+- lab.html: index.html과 같은 테마(순검정·흰 글자, 노랑·시안·연두·마젠타, IBM Plex Mono). 머리글(높이·메뉴 `~/home ~/notes ~/daily ~/lab`·위치)·글자 크기·본문 폭(1080px)도 index.html과 똑같이 두고, 두 페이지 사이 이동은 view transition으로 머리글은 고정·본문만 바뀐다. 코드 색은 키워드 노랑·함수 시안·숫자 마젠타·문자열 연두·주석 시안 기울임.
 - 사각형 버튼(a.tile, .tabs a, .btn): 마우스를 올리면 끈적한 물이 약 3.3초(요소마다 3.1~3.5초 무작위)로 차고, 차 있던 칸은 위 1/5까지 빠르게 빠진 뒤 천천히 빠지고, 탭은 다른 탭이 차면 지금 탭이 빠진다. 누르면 밀렸다 튕긴다.
 
 ## 복습 노트
@@ -53,7 +53,7 @@ Windows에서는 `python3`가 스토어 바로가기라서 `~/.local/shim/python
 2. `PRIVATE_TERMS=... python -I ops/scripts/check_public.py --site site [--mirror W/course.git --rev HEAD]` → ok
 3. `python tools/lab/harness.py 80 && python tools/lab/runpy.py` → mismatch 0, `python tools/lab/exhaust.py` → bad 0
 4. `python tools/lab/ui.py` → errors []
-5. `python -m http.server --directory site` 에서 메뉴 → 실험실 → 실험 → 복습 노트 → 다시 실험 이동 확인
+5. `python -m http.server --directory site` 에서 메뉴 → lab → 실험 → 복습 노트 → 다시 실험 이동 확인
 
 ## 작업 방식
 - 바꾸기 전에 무엇을 바꿀지 한 줄로 말하고, 끝나면 확인 결과와 함께 짧게 보고한다.

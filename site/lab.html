@@ -77,7 +77,8 @@ body{font-family:"IBM Plex Sans KR",system-ui,sans-serif}
 .mono,pre,.stat b,.ctl output,input[type=text],h2,.card small,.crumb,summary,.bar strong{font-family:var(--mono)}
 header{background:#000;border-bottom:2px solid #fff}
 .bar strong{color:#fff;font-size:17px}.bar strong::before{content:"ai";color:var(--y)}.bar strong::after{content:"_";color:var(--y);animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
-.bar a{border:0;border-radius:4px;color:#fff;font-family:var(--mono);font-weight:600}.bar a::before{content:"~/";color:var(--c)}.bar a:hover{background:var(--y);color:#000}.bar a:hover::before{color:#000}.bar a.logo{margin-right:auto;padding:0;background:none}.bar a[aria-current=page]{background:var(--y);color:#000}.bar a[aria-current=page]::before{color:#000}.bar a.logo::before{content:none}
+.bar a{border:0;border-radius:4px;color:#fff;font-family:var(--mono);font-weight:600}.bar a::before{content:"~/";color:var(--c)}.bar a:hover{background:var(--y);color:#000}.bar a:hover::before{color:#000}.bar a.logo{margin-right:auto;padding:0;min-height:0;background:none}.bar a[aria-current=page]{background:var(--y);color:#000}.bar a[aria-current=page]::before{color:#000}.bar a.logo::before{content:none}
+body{font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif}header{position:sticky;top:0;z-index:5;view-transition-name:hdr}.bar{max-width:1080px;gap:12px;padding:8px max(4vw,14px)}.bar nav{display:flex;gap:4px;flex-wrap:wrap}.bar a{padding:0 14px}.bar strong{font-weight:700}main{max-width:1080px;padding:clamp(20px,4vw,48px) max(4vw,14px) 80px}@media(max-width:600px){.bar strong{font-size:15px}.bar a{padding:0 9px;font-size:14px}}@view-transition{navigation:auto}
 a,.crumb a{color:var(--c);text-decoration:none}main a:not([class]):hover,main a:not([class]):focus-visible{color:var(--y)}
 h1::before{content:"> ";color:var(--y)}h1{font-family:var(--mono);letter-spacing:-.01em}
 h2{color:var(--y)}
@@ -94,7 +95,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{o
 </style>
 </head>
 <body>
-<header><div class="bar"><a class="logo" href="index.html#home" aria-label="홈으로"><strong>_lab.py</strong></a><a href="index.html#home">home</a><a href="index.html#notes">notes</a><a href="index.html#daily">daily</a><a href="#" id="list" aria-current="page">실험실</a></div></header>
+<header><div class="bar"><a class="logo" href="index.html#home" aria-label="홈으로"><strong>_lab.py</strong></a><nav aria-label="주 메뉴"><a href="index.html#home">home</a><a href="index.html#notes">notes</a><a href="index.html#daily">daily</a><a href="#" id="list" aria-current="page">lab</a></nav></div></header>
 <main id="app"></main>
 <script>
 {

@@ -97,7 +97,7 @@ h1,h2,h3,.brand,nav a,.kick,.tag,.btn,summary,.stat b,.sec>h2,th,.facts b,.hbar 
 h1{letter-spacing:-.01em}h1::before{content:"> ";color:var(--y)}
 .brand::after{content:"_";color:var(--y);animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
 .brand{color:#fff}.brand b{color:var(--y)}
-header{background:#000;border-bottom:2px solid #fff}
+header{background:#000;border-bottom:2px solid #fff}header{view-transition-name:hdr}@view-transition{navigation:auto}
 nav a{border-radius:4px}header nav a::before{content:"~/";color:var(--c)}header nav a[aria-current=page]{background:var(--y);color:#000}header nav a[aria-current=page]::before{color:#000}
 a{color:var(--c);text-decoration:none}a:visited{color:var(--c)}main a:not([class]):hover,main a:not([class]):focus-visible{color:var(--y)}
 .card,.sec,.pic,details,.side,pre{border:1.5px solid #fff;border-radius:6px}
@@ -179,7 +179,7 @@ a.tile:active,.tabs a:active,.btn:active{transform:scale(.94);transition:transfo
     <a href="#home" data-r="home">home</a>
     <a href="#notes" data-r="notes">notes</a>
     <a href="#daily" data-r="daily">daily</a>
-    <a href="lab.html?v=80f3243f">실험실</a>
+    <a href="lab.html?v=15d2130e">lab</a>
   </nav>
 </div></header>
 <main id="app"><p class="mut">불러오는 중…</p></main>
@@ -370,7 +370,7 @@ function noteView(id) {
     <details><summary>계산 펼치기</summary><ol>${(c.steps||[]).map(s => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(c.takeaway)}</p></details></section>
   ${cd.snippet ? `<section class="sec"><h2><i>코드</i>배운 문법으로 읽기</h2><pre><code>${hl(cd.snippet)}</code></pre>
     <ol>${(cd.walk||[]).map(w => `<li>${esc(w)}</li>`).join('')}</ol></section>` : ''}
-  ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=80f3243f#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
+  ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=15d2130e#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
   <section class="sec"><h2><i>5</i>내가 다시 만들 수 있나?</h2><p>${esc(x.prompt)}</p>
     ${(x.hints||[]).map((h, i) => `<details><summary>힌트 ${i + 1}</summary><p>${esc(h)}</p></details>`).join('')}
     <details><summary>정답 펼치기</summary><pre><code>${hl(x.answer)}</code></pre><p>${esc(x.answer_explain)}</p></details>

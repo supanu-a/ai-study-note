@@ -764,7 +764,7 @@ function update(skipCtl) {
     if (c.type === 'votes') $('ctl').querySelector('[data-vote="-"]').disabled = s.votes.length <= 1, $('ctl').querySelector('.lab output').textContent = s.votes.length + '표';
   });
 }
-function setRange(k, v) { const c = cur.controls.find(x => x.k === k), st = c.step || 1; v = Math.min(c.max, Math.max(c.min, Math.round(v / st) * st)); state[k] = +v.toFixed(2); update(); }
+function setRange(k, v) { const c = cur.controls.find(x => x.k === k), st = c.step || 1; v = Math.min(c.max, Math.max(c.min, c.min + Math.round((v - c.min) / st) * st)); state[k] = +v.toFixed(2); update(); }
 function bind() {
   $('ctl').addEventListener('input', ev => { const k = ev.target.dataset.k; if (!k) return;
     if (ev.target.type === 'range') setRange(k, +ev.target.value);

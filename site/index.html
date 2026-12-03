@@ -99,7 +99,7 @@ h1{letter-spacing:-.01em}h1::before{content:"> ";color:var(--y)}
 .brand{color:#fff}.brand b{color:var(--y)}
 header{background:#000;border-bottom:2px solid #fff}
 nav a{border-radius:4px}header nav a::before{content:"~/";color:var(--c)}header nav a[aria-current=page]{background:var(--y);color:#000}header nav a[aria-current=page]::before{color:#000}
-a{color:var(--c)}a:visited{color:var(--c)}
+a{color:var(--c);text-decoration:none}a:visited{color:var(--c)}main a:not([class]):hover,main a:not([class]):focus-visible{color:var(--y)}
 .card,.sec,.pic,details,.side,pre{border:1.5px solid #fff;border-radius:6px}
 a.card:hover,a.card:focus-visible{border-color:var(--y);box-shadow:4px 4px 0 var(--y)}
 .card h3{color:#fff}
@@ -343,9 +343,9 @@ function notesList() {
       : `<span class="mut">${esc(d.files_note || '노트 없음')}</span>`;
     return `<tr><td><b>${esc(d.day)}일차</b><br><span class="mut">${esc(d.date)}</span></td><td>${(d.areas || []).map(esc).join(' · ')}</td><td>${link}</td></tr>`; }).join('');
   const extra = D.notes.filter(n => n.kind !== 'lesson');
-  return `<h1>수업 노트</h1><p class="mut">일차별 수업은 강사 커밋 기록으로 날짜를 확인하고, 그날 바뀐 수업 파일에 근거해 다시 썼습니다. 숫자는 직접 실행해 확인했습니다.</p>
+  return `<h1>수업 노트</h1>
     ${D.days.length ? `<div class="scroll"><table class="stack"><thead><tr><th>일차</th><th>다룬 영역</th><th>복습 노트</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
-    ${extra.length ? `<h2>독립 예제</h2><p class="mut">수업 변경분이 아닌 자체 제작 예제입니다.</p><div class="list">${extra.map(n =>
+    ${extra.length ? `<h2>독립 예제</h2><div class="list">${extra.map(n =>
       `<a class="card" href="#note-${esc(n.id)}"><div class="kick">${kindTag(n.kind)} ${esc(n.topic)}</div><h3>${esc(n.title)}</h3></a>`).join('')}</div>` : ''}`;
 }
 

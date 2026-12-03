@@ -26,3 +26,30 @@ for s, o in zip(gray, jg):
     rgb = (s['r'], s['g'], s['b']); px = Image.new('RGB', (1, 1), rgb).convert('L').getpixel((0, 0))
     if f'{rgb} {px}\n{sum(rgb)//3}' != o: bad += 1; print('gray', s, px, o) if bad < 10 else None
 print('checked', len(circ) + len(thumbs) + len(gray), 'bad', bad)
+
+# 25 재현율 · 26 다수결: 모든 슬라이더 값을 실제 Python 계산과 비교
+from math import comb
+with sync_playwright() as pw:
+    b = pw.chromium.launch(); pg = b.new_page(); pg.goto(__import__('pathlib').Path('site/lab.html').resolve().as_uri())
+    f = "([id, ss]) => ss.map(s => window.__LAB.byId[id].out(s))"
+    rs = [{'cut': c} for c in range(0, 91)]
+    vs = [{'n': n, 'pct': p} for n in range(1, 26, 2) for p in range(50, 96, 5)]
+    jr = pg.evaluate(f, ['2026-12-02-ml-25-tp-fn-recall', rs]); jv = pg.evaluate(f, ['2026-12-03-ml-26-random-forest-vote', vs])
+    b.close()
+bad2 = 0
+S = [12, 25, 31, 18, 40, 22, 55, 15, 28, 62, 48, 80]; Y = [0] * 9 + [1] * 3
+for s, o in zip(rs, jr):
+    TP = FP = FN = TN = 0
+    for i in range(12):
+        p = 1 if S[i] >= s['cut'] else 0
+        if p and Y[i]: TP += 1
+        elif p: FP += 1
+        elif Y[i]: FN += 1
+        else: TN += 1
+    py = f"TN FP FN TP {TN} {FP} {FN} {TP}\n정확도 {round((TP + TN) / 12, 3)}\n정밀도 {round(TP / (TP + FP), 3) if TP + FP else 0.0}\n재현율 {round(TP / (TP + FN), 3)}"
+    if py != o: bad2 += 1; print('recall', s, repr(py), repr(o))
+for s, o in zip(vs, jv):
+    n, p = s['n'], s['pct'] / 100; win = 0
+    for k in range(n // 2 + 1, n + 1): win += comb(n, k) * p ** k * (1 - p) ** (n - k)
+    if str(round(win, 3)) != o: bad2 += 1; print('vote', s, round(win, 3), o)
+print('checked', len(rs) + len(vs), 'bad', bad2)

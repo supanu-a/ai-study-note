@@ -654,6 +654,56 @@ EX.push({id: '2026-12-02-ml-25-stratify', g: 3, day: '25일차', t: 'stratify로
             : `<p>stratify 없이 무작위로 뽑으니 이번엔 이상이 <b>${r.ab}줄</b>입니다${r.ab === 0 ? '. 테스트에 이상이 하나도 없으면, 정확도가 높아도 ‘이상을 잡는 능력’은 전혀 잰 게 아니에요' : r.ab !== want ? '. 비율이 어긋나서 평가가 한쪽으로 쏠립니다' : ' — 우연히 비율이 맞았어요. 다른 random_state도 눌러 보세요'}.</p>`) +
       `<p>model.score는 테스트 줄 중 맞힌 비율입니다. 줄이 적어서 한 줄만 틀려도 크게 흔들려요.</p>`; }});
 
+/* 25 혼동행렬 · 재현율 — 기준선을 옮기면 놓친 불량(FN)과 잘못 잡은 정상(FP)이 맞바뀐다 */
+const RSC = [12, 25, 31, 18, 40, 22, 55, 15, 28, 62, 48, 80], RY = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1];
+function cmat(cut) { let TP = 0, FP = 0, FN = 0, TN = 0;
+  RSC.forEach((s, i) => { const p = s >= cut ? 1 : 0, t = RY[i]; if (p && t) TP++; else if (p) FP++; else if (t) FN++; else TN++; });
+  return {TP, FP, FN, TN, acc: pyRound((TP + TN) / 12, 3), prec: TP + FP > 0 ? pyRound(TP / (TP + FP), 3) : 0, rec: pyRound(TP / (TP + FN), 3)}; }
+EX.push({id: '2026-12-02-ml-25-tp-fn-recall', g: 3, day: '25일차', t: '기준선을 옮기면 재현율과 정밀도가 맞바뀐다',
+  q: '불량을 하나도 놓치지 않으려면(재현율 1.0) 기준을 어디까지 내려야 하고, 그 대가는 무엇일까?', hint: '이상 점수가 기준 이상이면 ‘불량’이라고 답합니다. 기준을 내리고 올리며 FN과 FP를 보세요.',
+  controls: [{k: 'cut', type: 'range', label: '불량 판정 기준 (이상 점수 ≥ 기준)', min: 0, max: 90, def: 50}],
+  viz(s) { const H = 230, L = 28, R = 18, T = 30, B = 40, sx = v => L + v / 100 * (W - L - R), m = cmat(s.cut), x = sx(s.cut);
+    let g = `<rect x="${x}" y="${T}" width="${Math.max(0, W - R - x)}" height="${H - T - B}" fill="#ffe600" opacity=".07"/><line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#fff"/>`;
+    for (let v = 0; v <= 100; v += 10) g += `<text x="${sx(v)}" y="${H - B + 22}" fill="#fff" font-size="13" text-anchor="middle">${v}</text>`;
+    RSC.forEach((v, i) => { const bad = RY[i] === 1, y = T + (bad ? 50 : 110) + (i % 3) * 14, cx = sx(v);
+      g += bad ? tri(cx, y, 11, '#ff4fd8') : `<circle cx="${cx}" cy="${y}" r="9" fill="#00e5ff" stroke="#000" stroke-width="2"/>`;
+      if (v >= s.cut) g += `<circle cx="${cx}" cy="${y + (bad ? 1 : 0)}" r="16" fill="none" stroke="#ffe600" stroke-width="3"/>`; });
+    g += `<line x1="${x}" y1="${T - 12}" x2="${x}" y2="${H - B}" stroke="#ffe600" stroke-width="3"/><text x="${Math.min(x + 6, W - 120)}" y="${T - 2}" fill="#ffe600" font-size="13" font-weight="700">기준 ${s.cut} →  불량</text>`;
+    return svg(H, g, '부품 12개의 이상 점수와 불량 판정 기준선') + `<p class="q" style="margin:4px 0 0">● 정상 9개 · ▲ 진짜 불량 3개 · ◯ 노란 테두리 = 모델이 ‘불량’이라고 답함 · TN ${m.TN} · FP ${m.FP} · FN ${m.FN} · TP ${m.TP}</p>`; },
+  stats(s) { const m = cmat(s.cut); return [['정확도', pyF(m.acc)], ['정밀도 TP÷(TP+FP)', pyF(m.prec)], ['재현율 TP÷(TP+FN)', pyF(m.rec), 1], ['놓친 불량 FN', `${m.FN}개`]]; },
+  code: s => ['# 부품 12개의 이상 점수와 정답 (0 = 정상, 1 = 불량)', `scores = [${RSC.join(', ')}]`, `y_true = [${RY.join(', ')}]`, `»cut = ${s.cut}   # 이 점수 이상이면 불량이라고 답한다`, '', 'TP = FP = FN = TN = 0', 'for i in range(len(scores)):', '    pred = 1 if scores[i] >= cut else 0', '    t = y_true[i]', '    if pred == 1 and t == 1:', '        TP += 1', '    elif pred == 1 and t == 0:', '        FP += 1', '    elif pred == 0 and t == 1:', '        FN += 1', '    else:', '        TN += 1', '',
+    'print("TN FP FN TP", TN, FP, FN, TP)', 'print("정확도", round((TP + TN) / 12, 3))', 'if TP + FP > 0:', '    print("정밀도", round(TP / (TP + FP), 3))', 'else:', '    print("정밀도", 0.0)', 'print("재현율", round(TP / (TP + FN), 3))'],
+  out(s) { const m = cmat(s.cut); return `TN FP FN TP ${m.TN} ${m.FP} ${m.FN} ${m.TP}\n정확도 ${pyF(m.acc)}\n정밀도 ${pyF(m.prec)}\n재현율 ${pyF(m.rec)}`; },
+  why(s) { const m = cmat(s.cut);
+    return `<p><b>기준 ${s.cut}:</b> 불량 3개 중 ${m.TP}개를 찾고 ${m.FN}개를 놓쳤습니다(FN). 정상 9개 중 ${m.FP}개를 불량으로 잘못 잡았어요(FP).</p>` +
+      ul([`정확도 = 맞힌 개수 ÷ 12 = (${m.TP} + ${m.TN}) ÷ 12 = <b>${pyF(m.acc)}</b>`, `정밀도 = ‘불량’이라고 한 것 중 진짜 불량 = ${m.TP + m.FP > 0 ? `${m.TP} ÷ ${m.TP + m.FP}` : '불량이라고 한 게 0개라 0으로 둠'} = <b>${pyF(m.prec)}</b>`, `재현율 = 진짜 불량 중 찾은 것 = ${m.TP} ÷ 3 = <b>${pyF(m.rec)}</b>`]) +
+      `<p>${s.cut > 80 ? '기준이 가장 높은 불량 점수(80)보다 높아 모델이 전부 ‘정상’이라고 답합니다. 노트의 lazy 모델처럼 정확도는 0.75인데 재현율은 0이에요.' : m.FN === 0 ? '불량을 하나도 놓치지 않았습니다. 대신 기준을 내릴수록 정상 부품을 불량으로 잡는 FP가 늘어 정밀도가 떨어져요.' : '기준을 내리면 FN이 줄어 재현율이 오르고, 대신 FP가 늘어 정밀도가 내려갑니다. 둘을 동시에 올리기는 어려워요.'}</p>
+      <p>불량을 놓치면 큰일 나는 검사라면 재현율을 먼저 보고, 잘못 잡은 정상 부품을 다시 확인하는 비용(FP)을 감수합니다.</p>`; }});
+
+/* 26 랜덤포레스트 다수결 — 나무가 서로 독립이라고 가정한 이론값(이항분포) */
+const comb = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
+function voteWin(n, pct) { const p = pct / 100; let win = 0;
+  for (let k = Math.floor(n / 2) + 1; k <= n; k++) win += comb(n, k) * p ** k * (1 - p) ** (n - k);
+  return win; }
+EX.push({id: '2026-12-03-ml-26-random-forest-vote', g: 3, day: '26일차', t: '다수결: 나무가 많을수록 숲이 맞힐 확률',
+  q: '나무 하나가 70% 맞힌다면, 나무를 몇 그루 모아 다수결해야 90%를 넘을까?', hint: '나무 수(홀수)와 나무 하나의 정확도를 바꿔 보세요. 나무들이 서로 다른 실수를 한다고 가정한 이론값입니다.',
+  controls: [{k: 'n', type: 'range', label: '나무 수 n (홀수)', min: 1, max: 25, step: 2, def: 11}, {k: 'pct', type: 'range', label: '나무 하나가 맞힐 확률 (%)', min: 50, max: 95, step: 5, def: 70}],
+  viz(s) { const H = 300, L = 40, R = 14, T = 18, B = 40, ns = []; for (let n = 1; n <= 25; n += 2) ns.push(n);
+    const bw = (W - L - R) / ns.length, sy = v => T + (1 - v) * (H - T - B), p = s.pct / 100;
+    let g = '';
+    [0, .25, .5, .75, 1].forEach(v => g += `<line x1="${L}" y1="${sy(v)}" x2="${W - R}" y2="${sy(v)}" stroke="#fff" opacity=".18"/><text x="${L - 6}" y="${sy(v) + 4}" fill="#fff" font-size="12" text-anchor="end">${v}</text>`);
+    ns.forEach((n, i) => { const w = voteWin(n, s.pct), x = L + i * bw + 3, on = n === s.n;
+      g += `<rect x="${x}" y="${sy(w)}" width="${bw - 6}" height="${sy(0) - sy(w)}" fill="${on ? '#ffe600' : '#00e5ff'}" opacity="${on ? 1 : .55}"/><text x="${x + (bw - 6) / 2}" y="${H - B + 18}" fill="#fff" font-size="12" text-anchor="middle">${n}</text>`; });
+    g += `<line x1="${L}" y1="${sy(p)}" x2="${W - R}" y2="${sy(p)}" stroke="#ff4fd8" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - R}" y="${sy(p) - 6}" fill="#ff4fd8" font-size="13" font-weight="700" text-anchor="end">나무 하나 ${pyF(p)}</text>`;
+    return svg(H, g, '나무 수별 다수결 정확도 막대그래프') + '<p class="q" style="margin:4px 0 0">막대 = 그 나무 수로 다수결했을 때 맞힐 확률 · 노랑 = 지금 고른 n · 점선 = 나무 하나</p>'; },
+  stats(s) { const w = pyRound(voteWin(s.n, s.pct), 3); return [['나무 하나', pyF(s.pct / 100)], [`숲 ${s.n}그루 다수결`, pyF(w), 1], ['과반', `${Math.floor(s.n / 2) + 1}그루 이상 맞혀야 함`]]; },
+  code: s => ['from math import comb   # comb(n, k): n개 중 k개를 고르는 경우의 수', '', `»n = ${s.n}       # 나무 수 (홀수라 동점이 없다)`, `»p = ${pyF(s.pct / 100)}      # 나무 하나가 맞힐 확률`, '', 'win = 0', 'for k in range(n // 2 + 1, n + 1):    # 과반(k그루 이상)이 맞히는 경우', '    win += comb(n, k) * p ** k * (1 - p) ** (n - k)', 'print(round(win, 3))'],
+  out(s) { return pyF(pyRound(voteWin(s.n, s.pct), 3)); },
+  why(s) { const w = voteWin(s.n, s.pct), p = s.pct / 100, need = (() => { for (let n = 1; n <= 25; n += 2) if (voteWin(n, s.pct) > .9) return n; return 0; })();
+    return `<p><b>나무 ${s.n}그루, 하나가 ${pyF(p)} 맞힐 때:</b> 과반인 ${Math.floor(s.n / 2) + 1}그루 이상이 맞힐 확률을 모두 더하면 <b>${pyF(pyRound(w, 3))}</b>입니다.</p>` +
+      `<p>${s.pct === 50 ? '나무 하나가 동전 던지기(0.5)라면 몇 그루를 모아도 0.5 그대로예요. 투표는 ‘조금이라도 잘하는’ 나무들을 모을 때만 효과가 있습니다.' : s.n === 1 ? '나무가 한 그루면 투표가 없으니 나무 하나의 정확도와 같습니다. n을 3으로 올려 보세요.' : `나무를 늘릴수록 막대가 1에 가까워지지만 오르는 폭은 점점 줄어요. ${need ? `90%를 넘는 가장 작은 n은 <b>${need}</b>그루입니다.` : '이 정확도로는 25그루로도 90%를 넘지 못합니다.'}`}</p>
+      <p>이 계산은 나무들이 <b>서로 다른 실수</b>를 한다는 가정의 이론값입니다. 실제 숲의 나무들은 같은 데이터에서 자라 실수가 겹치기 때문에, 노트 실험처럼 0.84 근처에서 멈춥니다. 랜덤포레스트가 나무마다 표본과 특징을 무작위로 바꾸는 이유가 바로 실수를 덜 겹치게 하려는 것이에요.</p>`; }});
+
 /* ======================================================================
    화면
    ====================================================================== */

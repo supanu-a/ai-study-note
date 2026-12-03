@@ -97,7 +97,7 @@ h1,h2,h3,.brand,nav a,.kick,.tag,.btn,summary,.stat b,.sec>h2,th,.facts b,.hbar 
 h1{letter-spacing:-.01em}h1::before{content:"> ";color:var(--y)}
 .brand::after{content:"_";color:var(--y);animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
 .brand{color:#fff}.brand b{color:var(--y)}
-header{background:#000;border-bottom:2px solid #fff}header{view-transition-name:hdr}@view-transition{navigation:auto}
+header{background:#000;border-bottom:2px solid #fff}header{view-transition-name:hdr}header nav a:not([aria-current=page]),header nav a:not([aria-current=page]):visited{color:#fff}@view-transition{navigation:auto}
 nav a{border-radius:4px}header nav a::before{content:"~/";color:var(--c)}header nav a[aria-current=page]{background:var(--y);color:#000}header nav a[aria-current=page]::before{color:#000}
 a{color:var(--c);text-decoration:none}a:visited{color:var(--c)}main a:not([class]):hover,main a:not([class]):focus-visible{color:var(--y)}
 .card,.sec,.pic,details,.side,pre{border:1.5px solid #fff;border-radius:6px}

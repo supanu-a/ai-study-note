@@ -387,7 +387,7 @@ function wordsView() {
       ${nt ? `<a href="#note-${esc(nt.id)}">${esc(x.day)}일차 노트에서 배움 →</a>` : ''}</div></details>`; };
   return `<a class="btn ghost back" href="#notes" data-back>← 뒤로</a><h1>단어장</h1>
     <p class="mut">단어만 보고 뜻을 먼저 떠올린 뒤 눌러서 확인하세요. 예시 코드의 출력은 실제로 실행한 결과입니다.</p>
-    <div class="row"><button class="btn" type="button" id="wd-all">모두 펼치기</button></div>
+    <div class="row"><button class="btn" type="button" id="wd-all"><span id="wd-t">모두 펼치기</span></button></div>
     ${Object.entries(groups).map(([g, ws]) => `<h2>${esc(g)} <span class="mut">${ws.length}</span></h2><div class="wd-grid">${ws.map(card).join('')}</div>`).join('')}`;
 }
 
@@ -612,9 +612,9 @@ let inAppNavs = 0;   // 사이트 안에서 이동한 횟수 — 0이면 ‘뒤�
 window.addEventListener('hashchange', () => { inAppNavs++; route(); });
 document.addEventListener('click', ev => {
   const b = ev.target.closest('#wd-all'); if (!b) return;
-  const open = b.textContent === '모두 펼치기';
+  const t = $('#wd-t'), open = t.textContent === '모두 펼치기';   // 글자만 바꾼다(버튼 안 물 채움 .lq를 지우지 않게)
   document.querySelectorAll('details.wd').forEach(d => d.open = open);
-  b.textContent = open ? '모두 접기' : '모두 펼치기';
+  t.textContent = open ? '모두 접기' : '모두 펼치기';
 });
 // 홈에서 로고를 누르면 살짝 떨리고 데이터(노트·데일리)를 다시 불러온다
 document.querySelector('.brand').addEventListener('click', ev => {

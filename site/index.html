@@ -48,6 +48,7 @@ a.card:hover,a.card:focus-visible{border-color:var(--ink)}
 .stat{border-top:2px solid var(--ink);padding-top:8px}
 .stat b{display:block;font-size:30px;line-height:1.1}
 .list{display:grid;gap:10px}
+.card p.solo{margin:6px 0 0;color:#fff;font-size:15px;line-height:1.55}
 .group h3{margin:24px 0 8px;font-size:15px;color:var(--mut)}
 .sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
 .sec>h2{margin:0 0 10px;font-size:19px;display:flex;gap:10px;align-items:baseline}
@@ -196,6 +197,10 @@ const hl = code => String(code ?? '').replace(/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(
   (m, c, st, num, w, other) => c ? `<span class="c">${esc(c)}</span>` : st ? `<span class="s">${esc(st)}</span>` : num ? `<span class="n">${num}</span>`
     : w ? (KW.test(w) ? `<span class="k">${w}</span>` : esc(w)) : esc(other));
 const KIND = {lesson:['수업 노트',''], standalone:['독립 예제','hot'], legacy:['기존 자료','plain']};
+// 독립 실험실: 노트와 따로 사는 단독 실험 페이지. 새 페이지는 site/에 넣고 여기에 한 줄 추가 + check_public.py 허용 목록에 파일 이름 추가
+const SOLO = [
+  {href:'knn.html', topic:'머신러닝', title:'KNN 실험실: 점을 직접 찍어 보는 최근접 이웃 분류', desc:'점을 찍고 지우며 k·거리 척도·투표 방식·특성 스케일에 따라 결정 경계와 k별 정확도가 어떻게 바뀌는지 봅니다.'},
+];
 const fmtKST = iso => { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return esc(iso);
   return d.toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); };
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
@@ -346,7 +351,10 @@ function notesList() {
   return `<h1>수업 노트</h1>
     ${D.days.length ? `<div class="scroll"><table class="stack"><thead><tr><th>일차</th><th>다룬 영역</th><th>복습 노트</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
     ${extra.length ? `<h2>독립 예제</h2><div class="list">${extra.map(n =>
-      `<a class="card" href="#note-${esc(n.id)}"><div class="kick">${kindTag(n.kind)} ${esc(n.topic)}</div><h3>${esc(n.title)}</h3></a>`).join('')}</div>` : ''}`;
+      `<a class="card" href="#note-${esc(n.id)}"><div class="kick">${kindTag(n.kind)} ${esc(n.topic)}</div><h3>${esc(n.title)}</h3></a>`).join('')}</div>` : ''}
+    <h2>독립 실험실</h2><div class="list">${SOLO.length ? SOLO.map(t =>
+      `<a class="card" href="${esc(t.href)}"><div class="kick"><span class="tag">독립 실험실</span> ${esc(t.topic)}</div><h3>${esc(t.title)}</h3><p class="solo">${esc(t.desc)}</p></a>`).join('')
+      : '<p>아직 단독 실험 페이지가 없습니다.</p>'}</div>`;
 }
 
 function noteView(id) {

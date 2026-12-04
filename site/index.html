@@ -292,20 +292,6 @@ async function connectDb() {
 const kindTag = k => { const [t, c] = KIND[k] || KIND.legacy; return `<span class="tag ${c}">${t}</span>`; };
 const noteName = n => n.day_label ? `${esc(n.topic.split('·')[0].trim())}-${esc(n.day_label)}일차` : '';
 
-function ballsSvg() {
-  const b = (x, y, c) => `<circle cx="${x}" cy="${y}" r="15" fill="${c}"/><circle cx="${x-5}" cy="${y-6}" r="4" fill="#fff" opacity=".45"/>`;
-  const R = 'var(--m1)', B = 'var(--m2)';
-  const jar = (x, y, w, label, val) => `<rect x="${x}" y="${y}" width="${w}" height="70" rx="14" fill="none" stroke="var(--ink)" stroke-width="2"/>
-    <text x="${x + w/2}" y="${y + 96}" text-anchor="middle" font-size="15" fill="var(--mut)">${label}</text>
-    <text x="${x + w/2}" y="${y + 118}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${val}</text>`;
-  return `<svg viewBox="0 0 420 300" role="img" aria-label="공 4개를 두 상자로 나누는 그림">
-    ${jar(130, 8, 160, '나누기 전', '지니 0.5')}${b(165,43,R)}${b(198,43,R)}${b(232,43,B)}${b(265,43,B)}
-    <path d="M190 135 L110 165 M230 135 L310 165" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 5" fill="none"/>
-    ${jar(40, 170, 140, '분할 A 왼쪽', '0')}${b(90,205,R)}${b(130,205,R)}
-    ${jar(240, 170, 140, '분할 A 오른쪽', '0')}${b(290,205,B)}${b(330,205,B)}
-  </svg>`;
-}
-
 const hashOf = t => { let h = 2166136261; for (const ch of String(t)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const SIZES = [[2,1],[2,2],[3,1],[3,2],[2,1],[4,1],[2,2],[3,1],[4,2]];
 const TONES = ['', '', 't-y', '', 't-c', '', 't-p', 't-g', ''];
@@ -339,6 +325,7 @@ function lessonCal() {
 
 function home() {
   const n = D.notes[0], e = D.editions[0];
+  const fn = D.notes.find(x => x.fig);   // 홈 그림: 가장 최근 노트의 그림이라 노트가 쌓일 때마다 바뀐다
   const lastId = store.get('lastNote'); const last = D.notes.find(x => x.id === lastId) || n;
   const triedN = Object.keys(tried).length + Object.values(retros).filter(r => r?.text).length;
   const st = D.state || {}, ls = st.lesson || {}, dp = st.deploy || {};
@@ -360,7 +347,7 @@ function home() {
         : `<div class="card empty">아직 데일리가 없습니다.</div>`}
       ${last ? `<div class="row"><a class="btn" href="#note-${esc(last.id)}">마지막으로 본 주제 다시 열기</a><span class="mut">${esc(last.title)}</span></div>` : ''}
     </div>
-    <div class="pic">${ballsSvg()}<p class="mut" style="margin:6px 4px 0">결정트리의 기본 동작: 섞인 공을 한 색씩 가르는 질문 찾기</p></div>
+    ${fn ? `<div class="pic">${figHtml(fn.fig)}<p class="mut" style="margin:6px 4px 0"><a href="#note-${esc(fn.id)}">${esc(fn.day_label ? fn.day_label + '일차 ' : '')}${esc(fn.title)}</a> 노트의 그림</p></div>` : ''}
   </div></div></div>
   <div class="stats">
     <div class="stat"><b>${D.notes.length}</b><span class="mut">복습 노트</span></div>

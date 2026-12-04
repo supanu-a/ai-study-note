@@ -1,6 +1,123 @@
 {
   "notes": [
     {
+      "id": "2026-12-04-ml-27-knn-standardize",
+      "date": "2026-12-04",
+      "topic": "머신러닝 · KNN과 표준화",
+      "title": "가까운 이웃에게 묻기: KNN은 큰 숫자 열만 본다, 그래서 표준화",
+      "day_label": 27,
+      "kind": "lesson",
+      "basis": "2026-12-04(27일차) 수업 변경분 — 측정값으로 등급을 나누는 분류 실습, KNN 분류와 이웃 확인, KNN 실습, 표준화·정규화 전후 비교 — 에 근거해 다시 쓴 복습입니다. 메뉴 예제와 와인 데이터 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "KNN은 새 데이터와 ‘가장 가까운’ 학습 데이터 k개의 다수결로 답한다. 그런데 열마다 단위가 다르면(원 vs 별점) ‘가깝다’는 판단이 큰 숫자 열 하나에 끌려간다. 왜 그렇고, 어떻게 고칠까?",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "점 하나 = 특징 여러 개. 예: 메뉴 [가격(원), 별점], 와인 한 병 = 측정값 13개."
+        },
+        {
+          "label": "출력",
+          "text": "가장 가까운 k개 이웃의 정답 중 가장 많이 나온 것. k=5면 5개 이웃이 투표한다."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "거리 = 각 열 차이를 제곱해 더하고 루트. 새 메뉴 [2250, 4.7]과 맛집 [2000, 4.8]의 거리는 √(250² + 0.1²) = 250.0, 별로 [2300, 2.1]과는 √(50² + 2.6²) = 50.07. 별점이 4.7인데도 ‘별로’가 더 가깝다고 나온다 — 가격 차이 250이 별점 차이 2.6을 덮어 버린다."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "fit → predict → score, train_test_split(stratify), 랜덤포레스트의 다수결."
+        }
+      ],
+      "predict": {
+        "question": "와인 데이터(178병, 특징 13개, 품종 3종)를 KNN(k=5)으로 분류하면 원본 그대로는 테스트 정확도 0.806이다. 13개 열을 모두 표준화(평균 0, 표준편차 1)하고 같은 KNN을 돌리면?",
+        "options": [
+          "그대로 0.806 — 숫자 모양만 바뀐다",
+          "조금 떨어진다",
+          "0.972로 오른다",
+          "1.0을 넘는다"
+        ],
+        "answer": 2,
+        "why": "원본에서 한 열(프롤린)은 278~1680, 다른 열은 0.13~0.66처럼 크기가 수천 배 차이 난다. 거리는 큰 열이 거의 혼자 정하므로 나머지 12개 열의 정보가 버려진다. 표준화하면 모든 열이 비슷한 크기가 되어 13개 열이 함께 거리에 참여한다. 테스트 36병 중 틀린 수가 7병 → 1병으로 줄었다.",
+        "table": [
+          [
+            "방법",
+            "테스트 정확도",
+            "틀린 병(36병 중)"
+          ],
+          [
+            "원본",
+            "0.806",
+            "7"
+          ],
+          [
+            "표준화",
+            "0.972",
+            "1"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 메뉴 세 개의 값은 그대로, 가격의 단위만 원 → 천 원(2000 → 2.0).",
+        "steps": [
+          "원 단위: 새 메뉴와 맛집 거리 250.0, 별로와 거리 50.07 → 별로가 이웃",
+          "천 원 단위: 맛집과 0.27, 별로와 2.6 → 맛집이 이웃",
+          "데이터의 뜻은 하나도 안 바뀌었는데 단위만 바꿔서 답이 뒤집혔다"
+        ],
+        "takeaway": "KNN의 답은 단위에 따라 달라진다. 그래서 사람이 단위를 고르는 대신 표준화로 모든 열을 ‘평균에서 표준편차 몇 개만큼 떨어졌나’라는 같은 잣대로 바꾼다."
+      },
+      "code": {
+        "snippet": "# 메뉴 두 개: [가격(원), 별점]\nA = [2000, 4.8]   # 정답: 맛집\nB = [2300, 2.1]   # 정답: 별로\nQ = [2250, 4.7]   # 새 메뉴: A와 B 중 어디에 더 가까울까?\n\ndef dist(p, q):\n    total = 0\n    for i in range(len(p)):\n        total += (p[i] - q[i]) ** 2\n    return total ** 0.5\n\nprint(round(dist(Q, A), 2), round(dist(Q, B), 2))   # 250.0 50.07  → B(별로)가 가깝다?!\n\n# 가격만 '천 원' 단위로 바꾸면\nA2, B2, Q2 = [2.0, 4.8], [2.3, 2.1], [2.25, 4.7]\nprint(round(dist(Q2, A2), 2), round(dist(Q2, B2), 2))   # 0.27 2.6  → A(맛집)가 가깝다\n\n# 실제 데이터: 와인 178병, 특징 13개, 품종 3종\nfrom sklearn.datasets import load_wine\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_wine(return_X_y=True)\nprint(X[:, 7].min(), X[:, 7].max(), X[:, 12].min(), X[:, 12].max())   # 0.13 0.66 278.0 1680.0\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.2, random_state=42, stratify=y)\n\nraw = KNeighborsClassifier(n_neighbors=5)\nraw.fit(X_train, y_train)\nprint(\"원본\", round(raw.score(X_test, y_test), 3))   # 원본 0.806\n\nscaler = StandardScaler()\nX_train_s = scaler.fit_transform(X_train)   # 학습 데이터로 평균·표준편차를 배우고 바꾼다\nX_test_s = scaler.transform(X_test)         # 테스트는 배운 값으로 바꾸기만\nprint(round(X_train_s[:, 12].mean(), 3), round(X_train_s[:, 12].std(), 3))   # -0.0 1.0\n\nknn = KNeighborsClassifier(n_neighbors=5)\nknn.fit(X_train_s, y_train)\nprint(\"표준화\", round(knn.score(X_test_s, y_test), 3))   # 표준화 0.972\n",
+        "walk": [
+          "dist(p, q): 두 점을 받아 거리(숫자 하나)를 돌려준다. for로 열마다 차이를 제곱해 total에 더하고, ** 0.5로 루트를 씌운다. KNN이 안에서 하는 계산이 이것이다.",
+          "load_wine(return_X_y=True) → 반환: X(178행 × 13열 숫자 표), y(품종 0/1/2). 인터넷 없이 sklearn 안에 들어 있는 연습용 데이터다.",
+          "X[:, 7]은 ‘모든 행의 7번 열’. min()·max()로 보면 0.13~0.66인 열과 278~1680인 열이 같이 있다.",
+          "KNeighborsClassifier(n_neighbors=5) → 이웃 5개의 다수결 모델. 사용법은 나무·숲과 똑같이 fit, score, predict.",
+          "StandardScaler().fit_transform(학습 데이터) → 열마다 평균·표준편차를 배우고 (값 - 평균) ÷ 표준편차로 바꾼 표를 돌려준다. 테스트 데이터는 transform만 — 학습에서 배운 평균·표준편차를 그대로 쓴다.",
+          "바뀐 열의 평균은 0, 표준편차는 1이 된다(-0.0은 아주 작은 오차로 생긴 0이다)."
+        ]
+      },
+      "exercise": {
+        "prompt": "sklearn 없이 for와 append만으로 standardize(values)를 만들어라. 숫자 리스트를 받아 (값 - 평균) ÷ 표준편차를 소수 둘째 자리로 반올림한 리스트를 돌려준다. 표준편차는 ‘(값 - 평균)²의 평균’의 루트. standardize([150, 160, 170]) → [-1.22, 0.0, 1.22]",
+        "hints": [
+          "평균은 sum(values) / len(values).",
+          "첫 번째 for로 (v - mean) ** 2를 total에 더하고, (total / len(values)) ** 0.5가 표준편차.",
+          "두 번째 for로 빈 리스트 result에 round((v - mean) / std, 2)를 append.",
+          "[1500, 1600, 1700]을 넣어도 같은 답이 나오는지 확인해 보자 — 단위가 10배여도 표준화하면 같다."
+        ],
+        "answer": "def standardize(values):\n    mean = sum(values) / len(values)\n    total = 0\n    for v in values:\n        total += (v - mean) ** 2\n    std = (total / len(values)) ** 0.5\n    result = []\n    for v in values:\n        result.append(round((v - mean) / std, 2))\n    return result\n\nprint(standardize([150, 160, 170]))        # [-1.22, 0.0, 1.22]\nprint(standardize([1500, 1600, 1700]))     # [-1.22, 0.0, 1.22]\n",
+        "answer_explain": "값이 10배 커져도 평균과의 차이, 표준편차도 똑같이 10배가 되어 나누면 같은 숫자가 된다. 그래서 표준화한 뒤에는 단위가 거리 계산을 휘두르지 못한다."
+      },
+      "deep": [
+        "정규화(MinMaxScaler)는 열마다 (값 - 최솟값) ÷ (최댓값 - 최솟값)으로 0~1 사이에 넣는다. 같은 와인 데이터 k=5에서 테스트 정확도 1.0이었지만 테스트가 36병뿐이라 표준화(0.972)와의 차이는 1병이다. 어느 쪽이 늘 낫다고 말할 수 없다.",
+        "원본 KNN에 가장 큰 열(프롤린) 하나만 주면 0.639. 원본 13열(0.806)이 이 한 열에 크게 끌려간다는 증거다. 실제로 원본에서 첫 테스트 와인의 이웃 5개 거리는 5.4~190.7이었고, 이웃들의 프롤린 값은 1320~1515로 모두 그 와인(1510)과 비슷했다.",
+        "model.kneighbors(새 점) → (거리, 이웃 번호) 두 표를 돌려준다. 예측이 왜 그렇게 나왔는지 이웃을 직접 볼 때 쓴다.",
+        "나무·숲은 열 하나씩 ‘기준값보다 큰가’만 묻기 때문에 단위가 바뀌어도 거의 영향이 없다. 거리를 재는 모델(KNN 등)에서 표준화가 특히 중요하다.",
+        "테스트 데이터로 scaler를 다시 fit하면 안 된다. 실제 서비스에서는 새 데이터가 한 개씩 들어오므로 평균을 새로 잴 수 없다 — 학습 때 배운 잣대를 그대로 써야 한다."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "와인 KNN(k=5) 테스트 정확도: 단위를 맞추면 오른다 (테스트 36병)",
+        "items": [
+          [
+            "원본 13열",
+            0.806
+          ],
+          [
+            "가장 큰 열 하나만",
+            0.639
+          ],
+          [
+            "표준화",
+            0.972
+          ],
+          [
+            "정규화(0~1)",
+            1.0
+          ]
+        ],
+        "max": 1
+      }
+    },
+    {
       "id": "2026-12-03-ml-26-random-forest-vote",
       "date": "2026-12-03",
       "topic": "머신러닝 · 랜덤포레스트",

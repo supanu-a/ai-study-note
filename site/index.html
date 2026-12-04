@@ -110,6 +110,7 @@ a.card:hover,a.card:focus-visible{border-color:var(--y);box-shadow:4px 4px 0 var
 .btn{background:var(--y);border-color:var(--y);color:#000;border-radius:4px}.btn.ghost{background:#000;color:var(--y)}
 .btn:focus-visible,nav a:focus-visible,summary:focus-visible,textarea:focus-visible,.opt:focus-visible{outline:3px solid var(--c);outline-offset:2px}
 .stat{border-top:2px solid var(--y)}.stat b{color:var(--y)}
+.cal{margin-top:28px}.cal h2{font-size:18px;margin:0 0 8px}.cal-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px;font:13px var(--mono)}.cal-key span{display:inline-flex;align-items:center;gap:6px}.cal-key s{width:14px;height:14px;border:1.5px solid #fff;display:inline-block}.cal-days,.cal-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.cal-days{margin-bottom:6px}.cal-days em{font:600 13px var(--mono);font-style:normal;text-align:center}.cd{display:flex;flex-direction:column;justify-content:space-between;min-height:62px;padding:6px 8px;border:1.5px solid #fff;border-radius:4px;text-decoration:none;color:#fff;font-family:var(--mono)}.cd b{font-size:20px;line-height:1.1}.cd i{font-style:normal;font-size:12px}.cd.off{border-style:dashed;border-color:var(--line)}.cd.pad{visibility:hidden}.cd.lb,.cal-key s.lb{background:var(--c);border-color:var(--c);color:#000}.cd.rt,.cal-key s.rt{background:var(--g);border-color:var(--g);color:#000}a.cd:hover{outline:2px solid var(--y);outline-offset:2px}a.cd:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .sec>h2 i{color:var(--y);font-size:15px}.sec>h2 i::before{content:"#"}
 .facts b{color:var(--c)}
 .opt{border:1.5px solid #fff;border-radius:4px;background:#000}.opt[aria-pressed=true]{border:3px solid var(--p)}
@@ -313,6 +314,28 @@ const tile = (inner, {w = 2, h = 1, wt, wm, tone = '', href = '', cls = ''} = {}
   const st = `--w:${w};--h:${h};--wt:${wt ?? Math.min(w, 4)};--wm:${wm ?? Math.min(w, 2)};--hm:${Math.min(h, 2)}`;
   return href ? `<a class="tile ${tone} ${cls}" style="${st}" href="${href}">${inner}</a>` : `<div class="tile ${tone} ${cls}" style="${st}">${inner}</div>`;
 };
+// 수업 달력: 노트 날짜로 월~금 칸을 그리고, 단계(노트 → 실험 → 회고)를 색으로 보인다
+function lessonCal() {
+  const L = D.notes.filter(x => x.kind === 'lesson' && /^\d{4}-\d{2}-\d{2}$/.test(x.date || ''));
+  if (!L.length) return '';
+  const by = {}; L.forEach(x => (by[x.date] ||= []).push(x));
+  const ms = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)), DAY = 864e5;
+  const ds = Object.keys(by).sort(), end = ms(ds[ds.length - 1]);
+  let t = ms(ds[0]); t -= ((new Date(t).getUTCDay() + 6) % 7) * DAY;   // 첫 주 월요일
+  let cells = '';
+  for (; t <= end; t += DAY) {
+    const wd = new Date(t).getUTCDay(); if (wd === 0 || wd === 6) continue;
+    const d = new Date(t).toISOString().slice(0, 10), md = `${+d.slice(5, 7)}/${+d.slice(8, 10)}`, ns = by[d];
+    if (!ns) { cells += d < ds[0] ? '<span class="cd pad" aria-hidden="true"></span>' : `<span class="cd off"><i>${md}</i></span>`; continue; }
+    const st = ns.some(x => retros[x.id]?.text) ? 'rt' : ns.some(x => LAB_IDS.has(x.id)) ? 'lb' : 'nt';
+    cells += `<a class="cd ${st}" href="#note-${esc(ns[0].id)}" title="${esc(ns.map(x => x.title).join(' / '))}"><b>${esc(ns[0].day_label ?? '')}</b><i>${md}</i></a>`;
+  }
+  return `<section class="cal"><h2>수업 달력</h2>
+    <div class="cal-key"><span><s class="nt"></s>노트</span><span><s class="lb"></s>실험 있음</span><span><s class="rt"></s>회고 씀</span></div>
+    <div class="cal-days">${['월','화','수','목','금'].map(w => `<em>${w}</em>`).join('')}</div>
+    <div class="cal-grid">${cells}</div></section>`;
+}
+
 function home() {
   const n = D.notes[0], e = D.editions[0];
   const lastId = store.get('lastNote'); const last = D.notes.find(x => x.id === lastId) || n;
@@ -340,7 +363,7 @@ function home() {
     <div class="stat"><b>${D.notes.length}</b><span class="mut">복습 노트</span></div>
     <div class="stat"><b>${triedN}</b><span class="mut">직접 해 봄·회고 기록</span></div>
     <div class="stat"><b>${D.editions.length}</b><span class="mut">자동 수집한 데일리 (공부 일수 아님)</span></div>
-  </div>
+  </div>  ${lessonCal()}
 `;
 }
 

@@ -97,6 +97,7 @@ body{font-family:"IBM Plex Sans KR",system-ui,sans-serif}
 h1,h2,h3,.brand,nav a,.kick,.tag,.btn,summary,.stat b,.sec>h2,th,.facts b,.hbar b,.legend,footer,.mut{font-family:var(--mono)}
 h1{letter-spacing:-.01em}h1::before{content:"> ";color:var(--y)}
 .brand::after{content:"_";color:var(--y);animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.term{border:1.5px solid #fff;border-radius:6px;overflow:hidden}.term-bar{display:flex;align-items:center;gap:7px;padding:7px 12px;border-bottom:1.5px solid #fff;font:600 13px var(--mono)}.term-bar i{width:11px;height:11px;border-radius:50%;background:var(--y)}.term-bar i:nth-child(2){background:var(--c)}.term-bar i:nth-child(3){background:var(--g)}.term-bar span{margin-left:8px}.term-body{padding:clamp(14px,3vw,24px)}.prompt{margin:0 0 12px;font:600 15px var(--mono)}.prompt b{color:var(--g)}.prompt .cur{color:var(--y);animation:blink 1s steps(1) infinite}
 .brand{color:#fff}.brand b{color:var(--y)}
 header{background:#000;border-bottom:2px solid #fff}header{view-transition-name:hdr}header nav a:not([aria-current=page]),header nav a:not([aria-current=page]):visited{color:#fff}@view-transition{navigation:auto}
 nav a{border-radius:4px}header nav a::before{content:"~/";color:var(--c)}header nav a[aria-current=page]{background:var(--y);color:#000}header nav a[aria-current=page]::before{color:#000}
@@ -344,7 +345,9 @@ function home() {
   const lessonMsg = { source_unreachable: '수업 자료 저장소에 접근하지 못해 수업 노트 갱신을 건너뛰었습니다(변경 없음 아님).',
     repo_unreachable: '수업 자료 저장소에 접근하지 못해 수업 노트 갱신을 건너뛰었습니다(변경 없음 아님).',
     no_change: '수업 자료에 새 변경이 없습니다.' }[ls.last_status] || '';
-  return `<h1>오늘 다시 풀 문제부터</h1>
+  return `<div class="term"><div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>~/ai_study/today.md</span></div><div class="term-body">
+  <p class="prompt"><b>$</b> cat today.md<span class="cur" aria-hidden="true">_</span></p>
+  <h1>오늘 다시 풀 문제부터</h1>
   <p class="mut">예상을 먼저 적고, 펼쳐서 확인하는 복습 노트와 공식 원문으로 확인한 AI 소식.</p>
   <div class="hero">
     <div class="cards">
@@ -358,7 +361,7 @@ function home() {
       ${last ? `<div class="row"><a class="btn" href="#note-${esc(last.id)}">마지막으로 본 주제 다시 열기</a><span class="mut">${esc(last.title)}</span></div>` : ''}
     </div>
     <div class="pic">${ballsSvg()}<p class="mut" style="margin:6px 4px 0">결정트리의 기본 동작: 섞인 공을 한 색씩 가르는 질문 찾기</p></div>
-  </div>
+  </div></div></div>
   <div class="stats">
     <div class="stat"><b>${D.notes.length}</b><span class="mut">복습 노트</span></div>
     <div class="stat"><b>${triedN}</b><span class="mut">직접 해 봄·회고 기록</span></div>

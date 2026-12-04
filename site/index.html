@@ -99,6 +99,7 @@ h1{letter-spacing:-.01em}h1::before{content:"> ";color:var(--y)}
 .brand::after{content:"_";color:var(--y);animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
 .term{border:1.5px solid #fff;border-radius:6px;overflow:hidden}.term-bar{display:flex;align-items:center;gap:7px;padding:7px 12px;border-bottom:1.5px solid #fff;font:600 13px var(--mono)}.term-bar i{width:11px;height:11px;border-radius:50%;background:var(--y)}.term-bar i:nth-child(2){background:var(--c)}.term-bar i:nth-child(3){background:var(--g)}.term-bar span{margin-left:8px}.term-body{padding:clamp(14px,3vw,24px)}.prompt{margin:0 0 12px;font:600 15px var(--mono)}.prompt b{color:var(--g)}.prompt .cur{color:var(--y);animation:blink 1s steps(1) infinite}
 .brand{color:#fff}.brand b{color:var(--y)}
+.brand.shake{display:inline-block;animation:shake .45s}@keyframes shake{20%{transform:translateX(-3px) rotate(-2deg)}40%{transform:translateX(3px) rotate(2deg)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}@media(prefers-reduced-motion:reduce){.brand.shake{animation:none}}
 header{background:#000;border-bottom:2px solid #fff}header{view-transition-name:hdr}header nav a:not([aria-current=page]),header nav a:not([aria-current=page]):visited{color:#fff}@view-transition{navigation:auto}
 nav a{border-radius:4px}header nav a::before{content:"~/";color:var(--c)}header nav a[aria-current=page]{background:var(--y);color:#000}header nav a[aria-current=page]::before{color:#000}
 a{color:var(--c);text-decoration:none}a:visited{color:var(--c)}main a:not([class]):hover,main a:not([class]):focus-visible{color:var(--y)}
@@ -252,12 +253,12 @@ function figHtml(f) {
 let D = {notes:[], editions:[], state:{}, posts:[]};
 let db = null, retros = {}, tried = {};
 
-async function load() {
+async function load(again) {
   const get = async f => { try { const r = await fetch(f, {cache:'no-store'}); return r.ok ? r.json() : null; } catch(e){ return null; } };
   const [n, d, s, p, dy] = await Promise.all(['data/notes.json','data/daily.json','data/state.json','data/posts.json','data/days.json'].map(get));
   D = {notes:n?.notes||[], editions:d?.editions||[], state:s||{}, posts:p?.posts||[], days:dy?.days||[], loadFail: !n || !d};
   route();
-  connectDb();
+  if (!again) connectDb();
 }
 
 // 아티팩트 밖(GitHub Pages 등)에서는 회고·직접 해 봄을 이 브라우저의 localStorage에만 저장한다.
@@ -592,6 +593,13 @@ document.addEventListener('change', async ev => {
 });
 let inAppNavs = 0;   // 사이트 안에서 이동한 횟수 — 0이면 ‘뒤로’가 사이트 밖으로 나가지 않게 목록으로 보낸다
 window.addEventListener('hashchange', () => { inAppNavs++; route(); });
+// 홈에서 로고를 누르면 살짝 떨리고 데이터(노트·데일리)를 다시 불러온다
+document.querySelector('.brand').addEventListener('click', ev => {
+  if ((location.hash || '#home') !== '#home') return;
+  ev.preventDefault();
+  const b = ev.currentTarget; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+  load(true);
+});
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-back]');
   if (b && inAppNavs > 0) { ev.preventDefault(); history.back(); }

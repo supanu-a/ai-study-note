@@ -1,0 +1,758 @@
+{
+ "words": [
+  {
+   "g": "공통 용어",
+   "w": "variable",
+   "say": "베리어블 · 변수",
+   "mean": "값에 붙인 이름표. = 오른쪽 값을 왼쪽 이름에 담는다.",
+   "code": "age = 20\nprint(age)",
+   "out": "20",
+   "day": 1
+  },
+  {
+   "g": "공통 용어",
+   "w": "value",
+   "say": "밸류 · 값",
+   "mean": "숫자·글자·참거짓처럼 변수에 담기는 내용 그 자체.",
+   "code": "print(3 + 4)",
+   "out": "7",
+   "day": 1
+  },
+  {
+   "g": "공통 용어",
+   "w": "type",
+   "say": "타입 · 자료형",
+   "mean": "값의 종류. int(정수)·float(실수)·str(문자열)·bool(참/거짓)·list 등.",
+   "code": "print(type(3.5))",
+   "out": "<class 'float'>",
+   "day": 1
+  },
+  {
+   "g": "공통 용어",
+   "w": "int / float",
+   "say": "인트 · 플로트",
+   "mean": "int는 소수점 없는 정수, float는 소수점 있는 실수.",
+   "code": "print(int('7') + 1, float('2.5') * 2)",
+   "out": "8 5.0",
+   "day": 1
+  },
+  {
+   "g": "공통 용어",
+   "w": "str",
+   "say": "스트링 · 문자열",
+   "mean": "따옴표로 감싼 글자 덩어리. 숫자처럼 보여도 글자다.",
+   "code": "print('3' + '4')",
+   "out": "34",
+   "day": 1
+  },
+  {
+   "g": "공통 용어",
+   "w": "bool",
+   "say": "불 · 참/거짓",
+   "mean": "True 또는 False 둘 중 하나. 비교의 결과가 bool이다.",
+   "code": "print(5 > 3)",
+   "out": "True",
+   "day": 1
+  },
+  {
+   "g": "공통 용어",
+   "w": "function",
+   "say": "펑션 · 함수",
+   "mean": "입력을 받아 일을 하고 결과를 돌려주는 코드 묶음. def로 만든다.",
+   "code": "def add(a, b):\n    return a + b\nprint(add(2, 3))",
+   "out": "5",
+   "day": 4
+  },
+  {
+   "g": "공통 용어",
+   "w": "parameter / argument",
+   "say": "파라미터 · 아규먼트 · 매개변수/인자",
+   "mean": "parameter는 함수 정의의 빈칸(a, b), argument는 부를 때 넣는 실제 값(2, 3).",
+   "code": "def hello(name):\n    print('안녕', name)\nhello('철수')",
+   "out": "안녕 철수",
+   "day": 4
+  },
+  {
+   "g": "공통 용어",
+   "w": "return",
+   "say": "리턴 · 반환",
+   "mean": "함수가 결과를 돌려주고 끝나는 것. return이 없으면 None을 돌려준다.",
+   "code": "def f():\n    print('hi')\nprint(f())",
+   "out": "hi\nNone",
+   "day": 5
+  },
+  {
+   "g": "공통 용어",
+   "w": "index",
+   "say": "인덱스 · 자리 번호",
+   "mean": "0부터 세는 위치 번호. -1은 맨 뒤.",
+   "code": "nums = [10, 20, 30]\nprint(nums[0], nums[-1])",
+   "out": "10 30",
+   "day": 3
+  },
+  {
+   "g": "공통 용어",
+   "w": "method",
+   "say": "메서드",
+   "mean": "값에 붙어 있는 함수. 값 뒤에 점(.)을 찍고 부른다.",
+   "code": "print('abc'.upper())",
+   "out": "ABC",
+   "day": 5
+  },
+  {
+   "g": "공통 용어",
+   "w": "object",
+   "say": "오브젝트 · 객체",
+   "mean": "값과 그 값이 쓸 수 있는 메서드를 함께 가진 것. 파이썬의 모든 값은 객체다.",
+   "code": "s = 'hi'\nprint(s.upper(), len(s))",
+   "out": "HI 2"
+  },
+  {
+   "g": "공통 용어",
+   "w": "module / import",
+   "say": "모듈 · 임포트",
+   "mean": "다른 파일(라이브러리)에 있는 코드를 가져와 쓰는 것.",
+   "code": "import math\nprint(math.sqrt(16))",
+   "out": "4.0",
+   "day": 7
+  },
+  {
+   "g": "공통 용어",
+   "w": "library",
+   "say": "라이브러리",
+   "mean": "남이 만들어 둔 코드 꾸러미. numpy·pandas·sklearn 등. pip로 설치한다.",
+   "day": 9
+  },
+  {
+   "g": "공통 용어",
+   "w": "exception",
+   "say": "익셉션 · 예외",
+   "mean": "실행 중에 난 오류. 종류(ValueError 등)가 이름으로 나온다.",
+   "code": "try:\n    int('abc')\nexcept ValueError as e:\n    print('예외:', type(e).__name__)",
+   "out": "예외: ValueError",
+   "day": 6
+  },
+  {
+   "g": "공통 용어",
+   "w": "syntax",
+   "say": "신택스 · 문법",
+   "mean": "코드를 쓰는 규칙. 콜론·들여쓰기·괄호가 틀리면 SyntaxError로 아예 실행이 안 된다.",
+   "day": 1
+  },
+  {
+   "g": "공통 용어",
+   "w": "debug",
+   "say": "디버그",
+   "mean": "버그(잘못된 동작)를 찾아 고치는 일. print로 중간값을 찍어 보는 게 시작."
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "print",
+   "say": "프린트 · 출력",
+   "mean": "괄호 안 값을 화면에 찍는다. 쉼표로 여러 개를 띄어 찍는다.",
+   "code": "print('나이', 20)",
+   "out": "나이 20",
+   "day": 1
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "input",
+   "say": "인풋 · 입력",
+   "mean": "키보드로 한 줄을 받는다. 결과는 항상 str이라 숫자로 쓰려면 int()로 바꾼다.",
+   "day": 1
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "if / elif / else",
+   "say": "이프 · 엘리프 · 엘스",
+   "mean": "조건이 참인 첫 번째 칸 하나만 실행한다. 위에서부터 검사한다.",
+   "code": "age = 15\nif age < 8:\n    print('무료')\nelif age < 20:\n    print('청소년')\nelse:\n    print('성인')",
+   "out": "청소년",
+   "day": 1
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "for",
+   "say": "포 · 반복",
+   "mean": "목록에서 하나씩 꺼내며 같은 일을 반복한다.",
+   "code": "for x in [1, 2, 3]:\n    print(x * 10)",
+   "out": "10\n20\n30",
+   "day": 2
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "range",
+   "say": "레인지 · 범위",
+   "mean": "range(시작, 끝)은 시작부터 끝 바로 앞까지의 정수. 끝은 포함하지 않는다.",
+   "code": "print(list(range(1, 5)))",
+   "out": "[1, 2, 3, 4]",
+   "day": 2
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "while",
+   "say": "와일 · 동안 반복",
+   "mean": "조건이 참인 동안 계속 반복한다. 조건이 끝나지 않으면 무한 반복.",
+   "code": "n = 3\nwhile n > 0:\n    print(n)\n    n -= 1",
+   "out": "3\n2\n1",
+   "day": 3
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "break / continue",
+   "say": "브레이크 · 컨티뉴",
+   "mean": "break는 반복을 바로 끝내고, continue는 이번 차례만 건너뛴다.",
+   "code": "for x in range(5):\n    if x == 1:\n        continue\n    if x == 3:\n        break\n    print(x)",
+   "out": "0\n2",
+   "day": 3
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "list",
+   "say": "리스트 · 목록",
+   "mean": "여러 값을 순서대로 담는 상자. 대괄호 [ ]로 만든다.",
+   "code": "scores = [80, 95, 70]\nprint(len(scores), scores[1])",
+   "out": "3 95",
+   "day": 3
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "append",
+   "say": "어펜드 · 끝에 붙이기",
+   "mean": "리스트 맨 끝에 값 하나를 붙인다. 원본이 바뀐다.",
+   "code": "nums = [1, 2]\nnums.append(3)\nprint(nums)",
+   "out": "[1, 2, 3]",
+   "day": 3
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "len / sum",
+   "say": "렌 · 섬",
+   "mean": "len은 개수, sum은 합계. 둘을 나누면 평균.",
+   "code": "s = [80, 90, 100]\nprint(len(s), sum(s), sum(s) / len(s))",
+   "out": "3 270 90.0",
+   "day": 3
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "slice",
+   "say": "슬라이스 · 잘라내기",
+   "mean": "[a:b]는 a번부터 b번 바로 앞까지. 새 리스트를 만든다.",
+   "code": "nums = [10, 20, 30, 40]\nprint(nums[1:3])",
+   "out": "[20, 30]",
+   "day": 4
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "sorted / sort",
+   "say": "소티드 · 소트 · 정렬",
+   "mean": "sorted()는 정렬된 새 리스트를 돌려주고, .sort()는 원본을 바꾸고 None을 돌려준다.",
+   "code": "a = [3, 1, 2]\nb = sorted(a)\nprint(a, b)\na.sort()\nprint(a)",
+   "out": "[3, 1, 2] [1, 2, 3]\n[1, 2, 3]",
+   "day": 4
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "// and %",
+   "say": "몫 · 나머지",
+   "mean": "//는 나눈 몫, %는 나머지. 거스름돈 계산에 쓴다.",
+   "code": "print(1750 // 500, 1750 % 500)",
+   "out": "3 250",
+   "day": 5
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "f-string",
+   "say": "에프스트링",
+   "mean": "문자열 앞에 f를 붙이고 {변수}로 값을 끼워 넣는다.",
+   "code": "name, age = '민지', 20\nprint(f'{name}은 {age}살')",
+   "out": "민지은 20살",
+   "day": 5
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "split / join",
+   "say": "스플릿 · 조인",
+   "mean": "split은 글자를 잘라 리스트로, join은 리스트를 글자 하나로 붙인다.",
+   "code": "parts = 'a,b,c'.split(',')\nprint(parts, '-'.join(parts))",
+   "out": "['a', 'b', 'c'] a-b-c",
+   "day": 5
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "strip",
+   "say": "스트립",
+   "mean": "글자 양끝의 공백·줄바꿈을 지운다. 파일에서 읽은 줄 정리에 쓴다.",
+   "code": "print('[' + '  hi\\n'.strip() + ']')",
+   "out": "[hi]",
+   "day": 8
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "regular expression",
+   "say": "레귤러 익스프레션 · 정규표현식",
+   "mean": "글자 모양 규칙을 한 줄로 쓰는 방법. re 모듈로 검사한다.",
+   "code": "import re\nprint(bool(re.fullmatch(r'[a-z][a-z0-9]{4,11}', 'cat2026')))",
+   "out": "True",
+   "day": 6
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "try / except",
+   "say": "트라이 · 익셉트",
+   "mean": "오류가 날 수 있는 코드를 try에 넣고, 오류가 나면 except가 받는다.",
+   "code": "try:\n    print(10 / 0)\nexcept ZeroDivisionError:\n    print('0으로 못 나눔')",
+   "out": "0으로 못 나눔",
+   "day": 6
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "dict",
+   "say": "딕셔너리 · 사전",
+   "mean": "키(key)로 값(value)을 찾는 표. 중괄호 { }로 만든다.",
+   "code": "votes = {'사과': 3, '배': 1}\nvotes['배'] += 1\nprint(votes)",
+   "out": "{'사과': 3, '배': 2}",
+   "day": 7
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "key / value",
+   "say": "키 · 밸류",
+   "mean": "딕셔너리의 이름표(key)와 내용(value). .items()로 둘을 함께 꺼낸다.",
+   "code": "d = {'a': 1, 'b': 2}\nfor k, v in d.items():\n    print(k, v)",
+   "out": "a 1\nb 2",
+   "day": 7
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "get",
+   "say": "겟",
+   "mean": "딕셔너리에서 키가 없을 때 오류 대신 기본값을 돌려준다.",
+   "code": "d = {'a': 1}\nprint(d.get('z', 0))",
+   "out": "0",
+   "day": 7
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "open / with",
+   "say": "오픈 · 위드",
+   "mean": "파일을 연다. with로 열면 블록이 끝날 때 자동으로 닫힌다.",
+   "day": 8
+  },
+  {
+   "g": "파이썬 기초",
+   "w": "CSV",
+   "say": "씨에스브이",
+   "mean": "쉼표로 칸을 나눈 표 파일. 다시 읽으면 숫자도 글자(str)로 들어온다.",
+   "code": "row = '민지,90'.split(',')\nprint(row[1] * 2, int(row[1]) * 2)",
+   "out": "9090 180",
+   "day": 8
+  },
+  {
+   "g": "NumPy·OpenCV",
+   "w": "array",
+   "say": "어레이 · 배열",
+   "mean": "같은 종류의 숫자를 칸에 담은 NumPy 표. 한꺼번에 계산된다.",
+   "code": "import numpy as np\na = np.array([1, 2, 3])\nprint(a * 10)",
+   "out": "[10 20 30]",
+   "day": 9
+  },
+  {
+   "g": "NumPy·OpenCV",
+   "w": "shape",
+   "say": "셰이프 · 모양",
+   "mean": "배열의 (행, 열, …) 크기. 컬러 이미지는 (높이, 너비, 3).",
+   "code": "import numpy as np\nprint(np.zeros((2, 3)).shape)",
+   "out": "(2, 3)",
+   "day": 9
+  },
+  {
+   "g": "NumPy·OpenCV",
+   "w": "dtype",
+   "say": "디타입 · 자료형",
+   "mean": "배열 칸에 들어가는 숫자의 종류(int64, float64, uint8 …).",
+   "code": "import numpy as np\nprint(np.array([1.5, 2]).dtype)",
+   "out": "float64",
+   "day": 9
+  },
+  {
+   "g": "NumPy·OpenCV",
+   "w": "uint8",
+   "say": "유인트에이트",
+   "mean": "0~255만 담는 숫자. 넘치면 256을 뺀 값으로 돌아간다(이미지 밝기).",
+   "code": "import numpy as np\nprint(np.array([250], dtype=np.uint8) + np.uint8(10))",
+   "out": "[4]",
+   "day": 9
+  },
+  {
+   "g": "NumPy·OpenCV",
+   "w": "reshape",
+   "say": "리셰이프",
+   "mean": "칸 수는 그대로 두고 모양만 바꾼다.",
+   "code": "import numpy as np\nprint(np.arange(6).reshape(2, 3))",
+   "out": "[[0 1 2]\n [3 4 5]]",
+   "day": 9
+  },
+  {
+   "g": "NumPy·OpenCV",
+   "w": "axis",
+   "say": "액시스 · 축",
+   "mean": "어느 방향으로 계산할지. axis=0은 세로(열마다), axis=1은 가로(행마다).",
+   "code": "import numpy as np\na = np.array([[1, 2], [3, 4]])\nprint(a.sum(axis=0), a.sum(axis=1))",
+   "out": "[4 6] [3 7]",
+   "day": 10
+  },
+  {
+   "g": "NumPy·OpenCV",
+   "w": "BGR",
+   "say": "비지알",
+   "mean": "OpenCV가 색을 담는 순서. RGB가 아니라 파랑·초록·빨강 순.",
+   "day": 10
+  },
+  {
+   "g": "NumPy·OpenCV",
+   "w": "noise",
+   "say": "노이즈 · 잡음",
+   "mean": "사진에 섞인 무작위 점. 블러로 줄인다.",
+   "day": 11
+  },
+  {
+   "g": "NumPy·OpenCV",
+   "w": "blur",
+   "say": "블러 · 흐리게",
+   "mean": "주변 칸 값으로 섞어 부드럽게 만든다. 평균 블러는 점을 퍼뜨리고, 중간값 블러는 튀는 점을 지운다.",
+   "day": 11
+  },
+  {
+   "g": "NumPy·OpenCV",
+   "w": "kernel",
+   "say": "커널",
+   "mean": "블러·샤프닝에서 주변 칸을 섞는 작은 숫자 표(예: 3×3).",
+   "day": 11
+  },
+  {
+   "g": "NumPy·OpenCV",
+   "w": "threshold",
+   "say": "스레시홀드 · 이진화",
+   "mean": "기준값보다 크면 흰색, 작으면 검정으로 나눈다.",
+   "code": "import numpy as np\na = np.array([50, 130, 200])\nprint(np.where(a > 127, 255, 0))",
+   "out": "[  0 255 255]",
+   "day": 12
+  },
+  {
+   "g": "NumPy·OpenCV",
+   "w": "contour",
+   "say": "컨투어 · 윤곽선",
+   "mean": "흰 덩어리의 테두리 점 목록. 물체 개수를 셀 때 쓴다.",
+   "day": 12
+  },
+  {
+   "g": "Tkinter·Pillow",
+   "w": "GUI",
+   "say": "지유아이",
+   "mean": "버튼·입력창이 있는 창 화면. 글자만 있는 콘솔과 반대.",
+   "day": 14
+  },
+  {
+   "g": "Tkinter·Pillow",
+   "w": "widget",
+   "say": "위젯",
+   "mean": "창 안의 부품. Label(글자), Entry(입력창), Button(버튼) 등.",
+   "day": 15
+  },
+  {
+   "g": "Tkinter·Pillow",
+   "w": "grid / pack",
+   "say": "그리드 · 팩",
+   "mean": "위젯을 창에 놓는 방법. grid는 행·열 칸에, pack은 차례로 쌓는다.",
+   "day": 15
+  },
+  {
+   "g": "Tkinter·Pillow",
+   "w": "event",
+   "say": "이벤트",
+   "mean": "클릭·키 입력처럼 사용자가 한 일. 이벤트가 오면 정해 둔 함수가 불린다.",
+   "day": 16
+  },
+  {
+   "g": "Tkinter·Pillow",
+   "w": "callback",
+   "say": "콜백",
+   "mean": "나중에 불러 달라고 넘겨 두는 함수. Button(command=함수이름)처럼 괄호 없이 넘긴다.",
+   "day": 16
+  },
+  {
+   "g": "Tkinter·Pillow",
+   "w": "mainloop",
+   "say": "메인루프",
+   "mean": "창을 띄워 두고 이벤트를 계속 기다리는 반복. 맨 마지막에 부른다.",
+   "day": 14
+  },
+  {
+   "g": "Tkinter·Pillow",
+   "w": "canvas",
+   "say": "캔버스",
+   "mean": "선·도형·이미지를 좌표로 그리는 위젯.",
+   "day": 18
+  },
+  {
+   "g": "Tkinter·Pillow",
+   "w": "thumbnail",
+   "say": "썸네일",
+   "mean": "비율을 지키며 작게 줄인 미리보기 이미지.",
+   "day": 17
+  },
+  {
+   "g": "Tkinter·Pillow",
+   "w": "grayscale",
+   "say": "그레이스케일 · 흑백",
+   "mean": "색을 밝기 하나로 바꾼 것. 단순 평균이 아니라 초록에 가중치를 더 준다.",
+   "day": 18
+  },
+  {
+   "g": "pandas",
+   "w": "Series",
+   "say": "시리즈",
+   "mean": "이름표(index)가 붙은 한 줄짜리 값 목록.",
+   "code": "import pandas as pd\ns = pd.Series([90, 80], index=['민지', '준호'])\nprint(s['준호'])",
+   "out": "80",
+   "day": 19
+  },
+  {
+   "g": "pandas",
+   "w": "DataFrame",
+   "say": "데이터프레임",
+   "mean": "행과 열이 있는 표. 열 하나하나가 Series다.",
+   "code": "import pandas as pd\ndf = pd.DataFrame({'이름': ['민지', '준호'], '점수': [90, 80]})\nprint(df.shape)",
+   "out": "(2, 2)",
+   "day": 19
+  },
+  {
+   "g": "pandas",
+   "w": "column / row",
+   "say": "칼럼 · 로우 · 열/행",
+   "mean": "열은 세로 한 줄(항목), 행은 가로 한 줄(한 건의 기록).",
+   "day": 19
+  },
+  {
+   "g": "pandas",
+   "w": "loc / iloc",
+   "say": "로크 · 아이로크",
+   "mean": "loc은 이름표로, iloc은 0부터 센 자리 번호로 고른다.",
+   "code": "import pandas as pd\ns = pd.Series([90, 80], index=['민지', '준호'])\nprint(s.loc['민지'], s.iloc[1])",
+   "out": "90 80",
+   "day": 19
+  },
+  {
+   "g": "pandas",
+   "w": "boolean filter",
+   "say": "불리언 필터",
+   "mean": "조건을 표에 대고 참인 행만 남긴다. 여러 조건은 and 대신 &, 각 조건에 괄호.",
+   "code": "import pandas as pd\ndf = pd.DataFrame({'점수': [90, 60, 75]})\nprint(df[(df['점수'] > 70) & (df['점수'] < 80)]['점수'].tolist())",
+   "out": "[75]",
+   "day": 19
+  },
+  {
+   "g": "pandas",
+   "w": "groupby",
+   "say": "그룹바이 · 묶어서 집계",
+   "mean": "같은 값끼리 묶은 뒤 합계·평균 등을 낸다.",
+   "code": "import pandas as pd\ndf = pd.DataFrame({'반': ['A', 'A', 'B'], '점수': [80, 100, 70]})\nprint(df.groupby('반')['점수'].mean().to_dict())",
+   "out": "{'A': 90.0, 'B': 70.0}",
+   "day": 20
+  },
+  {
+   "g": "pandas",
+   "w": "NaN",
+   "say": "난 · 결측치",
+   "mean": "비어 있는 값. 평균을 내면 pandas는 기본으로 건너뛴다.",
+   "code": "import pandas as pd\ns = pd.Series([10, None, 30])\nprint(s.isna().sum(), s.mean())",
+   "out": "1 20.0",
+   "day": 21
+  },
+  {
+   "g": "pandas",
+   "w": "fillna / dropna",
+   "say": "필엔에이 · 드롭엔에이",
+   "mean": "결측치를 다른 값으로 채우거나, 결측치가 있는 행을 버린다.",
+   "code": "import pandas as pd\ns = pd.Series([10, None, 30])\nprint(s.fillna(0).tolist(), s.dropna().tolist())",
+   "out": "[10.0, 0.0, 30.0] [10.0, 30.0]",
+   "day": 21
+  },
+  {
+   "g": "pandas",
+   "w": "duplicate",
+   "say": "듀플리케이트 · 중복",
+   "mean": "똑같은 행. drop_duplicates()로 지운다.",
+   "code": "import pandas as pd\ns = pd.Series([1, 1, 2])\nprint(s.drop_duplicates().tolist())",
+   "out": "[1, 2]",
+   "day": 21
+  },
+  {
+   "g": "pandas",
+   "w": "sort_values",
+   "say": "소트 밸류즈",
+   "mean": "열 값 기준으로 행을 정렬한다. ascending=False면 큰 값부터.",
+   "code": "import pandas as pd\ns = pd.Series([3, 1, 2])\nprint(s.sort_values(ascending=False).tolist())",
+   "out": "[3, 2, 1]",
+   "day": 21
+  },
+  {
+   "g": "pandas",
+   "w": "read_csv / to_csv",
+   "say": "리드 씨에스브이 · 투 씨에스브이",
+   "mean": "CSV 파일을 표로 읽고, 표를 CSV로 저장한다.",
+   "day": 20
+  },
+  {
+   "g": "pandas",
+   "w": "chart",
+   "say": "차트",
+   "mean": "막대는 항목 비교, 선은 시간 흐름, 산점도는 두 값의 관계에 쓴다.",
+   "day": 22
+  },
+  {
+   "g": "머신러닝",
+   "w": "model",
+   "say": "모델",
+   "mean": "데이터에서 규칙을 배워 새 값을 맞히는 것.",
+   "day": 24
+  },
+  {
+   "g": "머신러닝",
+   "w": "feature",
+   "say": "피처 · 특성",
+   "mean": "맞히는 데 쓰는 입력 열(키, 무게, 도수 …). 보통 X라고 부른다.",
+   "day": 24
+  },
+  {
+   "g": "머신러닝",
+   "w": "label / target",
+   "say": "레이블 · 타깃 · 정답",
+   "mean": "맞혀야 할 답 열. 보통 y라고 부른다.",
+   "day": 24
+  },
+  {
+   "g": "머신러닝",
+   "w": "fit",
+   "say": "핏 · 학습",
+   "mean": "모델에게 X와 y를 주고 규칙을 배우게 한다.",
+   "code": "from sklearn.tree import DecisionTreeClassifier\nm = DecisionTreeClassifier(random_state=0)\nm.fit([[1], [2], [8], [9]], [0, 0, 1, 1])\nprint(m.predict([[7]]))",
+   "out": "[1]",
+   "day": 24
+  },
+  {
+   "g": "머신러닝",
+   "w": "predict",
+   "say": "프레딕트 · 예측",
+   "mean": "학습한 모델로 새 X의 답을 맞힌다.",
+   "day": 24
+  },
+  {
+   "g": "머신러닝",
+   "w": "score / accuracy",
+   "say": "스코어 · 정확도",
+   "mean": "맞힌 개수 ÷ 전체 개수. 분류 모델의 score()가 돌려주는 값.",
+   "code": "from sklearn.metrics import accuracy_score\nprint(accuracy_score([1, 0, 1, 1], [1, 0, 0, 1]))",
+   "out": "0.75",
+   "day": 24
+  },
+  {
+   "g": "머신러닝",
+   "w": "train / test",
+   "say": "트레인 · 테스트 · 학습용/시험용",
+   "mean": "학습에 쓴 데이터로 채점하면 실력을 모른다. 일부를 떼어 시험용으로 둔다.",
+   "day": 25
+  },
+  {
+   "g": "머신러닝",
+   "w": "train_test_split",
+   "say": "트레인 테스트 스플릿",
+   "mean": "데이터를 학습용과 시험용으로 무작위로 나눈다.",
+   "code": "from sklearn.model_selection import train_test_split\nX_tr, X_te = train_test_split(list(range(10)), test_size=0.2, random_state=0)\nprint(len(X_tr), len(X_te))",
+   "out": "8 2",
+   "day": 25
+  },
+  {
+   "g": "머신러닝",
+   "w": "stratify",
+   "say": "스트래티파이 · 층화",
+   "mean": "나눌 때 정답 비율을 학습용·시험용에 똑같이 유지한다.",
+   "day": 25
+  },
+  {
+   "g": "머신러닝",
+   "w": "confusion matrix",
+   "say": "컨퓨전 매트릭스 · 혼동행렬",
+   "mean": "정답과 예측을 표로 놓고 무엇을 무엇으로 헷갈렸는지 센다.",
+   "code": "from sklearn.metrics import confusion_matrix\nprint(confusion_matrix([1, 0, 1, 1], [1, 0, 0, 1]))",
+   "out": "[[1 0]\n [1 2]]",
+   "day": 25
+  },
+  {
+   "g": "머신러닝",
+   "w": "precision / recall",
+   "say": "프리시전 · 리콜 · 정밀도/재현율",
+   "mean": "정밀도는 '맞다고 한 것 중 진짜', 재현율은 '진짜 중 찾아낸 것'의 비율.",
+   "code": "from sklearn.metrics import recall_score\nprint(recall_score([1, 0, 1, 1], [1, 0, 0, 1]))",
+   "out": "0.6666666666666666",
+   "day": 25
+  },
+  {
+   "g": "머신러닝",
+   "w": "overfitting",
+   "say": "오버피팅 · 과대적합",
+   "mean": "학습 데이터는 너무 잘 맞히는데 새 데이터는 못 맞히는 상태. 외우기만 한 것.",
+   "day": 26
+  },
+  {
+   "g": "머신러닝",
+   "w": "decision tree",
+   "say": "디시전 트리 · 결정트리",
+   "mean": "예/아니오 질문을 이어 붙여 답을 고르는 모델.",
+   "day": 24
+  },
+  {
+   "g": "머신러닝",
+   "w": "Gini impurity",
+   "say": "지니 임퓨리티 · 지니 불순도",
+   "mean": "한 상자에 정답이 얼마나 섞였는지. 0이면 한 종류만, 섞일수록 커진다.",
+   "code": "p = [0.5, 0.5]\nprint(1 - sum(x * x for x in p))",
+   "out": "0.5"
+  },
+  {
+   "g": "머신러닝",
+   "w": "random forest",
+   "say": "랜덤 포레스트",
+   "mean": "조금씩 다른 결정트리를 여러 개 만들어 투표로 답한다.",
+   "day": 26
+  },
+  {
+   "g": "머신러닝",
+   "w": "KNN",
+   "say": "케이엔엔 · 최근접 이웃",
+   "mean": "새 점과 가장 가까운 k개를 보고 많은 쪽 답을 고른다.",
+   "code": "from sklearn.neighbors import KNeighborsClassifier\nm = KNeighborsClassifier(n_neighbors=3)\nm.fit([[1], [2], [3], [10], [11]], [0, 0, 0, 1, 1])\nprint(m.predict([[9]]))",
+   "out": "[1]",
+   "day": 27
+  },
+  {
+   "g": "머신러닝",
+   "w": "standardization",
+   "say": "스탠더다이제이션 · 표준화",
+   "mean": "열마다 평균 0, 표준편차 1로 맞춰 단위 차이를 없앤다. 거리로 비교하는 KNN에 필요하다.",
+   "code": "from sklearn.preprocessing import StandardScaler\nprint(StandardScaler().fit_transform([[1], [3]]).ravel())",
+   "out": "[-1.  1.]",
+   "day": 27
+  },
+  {
+   "g": "머신러닝",
+   "w": "normalization",
+   "say": "노멀라이제이션 · 정규화",
+   "mean": "열마다 최솟값 0, 최댓값 1로 줄인다.",
+   "code": "from sklearn.preprocessing import MinMaxScaler\nprint(MinMaxScaler().fit_transform([[2], [4], [6]]).ravel())",
+   "out": "[0.  0.5 1. ]",
+   "day": 27
+  }
+ ]
+}

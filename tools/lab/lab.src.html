@@ -727,7 +727,7 @@ function kRun(s, X, y, q, k, skip = -1) {
 }
 function kLoo(s, k) { const {X, y} = kData(s.data); let hit = 0; X.forEach((p, i) => { if (kRun(s, X, y, p, k, i).pred === y[i]) hit++; }); return hit; }
 const kVote = (s, v) => s.w ? pyF(pyR2(v)) : String(v);
-EX.push({id: '2026-12-04-knn-lab', note: false, side: true, g: 3, day: '추가 실험', t: 'KNN: 가장 가까운 k개 이웃의 다수결',
+EX.push({id: '2026-12-04-knn-lab', note: false, side: true, free: 'knn.html', g: 3, day: '추가 실험', t: 'KNN: 가장 가까운 k개 이웃의 다수결',
   q: '새 점의 라벨을 가까운 이웃 k개의 투표로 정하면, k를 바꿀 때 영토는 어떻게 바뀔까?', hint: '그림을 누르거나 끌어서 새 점(노란 테두리)을 옮기고, k·거리 재는 법·투표 방식을 바꿔 보세요. 칠해진 색은 그 자리에 새 점을 두면 나올 예측입니다.',
   controls: [{k: 'data', type: 'choice', label: '데이터', def: 'two', options: [['two', '두 무리'], ['odd', '섞인 점 2개'], ['three', '세 무리']]},
              {k: 'k', type: 'range', label: '이웃 수 k', min: 1, max: 11, def: 3},
@@ -829,7 +829,7 @@ function renderEx(id) {
   cur = e; state = Object.fromEntries(e.controls.map(c => [c.k, Array.isArray(c.def) ? [...c.def] : c.def]));
   document.title = e.t + ' · 실험실';
   const idx = ORDER.indexOf(e), prev = ORDER[idx - 1], next = ORDER[idx + 1];
-  app.innerHTML = `<div><div class="crumb"><a href="#">← 실험 목록</a><span>${e.day}</span>${e.note === false ? '' : `<a href="index.html#note-${e.id}">복습 노트 열기</a>`}</div>
+  app.innerHTML = `<div><div class="crumb"><a href="#">← 실험 목록</a><span>${e.day}</span>${e.note === false ? '' : `<a href="index.html#note-${e.id}">복습 노트 열기</a>`}${e.free ? `<a href="${e.free}">점을 직접 찍는 자유 실험판 →</a>` : ''}</div>
       <h1>${esc(e.q)}</h1><p class="q">${esc(e.hint)}</p></div>
     ${e.side ? '<div class="duo">' : ''}<section aria-labelledby="h-fig"><h2 id="h-fig">// 그림</h2><div class="fig" id="fig"></div><div class="stats" id="stats"></div></section>
     <section aria-labelledby="h-ctl"><h2 id="h-ctl">// 조작</h2><div class="ctl" id="ctl">${e.controls.map(ctlHtml).join('')}</div>

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KNN 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Overpass:wght@400;700;800&display=swap">
+<style>
+/* VOICE: 차분한 실험 노트, 설명은 짧게, 손으로 만지는 것이 주인공
+   IDEA: 측량 지도 — 각 클래스가 차지한 '영토'와 국경선
+   PICTURE: 결정 경계가 칠해진 큰 평면 + 탐색 핀과 K개 이웃까지의 선
+   COLOUR and TYPE: 지도 바탕 #fbfbf2, 바다 #bfe3ee, 잉크 #13242e, 클래스 마젠타/프러시안/갈색 · Overpass + IBM Plex Sans KR
+   LAYOUT: 평면 왼쪽 크게, 조작 패널 오른쪽, 아래 바다색 띠에 K별 정확도 그래프 */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e3eef2);--sea:light-dark(#bfe3ee,#12303d);--mut:light-dark(#48606b,#9db5bf);--line:light-dark(#13242e2e,#e3eef22e);--c0:light-dark(#d6127e,#ff5aa8);--c1:light-dark(#0b6fa8,#52b6f0);--c2:light-dark(#a8551b,#e8954f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2{font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,46px)}h2{font-size:clamp(24px,3vw,32px)}
+.fig{position:relative;min-height:260px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-bottom:0}
+.top p{margin:10px 0 0;color:var(--mut);max-width:64ch}
+.home{display:inline-block;margin-bottom:10px;font-size:14px;color:var(--ink);font-weight:700}
+</style>
+<header class="band top"><div class="in">
+  <a class="home" href="index.html#home">← AI 공부 노트 홈</a> · <a class="home" href="lab.html#x-2026-12-04-knn-lab">실험실 KNN 실험</a>
+  <h1>KNN 실험실</h1>
+  <p>새 점의 클래스를 가장 가까운 K개 이웃의 투표로 정합니다. 평면 위에 마우스를 올리거나 끌어서 이웃이 어떻게 고르는지 보고, K와 거리 척도를 바꿔 영토가 어떻게 변하는지 확인해 보세요.</p>
+</div></header>
+
+<style>
+.lab{display:grid;gap:14px}
+.panel{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-end;padding:10px 14px;background:var(--sea);border-radius:10px}
+@media(min-width:900px){.panel{position:sticky;top:0;z-index:5;box-shadow:0 6px 0 var(--bg)}}
+.panel .rg{flex:1 1 150px;max-width:230px}
+.lb{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mut);margin-bottom:3px;gap:8px;white-space:nowrap}
+.lb b,.lb span.v{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+.lb b{font-size:18px;line-height:1}
+.seg,.row{display:flex;flex-wrap:wrap;gap:4px}
+.seg button,.row button{min-height:32px;padding:0 9px;border:1.5px solid var(--ink);background:var(--bg);border-radius:6px;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row button{border-color:var(--line)}
+@media(pointer:coarse){.seg button,.row button{min-height:40px}}
+input[type=range]{width:100%;height:28px;accent-color:var(--ink);margin:0}
+.chk{display:flex;gap:6px;align-items:center;min-height:28px;font-size:14px;cursor:pointer;white-space:nowrap}
+.chk input{width:17px;height:17px;accent-color:var(--ink);margin:0}
+.sep{width:1px;align-self:stretch;background:var(--line)}
+.stage{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.plane{flex:0 0 auto;aspect-ratio:4/3;min-height:0;width:min(100%,max(420px,calc((100vh - 250px)*4/3)));border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+#top{touch-action:none;cursor:crosshair}
+.read{flex:1 1 220px;display:grid;gap:12px;max-width:340px}
+.pred{font-size:26px;font-weight:800;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.pred small{font-size:16px;font-weight:600;color:var(--mut)}
+.sw{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.bars{display:grid;gap:5px;font-size:14px}
+.bar{display:grid;grid-template-columns:2em minmax(0,1fr) 3.6em;gap:8px;align-items:center}
+.bar i{display:block;height:12px;border-radius:3px;transition:width .15s}
+.bar b{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mut);margin:0}
+@media(max-width:900px){.plane{width:100%}.read{max-width:none}.sep{display:none}}
+</style>
+<section class="band"><div class="in lab">
+  <div class="panel">
+    <div><div class="lb">도구</div>
+      <div class="seg" data-g="mode"><button data-v="probe">탐색</button><button data-v="add">점 찍기</button><button data-v="erase">지우기</button></div></div>
+    <div><div class="lb">찍을 클래스 (1·2·3)</div>
+      <div class="seg" data-g="cls">
+        <button data-v="0"><span class="sw" style="background:var(--c0)"></span>A</button>
+        <button data-v="1"><span class="sw" style="background:var(--c1)"></span>B</button>
+        <button data-v="2"><span class="sw" style="background:var(--c2)"></span>C</button></div></div>
+    <span class="sep"></span>
+    <div class="rg"><label class="lb" for="k">이웃 수 K <b id="kv">5</b></label>
+      <input type="range" id="k" min="1" max="30" step="1" value="5"></div>
+    <div><div class="lb">거리 척도</div>
+      <div class="seg" data-g="metric"><button data-v="e">유클리드</button><button data-v="m">맨해튼</button><button data-v="c">체비셰프</button></div></div>
+    <div><div class="lb">투표</div>
+      <div class="seg" data-g="w"><button data-v="u">1인 1표</button><button data-v="d">거리 가중</button></div></div>
+    <div class="rg"><label class="lb" for="sx">가로축 배율 <span class="v" id="sxv">×1.0</span></label>
+      <input type="range" id="sx" min="-1.6" max="1.6" step="0.1" value="0"></div>
+    <div><label class="chk"><input type="checkbox" id="bound" checked>경계 칠하기</label>
+      <label class="chk"><input type="checkbox" id="shade" checked>확신도 음영</label></div>
+    <span class="sep"></span>
+    <div><div class="lb">데이터셋</div>
+      <div class="seg" data-g="preset"><button data-v="blobs">세 무리</button><button data-v="moons">반달</button><button data-v="circles">동심원</button><button data-v="xor">XOR</button><button data-v="spiral">나선</button><button data-v="overlap">겹친 무리</button></div></div>
+    <div class="rg"><label class="lb" for="noise">위치 잡음 <span class="v" id="nv">0.04</span></label>
+      <input type="range" id="noise" min="0" max="0.15" step="0.01" value="0.04"></div>
+    <div class="row"><button id="regen">다시 생성</button><button id="flip">라벨 잡음 8%</button><button id="undo">되돌리기</button><button id="clear">모두 지우기</button></div>
+  </div>
+  <div class="stage">
+    <div class="fig plane" id="plane"><canvas id="base"></canvas><canvas id="top" aria-label="KNN 평면: 마우스를 올리면 예측, 도구에 따라 점 추가나 삭제"></canvas></div>
+    <div class="read" aria-live="polite">
+      <div class="pred" id="pred">—</div>
+      <div class="bars" id="bars"></div>
+      <p class="note" id="rinfo">처음 데이터는 무작위로 만든 예시입니다.</p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.sea{background:var(--sea)}
+.sum{font-size:17px;margin:10px 0 18px;max-width:70ch}
+.sum b{font-variant-numeric:tabular-nums}
+#chart{min-height:280px;cursor:pointer}
+.key{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--mut);margin-top:8px}
+.key span::before{content:"";display:inline-block;width:26px;height:0;border-top:3px solid var(--ink);vertical-align:middle;margin-right:8px}
+.key span.d::before{border-top:2px dashed var(--mut)}
+</style>
+<section class="band sea"><div class="in">
+  <h2 id="ctitle">K에 따른 정확도</h2>
+  <p class="sum" id="sum"></p>
+  <div class="fig" id="chart"><svg id="csvg" role="img" aria-label="K별 훈련 정확도와 검증 정확도 그래프"></svg></div>
+  <div class="key"><span>검증 정확도 (한 점씩 빼고 나머지로 예측, LOO)</span><span class="d">훈련 정확도 (자기 자신도 이웃에 포함)</span><span>그래프를 누르면 그 K로 바뀝니다</span></div>
+</div></section>
+
+<style>
+.notes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(24px,4vw,56px)}
+.notes h3{font-size:19px;margin:22px 0 4px}
+.notes p{margin:0 0 8px;max-width:68ch}
+.notes ol{margin:12px 0 0;padding-left:1.2em;display:grid;gap:12px}
+.notes li{max-width:68ch}
+@media(max-width:760px){.notes{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="in notes">
+  <div>
+    <h2>KNN은 이렇게 생각합니다</h2>
+    <h3>학습은 외우기뿐</h3>
+    <p>KNN은 학습 단계에서 아무것도 계산하지 않고 데이터를 그대로 기억합니다. 모든 일은 예측할 때 일어납니다.</p>
+    <h3>예측은 동네 투표</h3>
+    <p>새 점에서 모든 데이터까지 거리를 재고, 가장 가까운 K개를 골라 가장 많은 클래스를 답으로 냅니다. 평면의 점선 도형이 그 K개를 담는 '동네'입니다.</p>
+    <h3>K는 민감도 손잡이</h3>
+    <p>K가 작으면 바로 옆 점 하나에 휘둘리고(과적합), 너무 크면 멀리 있는 다수파가 이깁니다(과소적합). 좋은 K는 아래 그래프의 검증 정확도가 가장 높은 곳 근처입니다.</p>
+  </div>
+  <div>
+    <h2>해볼 만한 실험</h2>
+    <ol>
+      <li><b>과적합 보기.</b> '세 무리'에 라벨 잡음 8%를 넣고 K=1로 두세요. 잘못 붙은 점마다 작은 섬이 생깁니다. K를 9 정도로 올리면 섬이 사라집니다.</li>
+      <li><b>훈련 100%의 함정.</b> K=1이면 각 점의 가장 가까운 이웃은 자기 자신이라 훈련 정확도가 항상 100%입니다. 검증 선이 실제 실력입니다.</li>
+      <li><b>너무 큰 K.</b> '나선'에서 K를 30까지 올려 보세요. 가느다란 팔이 주변 다수파에게 먹혀 경계가 뭉개집니다.</li>
+      <li><b>동점과 홀수 K.</b> 클래스 두 개뿐인 'XOR'에서 K=2·4로 두면 표가 갈릴 수 있습니다. 여기서는 동점이면 가장 가까운 이웃의 클래스를 고릅니다. 그래서 흔히 홀수 K를 씁니다.</li>
+      <li><b>거리의 모양.</b> 거리 척도를 바꾸면 탐색 동네가 원 → 마름모(맨해튼) → 정사각형(체비셰프)으로 변하고, 국경선도 각진 방향으로 바뀝니다.</li>
+      <li><b>스케일이 결과를 바꾼다.</b> 가로축 배율을 ×4로 올리면 가로 방향 차이가 거리를 지배해 경계가 세로줄처럼 바뀝니다. 실제 데이터에서 특성을 표준화하는 이유입니다.</li>
+      <li><b>가중 투표.</b> '겹친 무리'에서 큰 K와 '가까울수록 가중'을 함께 쓰면 멀리 있는 표의 힘이 약해져 매끄러우면서도 경계가 무너지지 않습니다.</li>
+    </ol>
+  </div>
+</div></section>
+
+<script>
+{
+const AX=4/3, $=s=>document.querySelector(s), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const NAMES=['A','B','C'];
+let pts=[], hist=[], probe={x:AX/2,y:.5}, col=null, ev=null, raf=0, dirtyEval=true;
+const S={k:5,metric:'e',w:'u',sx:0,bound:true,shade:true,mode:'probe',cls:0,preset:'blobs',noise:.04};
+const base=$('#base'), top=$('#top'), plane=$('#plane'), bctx=base.getContext('2d'), tctx=top.getContext('2d');
+const off=document.createElement('canvas'), octx=off.getContext('2d');
+const sxf=()=>Math.pow(2,S.sx*1.25);
+
+function randn(){let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random())}
+const P=(x,y,c)=>({x:clamp(x,.015,AX-.015),y:clamp(y,.015,.985),c});
+const GEN={
+  blobs(n){const o=[];[[.35,.33],[.98,.32],[.66,.74]].forEach((m,c)=>{for(let i=0;i<40;i++)o.push(P(m[0]+randn()*(.07+n),m[1]+randn()*(.07+n),c))});return o},
+  moons(n){const o=[];for(let i=0;i<70;i++){const t=Math.PI*Math.random();
+    o.push(P(.5+.3*Math.cos(t)+randn()*n,.58-.3*Math.sin(t)+randn()*n,0));
+    o.push(P(.8-.3*Math.cos(t)+randn()*n,.42+.3*Math.sin(t)+randn()*n,1))}return o},
+  circles(n){const o=[];for(let i=0;i<150;i++){const c=i<60?0:1,r=(c?.36:.15)+randn()*(n*.8+.015),t=Math.random()*2*Math.PI;o.push(P(AX/2+r*Math.cos(t),.5+r*Math.sin(t),c))}return o},
+  xor(n){const o=[];for(let i=0;i<130;i++){const x=.06+Math.random()*(AX-.12),y=.06+Math.random()*.88;o.push(P(x+randn()*n,y+randn()*n,(x<AX/2)!==(y<.5)?1:0))}return o},
+  spiral(n){const o=[];for(let c=0;c<3;c++)for(let i=0;i<50;i++){const t=.12+.88*i/49,a=t*4.2+c*2*Math.PI/3,r=t*.42;o.push(P(AX/2+r*Math.cos(a)+randn()*n*.6,.5+r*Math.sin(a)+randn()*n*.6,c))}return o},
+  overlap(n){const o=[];[[.5,.5],[.84,.5]].forEach((m,c)=>{for(let i=0;i<70;i++)o.push(P(m[0]+randn()*(.12+n),m[1]+randn()*(.12+n),c))});return o}
+};
+
+function dist(x,y,p){const dx=Math.abs(x-p.x)*sxf(),dy=Math.abs(y-p.y);
+  return S.metric==='m'?dx+dy:S.metric==='c'?Math.max(dx,dy):Math.sqrt(dx*dx+dy*dy)}
+function near(x,y,k){const bd=[],bi=[];
+  for(let i=0;i<pts.length;i++){const d=dist(x,y,pts[i]);let j;
+    if(bd.length<k){bd.push(d);bi.push(i);j=bd.length-1}else if(d<bd[k-1]){bd[k-1]=d;bi[k-1]=i;j=k-1}else continue;
+    while(j>0&&bd[j-1]>bd[j]){[bd[j-1],bd[j]]=[bd[j],bd[j-1]];[bi[j-1],bi[j]]=[bi[j],bi[j-1]];j--}}
+  return{d:bd,i:bi}}
+const wt=d=>S.w==='d'?1/(d+1e-6):1;
+function pick(v,cls,k){let b=Math.max(...v);const tied=[0,1,2].filter(c=>v[c]>0&&Math.abs(v[c]-b)<1e-9*Math.max(1,b));
+  if(tied.length<2)return tied[0];for(let m=0;m<k;m++)if(tied.includes(cls[m]))return cls[m];return tied[0]}
+function vote(r){const v=[0,0,0],cls=r.i.map(i=>pts[i].c);r.d.forEach((d,m)=>v[cls[m]]+=wt(d));
+  const c=pick(v,cls,cls.length),s=v[0]+v[1]+v[2];return{c,v,conf:s?v[c]/s:0}}
+
+function readColors(){const sp=document.createElement('span');document.body.appendChild(sp);
+  const g=v=>{sp.style.color=`var(${v})`;return getComputedStyle(sp).color.match(/[\d.]+/g).slice(0,3).map(Number)};
+  col={c:[g('--c0'),g('--c1'),g('--c2')],ink:g('--ink'),bg:g('--bg')};sp.remove()}
+const rgb=(a,al=1)=>`rgba(${a[0]},${a[1]},${a[2]},${al})`;
+
+function size(cv,ctx){const W=plane.clientWidth,H=plane.clientHeight,r=devicePixelRatio||1;
+  if(cv.width!==Math.round(W*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}ctx.setTransform(r,0,0,r,0,0);return[W,H]}
+
+function drawBase(){const[W,H]=size(base,bctx),sc=W/AX;bctx.clearRect(0,0,W,H);
+  const n=pts.length,k=Math.min(S.k,n),present=new Set(pts.map(p=>p.c)).size;
+  if(S.bound&&n){const cs=Math.max(4,Math.ceil(W/170)),gw=Math.ceil(W/cs),gh=Math.ceil(H/cs);
+    off.width=gw;off.height=gh;const im=octx.createImageData(gw,gh),g=new Int8Array(gw*gh);
+    for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){const x=(gx+.5)*cs/sc,y=(gy+.5)*cs/sc,v=vote(near(x,y,k)),i=gy*gw+gx;g[i]=v.c;
+      const a=!S.shade||present<2?.34:.1+.5*clamp((v.conf-1/present)/(1-1/present),0,1),c=col.c[v.c];
+      im.data.set([c[0],c[1],c[2],a*255],i*4)}
+    octx.putImageData(im,0,0);bctx.imageSmoothingEnabled=true;bctx.drawImage(off,0,0,gw*cs,gh*cs);
+    bctx.beginPath();for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){const i=gy*gw+gx;
+      if(gx+1<gw&&g[i]!==g[i+1]){bctx.moveTo((gx+1)*cs,gy*cs);bctx.lineTo((gx+1)*cs,(gy+1)*cs)}
+      if(gy+1<gh&&g[i]!==g[i+gw]){bctx.moveTo(gx*cs,(gy+1)*cs);bctx.lineTo((gx+1)*cs,(gy+1)*cs)}}
+    bctx.strokeStyle=rgb(col.ink,.55);bctx.lineWidth=1.2;bctx.stroke()}
+  const pr=W<500?3.6:5;
+  for(const p of pts){bctx.beginPath();bctx.arc(p.x*sc,p.y*sc,pr,0,7);bctx.fillStyle=rgb(col.c[p.c]);bctx.fill();bctx.lineWidth=1.5;bctx.strokeStyle=rgb(col.bg);bctx.stroke()}}
+
+function drawTop(){const[W,H]=size(top,tctx),sc=W/AX;tctx.clearRect(0,0,W,H);
+  const n=pts.length,k=Math.min(S.k,n);
+  if(!n){tctx.fillStyle=rgb(col.ink,.7);tctx.font='600 16px "IBM Plex Sans KR",sans-serif';tctx.textAlign='center';
+    tctx.fillText('‘점 찍기’로 데이터를 만들거나 데이터셋을 고르세요',W/2,H/2);$('#pred').textContent='—';$('#bars').innerHTML='';$('#rinfo').textContent='점이 없습니다.';return}
+  const r=near(probe.x,probe.y,k),v=vote(r),px=probe.x*sc,py=probe.y*sc,R=r.d[k-1],rx=R/sxf()*sc,ry=R*sc;
+  tctx.beginPath();
+  if(S.metric==='e')tctx.ellipse(px,py,rx,ry,0,0,7);
+  else if(S.metric==='m'){tctx.moveTo(px+rx,py);tctx.lineTo(px,py+ry);tctx.lineTo(px-rx,py);tctx.lineTo(px,py-ry);tctx.closePath()}
+  else tctx.rect(px-rx,py-ry,2*rx,2*ry);
+  tctx.fillStyle=rgb(col.ink,.06);tctx.fill();tctx.setLineDash([6,5]);tctx.strokeStyle=rgb(col.ink,.85);tctx.lineWidth=1.5;tctx.stroke();tctx.setLineDash([]);
+  r.i.forEach(i=>{const p=pts[i];tctx.beginPath();tctx.moveTo(px,py);tctx.lineTo(p.x*sc,p.y*sc);tctx.strokeStyle=rgb(col.c[p.c],.9);tctx.lineWidth=1.6;tctx.stroke()});
+  r.i.forEach(i=>{const p=pts[i];tctx.beginPath();tctx.arc(p.x*sc,p.y*sc,W<500?7:9,0,7);tctx.strokeStyle=rgb(col.ink);tctx.lineWidth=2;tctx.stroke()});
+  tctx.beginPath();tctx.arc(px,py,9,0,7);tctx.fillStyle=rgb(col.c[v.c]);tctx.fill();tctx.lineWidth=3;tctx.strokeStyle=rgb(col.ink);tctx.stroke();
+  tctx.beginPath();tctx.arc(px,py,2.5,0,7);tctx.fillStyle=rgb(col.bg);tctx.fill();
+  const s=v.v[0]+v.v[1]+v.v[2],cl=[...new Set(pts.map(p=>p.c))].sort();
+  $('#pred').innerHTML=`<span class="sw" style="background:var(--c${v.c})"></span>예측 ${NAMES[v.c]} <small>확신도 ${Math.round(v.conf*100)}%</small>`;
+  $('#bars').innerHTML=cl.map(c=>`<div class="bar"><span>${NAMES[c]}</span><i style="width:${s?v.v[c]/s*100:0}%;background:var(--c${c})"></i><b>${S.w==='d'?(v.v[c]/s*100).toFixed(0)+'%':v.v[c]+'표'}</b></div>`).join('');
+  $('#rinfo').textContent=`이웃 ${k}개${S.k>n?` (점이 ${n}개뿐이라 제한)`:''} · K번째 이웃까지 거리 ${R.toFixed(3)} · 전체 점 ${n}개`}
+
+function evaluate(){const n=pts.length,Km=Math.min(30,n-1);ev=null;if(n<3)return;
+  const loo=new Array(Km).fill(0),tr=new Array(Km).fill(0);
+  for(let i=0;i<n;i++){const ds=[];for(let j=0;j<n;j++)if(j!==i)ds.push([dist(pts[i].x,pts[i].y,pts[j]),pts[j].c]);ds.sort((a,b)=>a[0]-b[0]);
+    const run=(list,acc)=>{const v=[0,0,0],cls=list.map(e=>e[1]);for(let k=1;k<=Km;k++){v[cls[k-1]]+=wt(list[k-1][0]);if(pick(v,cls,k)===pts[i].c)acc[k-1]++}};
+    run(ds,loo);run([[0,pts[i].c],...ds],tr)}
+  ev={Km,loo:loo.map(a=>a/n*100),tr:tr.map(a=>a/n*100)}}
+
+const csvg=$('#csvg');let cgeo=null;
+function drawChart(){const W=csvg.clientWidth,H=csvg.clientHeight;
+  if(!ev){csvg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mut)" font-size="15">점이 3개 이상 있어야 계산할 수 있습니다</text>`;$('#sum').textContent='';cgeo=null;return}
+  const{Km,loo,tr}=ev,m={l:44,r:W<520?14:96,t:14,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const lo=Math.min(50,Math.floor(Math.min(...loo,...tr)/10)*10);
+  const X=k=>m.l+(Km<2?iw/2:(k-1)/(Km-1)*iw),Y=a=>m.t+ih-(a-lo)/(100-lo)*ih;cgeo={X,Km,m,iw};
+  const path=a=>a.map((v,i)=>`${i?'L':'M'}${X(i+1).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+  let best=0;loo.forEach((v,i)=>{if(v>loo[best])best=i});
+  const kk=Math.min(S.k,Km),yt=[];for(let a=lo;a<=100;a+=(100-lo)>40?20:10)yt.push(a);
+  const xt=[1,...[5,10,15,20,25,30].filter(k=>k<=Km&&(W>=520||k%10===0))];
+  let s=yt.map(a=>`<line x1="${m.l}" x2="${m.l+iw}" y1="${Y(a)}" y2="${Y(a)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(a)+4}" text-anchor="end" font-size="13" fill="var(--mut)">${a}%</text>`).join('');
+  s+=xt.map(k=>`<text x="${X(k)}" y="${H-10}" text-anchor="middle" font-size="13" fill="var(--mut)">K=${k}</text>`).join('');
+  s+=`<rect x="${X(kk)-7}" y="${m.t}" width="14" height="${ih}" fill="var(--bg)" opacity=".7" rx="3"/>`;
+  s+=`<path d="${path(tr)}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 4"/><path d="${path(loo)}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>`;
+  s+=`<circle cx="${X(best+1)}" cy="${Y(loo[best])}" r="6" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  s+=`<circle cx="${X(kk)}" cy="${Y(loo[kk-1])}" r="6" fill="var(--c0)" stroke="var(--ink)" stroke-width="2"/><circle cx="${X(kk)}" cy="${Y(tr[kk-1])}" r="4" fill="var(--mut)"/>`;
+  if(W>=520){let y1=Y(loo[Km-1]),y2=Y(tr[Km-1]);if(Math.abs(y1-y2)<16){if(y1<y2){y1-=8;y2+=8}else{y1+=8;y2-=8}}
+    s+=`<text x="${m.l+iw+8}" y="${y1+4}" font-size="13" font-weight="700" fill="var(--ink)">검증</text><text x="${m.l+iw+8}" y="${y2+4}" font-size="13" fill="var(--mut)">훈련</text>`}
+  csvg.innerHTML=s;
+  $('#sum').innerHTML=`K=<b>${kk}</b>일 때 검증 정확도 <b>${loo[kk-1].toFixed(1)}%</b>, 훈련 정확도 ${tr[kk-1].toFixed(1)}%. 이 데이터에서 검증이 가장 높은 K는 <b>${best+1}</b> (${loo[best].toFixed(1)}%, 빈 원)입니다.`}
+new ResizeObserver(()=>drawChart()).observe(csvg);
+$('#chart').addEventListener('click',e=>{if(!cgeo)return;const x=e.clientX-csvg.getBoundingClientRect().left;
+  setK(clamp(Math.round((x-cgeo.m.l)/cgeo.iw*(cgeo.Km-1))+1,1,cgeo.Km))});
+
+function save(){try{localStorage.setItem('knn-lab',JSON.stringify({pts,S}))}catch(e){}}
+function render(data){if(data)dirtyEval=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
+  if(dirtyEval){evaluate();dirtyEval=false}drawBase();drawTop();drawChart();save()})}
+function push(){hist.push(JSON.stringify(pts));if(hist.length>60)hist.shift()}
+function gen(){push();pts=GEN[S.preset](S.noise);render(true)}
+
+function sync(){document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(String(S[g.dataset.g])===b.dataset.v))));
+  $('#k').value=S.k;$('#kv').textContent=S.k;$('#sx').value=S.sx;$('#sxv').textContent='×'+sxf().toFixed(1);
+  $('#noise').value=S.noise;$('#nv').textContent=S.noise.toFixed(2);$('#bound').checked=S.bound;$('#shade').checked=S.shade;
+  top.style.cursor=S.mode==='probe'?'crosshair':S.mode==='add'?'copy':'cell'}
+function setK(k){S.k=k;sync();render(false)}
+
+document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  const key=g.dataset.g,v=key==='cls'?+b.dataset.v:b.dataset.v;S[key]=v;
+  if(key==='cls')S.mode='add';sync();if(key==='preset')gen();else if(key==='metric'||key==='w')render(true);else render(false)}));
+$('#k').addEventListener('input',e=>setK(+e.target.value));
+$('#sx').addEventListener('input',e=>{S.sx=+e.target.value;sync();render(true)});
+$('#noise').addEventListener('input',e=>{S.noise=+e.target.value;sync()});
+$('#noise').addEventListener('change',gen);
+$('#bound').addEventListener('change',e=>{S.bound=e.target.checked;render(false)});
+$('#shade').addEventListener('change',e=>{S.shade=e.target.checked;render(false)});
+$('#regen').addEventListener('click',gen);
+$('#flip').addEventListener('click',()=>{if(!pts.length)return;push();const cl=[...new Set(pts.map(p=>p.c))];if(cl.length<2)cl.push((cl[0]+1)%3);
+  pts.forEach(p=>{if(Math.random()<.08){const o=cl.filter(c=>c!==p.c);p.c=o[Math.floor(Math.random()*o.length)]}});render(true)});
+function undo(){if(hist.length){pts=JSON.parse(hist.pop());render(true)}}
+$('#undo').addEventListener('click',undo);
+$('#clear').addEventListener('click',()=>{push();pts=[];render(true)});
+
+let down=false,last=null;
+const at=e=>{const r=top.getBoundingClientRect(),sc=r.width/AX;return{x:clamp((e.clientX-r.left)/sc,0,AX),y:clamp((e.clientY-r.top)/sc,0,1)}};
+function act(q,first){if(S.mode==='probe'){probe=q;render(false)}
+  else if(S.mode==='add'){if(first||!last||Math.hypot(q.x-last.x,q.y-last.y)>.035){pts.push(P(q.x,q.y,S.cls));last=q;render(true)}}
+  else{const before=pts.length;pts=pts.filter(p=>Math.hypot(p.x-q.x,p.y-q.y)>.035);if(pts.length!==before)render(true)}}
+top.addEventListener('pointerdown',e=>{down=true;top.setPointerCapture(e.pointerId);if(S.mode!=='probe')push();last=null;act(at(e),true)});
+top.addEventListener('pointermove',e=>{const q=at(e);if(down)act(q,false);else if(e.pointerType==='mouse'){probe=q;render(false)}});
+top.addEventListener('pointerup',()=>{down=false});top.addEventListener('pointercancel',()=>{down=false});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
+  if(e.target.matches('input'))return;
+  if('123'.includes(e.key)&&e.key.length===1){S.cls=+e.key-1;S.mode='add';sync();render(false)}
+  if(e.key==='[')setK(Math.max(1,S.k-1));if(e.key===']')setK(Math.min(30,S.k+1))});
+
+const retheme=()=>{readColors();render(false)};
+new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
+const ro=new ResizeObserver(()=>render(false));ro.observe(plane);
+
+readColors();
+let saved=null;try{saved=JSON.parse(localStorage.getItem('knn-lab'))}catch(e){}
+if(saved&&Array.isArray(saved.pts)){pts=saved.pts.filter(p=>p&&isFinite(p.x)&&isFinite(p.y)&&[0,1,2].includes(p.c));Object.assign(S,saved.S||{},{mode:'probe'})}
+else pts=GEN[S.preset](S.noise);
+sync();render(true);
+}
+</script>
+</body>
+</html>

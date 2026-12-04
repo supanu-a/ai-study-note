@@ -117,7 +117,7 @@ a.card:hover,a.card:focus-visible{border-color:var(--y);box-shadow:4px 4px 0 var
 .reveal{border-left:4px solid var(--g);background:#000}#verdict{color:var(--g)}
 summary::before{content:"$ ";color:var(--g)}details[open]>summary{color:var(--y)}
 pre{background:#000;border-color:#fff;font-size:15px}
-.k{color:var(--y);font-weight:700}.s{color:var(--g)}.n{color:var(--p)}.c{color:var(--c);font-style:italic}
+.ic{color:var(--c)}.k{color:var(--y);font-weight:700}.s{color:var(--g)}.n{color:var(--p)}.c{color:var(--c);font-style:italic}
 th{color:var(--y)}tr.hi td{background:var(--y);color:#000}
 .notice{border:1.5px dashed var(--y);border-radius:6px}.notice::before{content:"! ";color:var(--y);font-weight:700;font-family:var(--mono)}
 .hbar .tr{border-color:#fff;border-radius:2px}.hbar .fl{background:var(--y);border-radius:0}.hbar .rf{border-left-color:var(--p)}.hbar b{color:var(--y)}
@@ -196,6 +196,9 @@ const KW = /^(def|return|for|in|if|elif|else|while|break|continue|import|from|as
 const hl = code => String(code ?? '').replace(/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(\d+(?:\.\d+)?)\b|([A-Za-z_]\w*)|([\s\S])/g,
   (m, c, st, num, w, other) => c ? `<span class="c">${esc(c)}</span>` : st ? `<span class="s">${esc(st)}</span>` : num ? `<span class="n">${num}</span>`
     : w ? (KW.test(w) ? `<span class="k">${w}</span>` : esc(w)) : esc(other));
+// 설명 글 속 코드 조각(이름·호출·인덱싱·** 거듭제곱)만 코드 색으로, 나머지 한국어는 그대로
+const hlInline = t => String(t ?? '').split(/(\*\*\s*\d+(?:\.\d+)?|[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\([^()가-힣]*\)|\[[^\]]*\])*)/)
+  .map((x, i) => i % 2 ? `<code class="ic">${hl(x)}</code>` : esc(x)).join('');
 const KIND = {lesson:['수업 노트',''], standalone:['독립 예제','hot'], legacy:['기존 자료','plain']};
 // 독립 실험실: 노트와 따로 사는 단독 실험 페이지. 새 페이지는 site/에 넣고 여기에 한 줄 추가 + check_public.py 허용 목록에 파일 이름 추가
 const SOLO = [
@@ -378,7 +381,7 @@ function noteView(id) {
   <section class="sec"><h2><i>4</i>조건 하나를 바꾸면?</h2><p>${esc(c.desc)}</p>
     <details><summary>계산 펼치기</summary><ol>${(c.steps||[]).map(s => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(c.takeaway)}</p></details></section>
   ${cd.snippet ? `<section class="sec"><h2><i>코드</i>배운 문법으로 읽기</h2><pre><code>${hl(cd.snippet)}</code></pre>
-    <ol>${(cd.walk||[]).map(w => `<li>${esc(w)}</li>`).join('')}</ol></section>` : ''}
+    <ol>${(cd.walk||[]).map(w => `<li>${hlInline(w)}</li>`).join('')}</ol></section>` : ''}
   ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=c5707907#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
   <section class="sec"><h2><i>5</i>내가 다시 만들 수 있나?</h2><p>${esc(x.prompt)}</p>
     ${(x.hints||[]).map((h, i) => `<details><summary>힌트 ${i + 1}</summary><p>${esc(h)}</p></details>`).join('')}

@@ -19,7 +19,7 @@
 html{scroll-padding-top:72px;background:#000}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;
 }
-a{color:#fff;text-decoration:underline;text-underline-offset:3px}a:visited{color:#fff}
+a{color:#fff;text-decoration:underline;text-underline-offset:3px}a:where(:visited){color:#fff}
 header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .bar{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:8px max(4vw,14px);flex-wrap:wrap}
 .brand{font-weight:700;font-size:17px;margin-right:auto;text-decoration:none;color:var(--ink)}
@@ -104,7 +104,7 @@ h1{letter-spacing:-.01em}h1::before{content:"> ";color:var(--y)}
 .brand.shake{display:inline-block;animation:shake .45s}@keyframes shake{20%{transform:translateX(-3px) rotate(-2deg)}40%{transform:translateX(3px) rotate(2deg)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}@media(prefers-reduced-motion:reduce){.brand.shake{animation:none}}
 header{background:#000;border-bottom:2px solid #fff}header{view-transition-name:hdr}header nav a:not([aria-current=page]),header nav a:not([aria-current=page]):visited{color:#fff}@view-transition{navigation:auto}
 nav a{border-radius:4px}header nav a::before{content:"~/";color:var(--c)}header nav a[aria-current=page]{background:var(--y);color:#000}header nav a[aria-current=page]::before{color:#000}
-a{color:var(--c);text-decoration:none}a:visited{color:var(--c)}main a:not([class]):hover,main a:not([class]):focus-visible{color:var(--y)}
+a{color:var(--c);text-decoration:none}a:where(:visited){color:var(--c)}main a:not([class]):hover,main a:not([class]):focus-visible{color:var(--y)}
 .card,.sec,.pic,details,.side,pre{border:1.5px solid #fff;border-radius:6px}
 a.card:hover,a.card:focus-visible{border-color:var(--y);box-shadow:4px 4px 0 var(--y)}
 .card h3{color:#fff}

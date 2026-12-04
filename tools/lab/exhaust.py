@@ -59,7 +59,7 @@ import io, contextlib
 ks = [{'data': d, 'k': k, 'metric': m, 'w': w, 'px': x + .5, 'py': y + .5} for d in ['two', 'odd', 'three'] for k in range(1, 12) for m in ['e', 'm'] for w in [0, 1] for x in range(12) for y in range(8)]
 with sync_playwright() as pw:
     b = pw.chromium.launch(); pg = b.new_page(); pg.goto(__import__('pathlib').Path('site/lab.html').resolve().as_uri())
-    jk = pg.evaluate("([id, ss]) => ss.map(s => { const e = window.__LAB.byId[id]; return [e.code(s).map(l => l.replace(/^»/, '')).join('\\n'), e.out(s)]; })", ['2026-12-04-knn-lab', ks])
+    jk = pg.evaluate("([id, ss]) => ss.map(s => { const e = window.__LAB.byId[id]; return [e.code(s).map(l => l.replace(/^»/, '')).join('\\n'), e.out(s)]; })", ['2026-12-04-ml-27-knn', ks])
     b.close()
 bad3 = 0
 for s, (code, o) in zip(ks, jk):

@@ -180,7 +180,7 @@ a.tile:active,.tabs a:active,.btn:active{transform:scale(.94);transition:transfo
     <a href="#home" data-r="home">home</a>
     <a href="#notes" data-r="notes">notes</a>
     <a href="#daily" data-r="daily">daily</a>
-    <a href="lab.html?v=9724e9c0">lab</a>
+    <a href="lab.html?v=c5707907">lab</a>
   </nav>
 </div></header>
 <main id="app"><p class="mut">불러오는 중…</p></main>
@@ -199,7 +199,7 @@ const hl = code => String(code ?? '').replace(/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(
 const KIND = {lesson:['수업 노트',''], standalone:['독립 예제','hot'], legacy:['기존 자료','plain']};
 // 독립 실험실: 노트와 따로 사는 단독 실험 페이지. 새 페이지는 site/에 넣고 여기에 한 줄 추가 + check_public.py 허용 목록에 파일 이름 추가
 const SOLO = [
-  {href:'knn.html', topic:'머신러닝', title:'KNN 실험실: 점을 직접 찍어 보는 최근접 이웃 분류', desc:'점을 찍고 지우며 k·거리 척도·투표 방식·특성 스케일에 따라 결정 경계와 k별 정확도가 어떻게 바뀌는지 봅니다.'},
+  {href:'knn.html', topic:'27일차 · 머신러닝', title:'KNN 실험실: 점을 직접 찍어 보는 최근접 이웃 분류', desc:'점을 찍고 지우며 k·거리 척도·투표 방식·특성 스케일에 따라 결정 경계와 k별 정확도가 어떻게 바뀌는지 봅니다.'},
 ];
 const fmtKST = iso => { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return esc(iso);
   return d.toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); };
@@ -378,7 +378,7 @@ function noteView(id) {
     <details><summary>계산 펼치기</summary><ol>${(c.steps||[]).map(s => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(c.takeaway)}</p></details></section>
   ${cd.snippet ? `<section class="sec"><h2><i>코드</i>배운 문법으로 읽기</h2><pre><code>${hl(cd.snippet)}</code></pre>
     <ol>${(cd.walk||[]).map(w => `<li>${esc(w)}</li>`).join('')}</ol></section>` : ''}
-  ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=9724e9c0#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
+  ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=c5707907#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
   <section class="sec"><h2><i>5</i>내가 다시 만들 수 있나?</h2><p>${esc(x.prompt)}</p>
     ${(x.hints||[]).map((h, i) => `<details><summary>힌트 ${i + 1}</summary><p>${esc(h)}</p></details>`).join('')}
     <details><summary>정답 펼치기</summary><pre><code>${hl(x.answer)}</code></pre><p>${esc(x.answer_explain)}</p></details>

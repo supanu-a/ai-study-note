@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사분위수 한눈에 보기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&family=Schibsted+Grotesk:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 친절한 선생님, 군더더기 없이 또박또박
+   IDEA: 약봉지 라벨처럼 칸이 나뉜 종이 — 키 순서로 줄 선 사람들을 칸막이 3개로 4등분
+   PICTURE: 키 순으로 정렬되는 사람 줄 + 그 아래 박스플롯, 둘 다 실시간
+   COLOUR and TYPE: 흰 바탕, 에메랄드·연분홍 면, 검정 글자 / Schibsted Grotesk + Noto Sans KR
+   LAYOUT: 에메랄드 제목 띠 → 그림 → 분홍 숫자 띠 → 박스플롯 → 설명 → 퀴즈 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0d0c,#e8f4ee);--mute:light-dark(#555c58,#9db5a8);--line:light-dark(#e3e7e5,#1c3529);--em:#00a86b;--pk:light-dark(#ffd6e0,#3a1822);--g0:#00a86b;--g1:light-dark(#86d9b4,#2d7f5d);--g2:light-dark(#ffb4c7,#b3607a);--g3:light-dark(#ef5f86,#ff8aa9);--card:light-dark(#f6f8f7,#0a2018)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR","Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Schibsted Grotesk","Noto Sans KR",sans-serif;font-weight:800;line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+.num{font-family:"Schibsted Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+button,input{font:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+button:hover{background:var(--card)}button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--em);color:#04140d;padding-block:clamp(20px,2.5vw,32px)}
+.top h1{font-size:clamp(24px,3.4vw,36px)}
+.top p{margin:6px 0 0;max-width:70ch;font-size:16px}
+.home{display:inline-block;margin-bottom:8px;font-size:14px;font-weight:700;color:#04140d}
+</style>
+<header class="band top"><div class="wrap">
+  <a class="home" href="index.html#notes">← AI 공부 노트 · 독립 실험실</a>
+  <h1>사분위수 = 줄 세우고 칸막이 3개 꽂기</h1>
+  <p>데이터를 작은 것부터 큰 것까지 한 줄로 세운 뒤, 사람 수가 똑같은 네 묶음으로 나누는 칸막이 위치. 그게 Q1, Q2, Q3입니다.</p>
+</div></header>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.ctl label{display:flex;align-items:center;gap:10px;font-weight:600;margin-right:6px}
+.ctl input[type=range]{width:150px;accent-color:var(--em);height:44px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.person{transition:transform .9s cubic-bezier(.5,0,.2,1);cursor:pointer}
+.person:hover rect,.person:hover circle{stroke:var(--ink);stroke-width:2}
+.div{transition:opacity .5s .7s}
+.fig.people{min-height:250px}
+.fig.box{min-height:130px;margin-top:-6px}
+.panel{border:2px solid var(--ink);border-radius:14px;padding:10px 12px 4px;margin-top:12px}
+.ptitle{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;font-size:13px;color:var(--mute);margin:0 4px}
+.ptitle b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--ink);gap:2px}
+.grid div{background:var(--bg);padding:6px 10px}
+.grid b{display:block;font-size:12px;color:var(--mute);font-weight:600;line-height:1.3}
+.grid .num{font-size:clamp(16px,1.9vw,21px);font-weight:800}
+.grid .hi{background:var(--em);color:#04140d}.grid .hi b{color:#04140d}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin:0 4px 6px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.fig.people{min-height:220px}}
+</style>
+<section class="band" style="padding-top:18px"><div class="wrap">
+  <div class="grid" id="st" aria-label="다섯 숫자 요약"></div>
+  <div class="panel">
+    <p class="ptitle"><span><b>① 줄 세우기</b> · 키 순서대로 선 사람들</span><span>칸막이 3개 = Q1 · Q2 · Q3</span></p>
+    <div class="fig people"><svg id="pp" role="img" aria-label="키 순으로 줄 선 사람들과 사분위수 칸막이"></svg></div>
+    <p class="ptitle" style="border-top:1px dashed var(--line);padding-top:6px"><span><b>② 박스플롯</b> · 같은 사람들을 키 눈금 위에 펼친 모습</span><span>상자 = 가운데 50%</span></p>
+    <div class="fig box"><svg id="bx" role="img" aria-label="박스플롯"></svg></div>
+    <div class="legend"><span>● 한 사람</span><span>○ 이상치</span><span>분홍 점선: 이상치 경계 (Q1−1.5×IQR, Q3+1.5×IQR)</span></div>
+  </div>
+  <div class="ctl">
+    <label for="n">인원 <span class="num" id="nv">15</span>명 <input type="range" id="n" min="5" max="30" value="15"></label>
+    <button id="again">새로 뽑기</button>
+    <button id="replay">줄 세우기 다시 보기</button>
+    <button id="add">한 명 추가</button>
+    <button id="tall">농구선수 추가</button>
+  </div>
+  <p class="note">예시 데이터: 무작위로 만든 키(cm). 사람을 누르면 그 사람이 줄에서 빠집니다.</p>
+</div></section>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.step{background:var(--card);border-radius:14px;padding:20px}
+.step h3{margin:0 0 6px;font-size:19px}
+.step .big{font-family:"Schibsted Grotesk",sans-serif;font-size:40px;font-weight:800;color:var(--em);line-height:1}
+.calc{margin-top:22px;border:2px solid var(--ink);border-radius:14px;padding:18px 20px}
+.calc p{margin:6px 0}
+table{border-collapse:collapse;width:100%;margin-top:22px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-weight:600;color:var(--mute)}}
+</style>
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>세 단계면 끝</h2>
+  <div class="cols">
+    <div class="step"><div class="big">1</div><h3>작은 값부터 줄 세우기</h3><p>사분위수는 '순서'로 정하는 값입니다. 정렬부터 해야 해요.</p></div>
+    <div class="step"><div class="big">2</div><h3>정확히 반으로 자르기</h3><p>한가운데 칸막이가 <b>Q2 = 중앙값</b>. 아래 절반, 위 절반이 같은 인원입니다.</p></div>
+    <div class="step"><div class="big">3</div><h3>각 절반을 또 반으로</h3><p>아래 절반의 가운데가 <b>Q1</b>, 위 절반의 가운데가 <b>Q3</b>. 이제 네 묶음이 각각 25%씩.</p></div>
+  </div>
+  <div class="calc" id="calc"></div>
+  <table class="stack">
+    <thead><tr><th>이름</th><th>뜻</th><th>이렇게 말하면 됨</th></tr></thead>
+    <tbody>
+      <tr><td>Q1 (제1사분위수)</td><td>아래에서 25% 지점</td><td>"넷 중 한 명은 이 값 이하"</td></tr>
+      <tr><td>Q2 (중앙값)</td><td>아래에서 50% 지점</td><td>"딱 중간에 선 사람의 값"</td></tr>
+      <tr><td>Q3 (제3사분위수)</td><td>아래에서 75% 지점</td><td>"넷 중 세 명은 이 값 이하"</td></tr>
+      <tr><td>IQR (사분위 범위)</td><td>Q3 − Q1</td><td>"가운데 절반이 퍼진 폭". 작을수록 고르게 모여 있음</td></tr>
+      <tr><td>이상치 경계</td><td>Q1 − 1.5×IQR, Q3 + 1.5×IQR</td><td>"이 밖이면 튀는 값으로 의심"</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<style>
+.why{background:var(--card)}
+.why .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.meter{margin:8px 0 14px}.meter b{display:flex;justify-content:space-between;font-weight:600}
+.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;transition:width .5s}
+@media(max-width:800px){.why .two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band why"><div class="wrap two">
+  <div>
+    <h2>왜 평균 말고 사분위수?</h2>
+    <p>평균은 모든 값을 더해서 나누기 때문에 한 명만 엄청 커도 확 끌려갑니다. 사분위수는 '몇 번째에 서 있나'만 보니까 꿈쩍 안 해요. 연봉, 집값, 대기 시간처럼 한쪽으로 쏠린 데이터에서 사분위수가 더 정직한 이유입니다.</p>
+    <p><b>해 보세요:</b> 위에서 <b>농구선수 추가</b>를 몇 번 눌러 보면 오른쪽 막대 두 개가 다르게 움직입니다.</p>
+  </div>
+  <div id="mv"></div>
+</div></section>
+
+<style>
+.quiz{background:var(--pk)}
+.q{background:var(--bg);border:2px solid var(--ink);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.q p{margin:0 0 10px;font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{font-weight:400;text-align:left;padding:8px 14px}
+.opts button.ok{background:var(--em);color:#04140d;border-color:var(--em);font-weight:600}
+.opts button.no{opacity:.45;text-decoration:line-through}
+.fb{margin:10px 0 0;font-size:15px;min-height:1.5em}
+</style>
+<section class="band quiz"><div class="wrap">
+  <h2>30초 확인 퀴즈</h2>
+  <div id="qz"></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const f1=v=>v.toFixed(1);
+let uid=0,data=[],order=[];
+const rnd=()=>{let u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const mk=h=>({id:uid++,h:Math.round(h*10)/10});
+const gen=n=>Array.from({length:n},()=>mk(170+rnd()*7.5));
+const qt=(s,p)=>{const pos=(s.length-1)*p,lo=Math.floor(pos),fr=pos-lo;return s[lo]+(lo+1<s.length?(s[lo+1]-s[lo])*fr:0)};
+const sorted=()=>[...data].sort((a,b)=>a.h-b.h);
+function summary(){const s=sorted().map(d=>d.h),q1=qt(s,.25),q2=qt(s,.5),q3=qt(s,.75),iqr=q3-q1;
+  return{s,q1,q2,q3,iqr,min:s[0],max:s[s.length-1],mean:s.reduce((a,b)=>a+b,0)/s.length,lo:q1-1.5*iqr,hi:q3+1.5*iqr}}
+
+const pp=$('pp'),bx=$('bx');
+function drawPeople(useOrder){
+  const W=pp.clientWidth,H=pp.clientHeight,S=summary(),srt=sorted(),n=srt.length,narrow=W<520;
+  const px=8,top=40,bot=28,slot=(W-2*px)/n,bw=Math.min(slot*.62,34),r=Math.min(bw*.42,11),base=H-bot;
+  const hmin=135,hmax=Math.max(212,S.max+4),sc=h=>(h-hmin)/(hmax-hmin)*(base-top);
+  const pos=[.25,.5,.75].map(p=>(n-1)*p),grp=i=>i<pos[0]?0:i<pos[1]?1:i<pos[2]?2:3;
+  const rank=new Map(srt.map((d,i)=>[d.id,i]));
+  const seq=useOrder||srt;
+  const xAt=i=>px+slot*(i+.5);
+  let g=`<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--ink)" stroke-width="2"/>`;
+  g+=seq.map((d,i)=>{const fh=sc(d.h),gi=grp(rank.get(d.id)),c=`var(--g${gi})`;
+    return`<g class="person" data-id="${d.id}" data-x="${xAt(rank.get(d.id))}" style="transform:translateX(${xAt(i)}px)"><title>${f1(d.h)}cm · 누르면 제외</title>
+    <rect x="${-bw/2}" y="${base-fh+2*r+2}" width="${bw}" height="${Math.max(fh-2*r-2,4)}" rx="${Math.min(bw/2,8)}" fill="${c}"/>
+    <circle cx="0" cy="${base-fh+r}" r="${r}" fill="${c}"/></g>`}).join('');
+  const names=['Q1','Q2','Q3'],vals=[S.q1,S.q2,S.q3];
+  g+=`<g class="div" style="opacity:${useOrder?0:1}">`+pos.map((p,k)=>{const x=xAt(p);
+    return`<line x1="${x}" x2="${x}" y1="${top-14}" y2="${base+4}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="${x}" y="${top-19}" text-anchor="middle" font-size="${narrow?13:14}" font-weight="800" fill="var(--ink)" font-family="Schibsted Grotesk">${names[k]}${narrow?'':' · '+f1(vals[k])}</text>`}).join('');
+  const edges=[-.5,...pos,n-.5],lab=narrow?['25%','25%','25%','25%']:['하위 25%','25~50%','50~75%','상위 25%'];
+  for(let k=0;k<4;k++){const x=(xAt(edges[k])+xAt(edges[k+1]))/2;g+=`<text x="${x}" y="${base+19}" text-anchor="middle" font-size="12" fill="var(--mute)">${lab[k]}</text>`}
+  pp.innerHTML=g+'</g>';
+  if(useOrder){pp.getBoundingClientRect();setTimeout(()=>{pp.querySelectorAll('.person').forEach(e=>e.style.transform=`translateX(${e.dataset.x}px)`);pp.querySelector('.div').style.opacity=1},450)}
+}
+
+function drawBox(){
+  const W=bx.clientWidth,H=bx.clientHeight,S=summary(),narrow=W<520,pl=14,pr=14;
+  const a=Math.floor(Math.min(145,S.min-3)/10)*10,b=Math.ceil(Math.max(200,S.max+3)/10)*10,X=v=>pl+(v-a)/(b-a)*(W-pl-pr);
+  const cy=H*.42,bh=32,inner=S.s.filter(v=>v>=S.lo&&v<=S.hi),wl=inner[0],wh=inner[inner.length-1];
+  let g='';const step=narrow?20:10;
+  for(let t=a;t<=b;t+=step)g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${H-26}" y2="${H-21}" stroke="var(--mute)"/><text x="${X(t)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">${t}</text>`;
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${H-26}" y2="${H-26}" stroke="var(--line)" stroke-width="2"/>`;
+  [S.lo,S.hi].forEach(v=>{if(v>a&&v<b)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${cy-bh}" y2="${cy+bh}" stroke="var(--g3)" stroke-dasharray="3 4"/>`});
+  g+=`<line x1="${X(wl)}" x2="${X(S.q1)}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="2"/><line x1="${X(S.q3)}" x2="${X(wh)}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="2"/>
+  <line x1="${X(wl)}" x2="${X(wl)}" y1="${cy-12}" y2="${cy+12}" stroke="var(--ink)" stroke-width="2"/><line x1="${X(wh)}" x2="${X(wh)}" y1="${cy-12}" y2="${cy+12}" stroke="var(--ink)" stroke-width="2"/>
+  <rect x="${X(S.q1)}" y="${cy-bh/2}" width="${Math.max(X(S.q3)-X(S.q1),1)}" height="${bh}" fill="var(--pk)" stroke="var(--ink)" stroke-width="2" rx="4"/>
+  <line x1="${X(S.q2)}" x2="${X(S.q2)}" y1="${cy-bh/2}" y2="${cy+bh/2}" stroke="var(--em)" stroke-width="4"/>`;
+  sorted().forEach(d=>{const out=d.h<S.lo||d.h>S.hi,j=((d.id*37)%11-5)*2.4;
+    g+=`<circle cx="${X(d.h)}" cy="${cy+j}" r="${out?6:4}" fill="${out?'none':'var(--ink)'}" stroke="var(--ink)" stroke-width="${out?2:0}" opacity="${out?1:.55}"><title>${f1(d.h)}cm</title></circle>`});
+  g+=`<text x="${X(S.q2)}" y="${cy-bh/2-7}" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)">중앙값</text>`;
+  const ly=cy+bh/2+15,x1=X(S.q1),x3=X(S.q3),close=x3-x1<70;
+  g+=`<text x="${x1}" y="${ly}" text-anchor="${close?'end':'middle'}" font-size="13" font-weight="800" fill="var(--ink)">Q1</text><text x="${x3}" y="${ly}" text-anchor="${close?'start':'middle'}" font-size="13" font-weight="800" fill="var(--ink)">Q3</text>`;
+  if(!narrow)g+=`<text x="${(x1+x3)/2}" y="13" text-anchor="middle" font-size="12" fill="var(--mute)">IQR ${f1(S.iqr)}cm · 가운데 50%</text>`;
+  bx.innerHTML=g;
+}
+
+function text(){
+  const S=summary(),n=S.s.length;
+  const cells=[['인원',n+'명'],['최솟값',f1(S.min)],['Q1',f1(S.q1),1],['중앙값 (Q2)',f1(S.q2),1],['Q3',f1(S.q3),1],['최댓값',f1(S.max)],['IQR (Q3−Q1)',f1(S.iqr)],['평균',f1(S.mean)]];
+  $('st').innerHTML=cells.map(c=>`<div class="${c[2]?'hi':''}"><b>${c[0]}</b><span class="num">${c[1]}</span></div>`).join('');
+  const p=1+(n-1)*.25,lo=Math.floor(p),fr=p-lo;
+  const how=fr===0?`정확히 <b>${lo}번째</b> 사람의 키 <span class="num">${f1(S.s[lo-1])}</span>이 Q1입니다.`:
+    `<b>${lo}번째</b>(<span class="num">${f1(S.s[lo-1])}</span>)와 <b>${lo+1}번째</b>(<span class="num">${f1(S.s[lo])}</span>) 사이의 ${Math.round(fr*100)}% 지점 → Q1 = <span class="num">${f1(S.q1)}</span>`;
+  $('calc').innerHTML=`<p><b>지금 데이터로 Q1 직접 구해 보기</b> (작은 순으로 1번부터 셀 때)</p>
+  <p>Q1의 자리 = 1 + (인원 − 1) × 0.25 = 1 + (${n} − 1) × 0.25 = <b class="num">${+p.toFixed(2)}번째</b></p><p>${how}</p>
+  <p class="note">Q2는 ×0.5, Q3는 ×0.75로 똑같이 구합니다. 엑셀 QUARTILE.INC와 같은 방식이고, 교과서나 계산기에 따라 '절반에서 중앙값 빼고 다시 중앙값' 방식을 써서 값이 조금 다를 수 있어요. 개념은 같습니다.</p>`;
+  const mx=Math.max(S.mean,S.q2)+10,mn=150,w=v=>Math.max(4,(v-mn)/(mx-mn)*100);
+  $('mv').innerHTML=[['중앙값',S.q2,'var(--em)'],['평균',S.mean,'var(--g3)']].map(m=>`<div class="meter"><b><span>${m[0]}</span><span class="num">${f1(m[1])}cm</span></b><div class="bar"><i style="width:${w(m[1])}%;background:${m[2]}"></i></div></div>`).join('')+
+    `<p class="note">차이: <span class="num">${f1(S.mean-S.q2)}cm</span>. 0에서 멀어질수록 데이터가 한쪽으로 쏠려 있다는 뜻입니다.</p>`;
+}
+
+function all(anim){drawPeople(anim?[...data].sort(()=>Math.random()-.5):null);drawBox();text()}
+$('n').oninput=e=>{$('nv').textContent=e.target.value;data=gen(+e.target.value);all(true)};
+$('again').onclick=()=>{data=gen(+$('n').value);all(true)};
+$('replay').onclick=()=>all(true);
+$('add').onclick=()=>{if(data.length<40){data.push(mk(170+rnd()*7.5));all(false)}};
+$('tall').onclick=()=>{if(data.length<40){data.push(mk(205+Math.random()*18));all(false)}};
+pp.addEventListener('click',e=>{const g=e.target.closest('.person');if(!g||data.length<=4)return;data=data.filter(d=>d.id!=g.dataset.id);all(false)});
+const ro1=new ResizeObserver(()=>drawPeople(null));ro1.observe(pp);
+const ro2=new ResizeObserver(drawBox);ro2.observe(bx);
+
+const Q=[
+  ['반 학생 키의 Q1이 165cm라면?',['약 25%의 학생이 165cm 이하','학생 25명이 165cm','평균 키가 165cm'],0,'Q1은 아래에서 4분의 1 지점. 인원 수가 아니라 비율입니다.'],
+  ['IQR(Q3 − Q1)이 알려 주는 것은?',['가장 큰 값과 작은 값의 차이','가운데 50%가 퍼진 폭','평균과 중앙값의 차이'],1,'양 끝의 튀는 값을 빼고 가운데 절반만 보니 흩어진 정도를 안정적으로 보여 줍니다.'],
+  ['키 230cm인 사람이 한 명 들어오면 더 크게 변하는 것은?',['중앙값','평균'],1,'평균은 값 자체를 더하고, 중앙값은 순서만 보기 때문에 평균이 훨씬 크게 움직입니다.']];
+$('qz').innerHTML=Q.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p><div class="opts">${q[1].map((o,j)=>`<button data-q="${i}" data-o="${j}">${o}</button>`).join('')}</div><p class="fb" id="fb${i}"></p></div>`).join('');
+$('qz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=Q[b.dataset.q],ok=+b.dataset.o===q[2];
+  b.parentNode.querySelectorAll('button').forEach(x=>{x.className=+x.dataset.o===q[2]?'ok':(x===b?'no':'')});
+  $('fb'+b.dataset.q).textContent=(ok?'정답! ':'아쉬워요. ')+q[3]});
+
+data=gen(15);all(true);
+}
+</script>
+</body>
+</html>

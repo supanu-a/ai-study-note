@@ -200,6 +200,7 @@ const KIND = {lesson:['수업 노트',''], standalone:['독립 예제','hot'], l
 // 독립 실험실: 노트와 따로 사는 단독 실험 페이지. 새 페이지는 site/에 넣고 여기에 한 줄 추가 + check_public.py 허용 목록에 파일 이름 추가
 const SOLO = [
   {href:'knn.html', topic:'27일차 · 머신러닝', title:'KNN 실험실: 점을 직접 찍어 보는 최근접 이웃 분류', desc:'점을 찍고 지우며 k·거리 척도·투표 방식·특성 스케일에 따라 결정 경계와 k별 정확도가 어떻게 바뀌는지 봅니다.'},
+  {href:'quartile.html', topic:'통계 · 기초', title:'사분위수 실험실: 줄 세우고 칸막이 3개 꽂기', desc:'키 순으로 선 사람들과 박스플롯을 나란히 보며 Q1·중앙값·Q3·IQR과 이상치가 인원 추가·삭제에 따라 어떻게 바뀌는지 봅니다.'},
 ];
 const fmtKST = iso => { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return esc(iso);
   return d.toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); };

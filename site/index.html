@@ -99,6 +99,7 @@ h1{letter-spacing:-.01em}h1::before{content:"> ";color:var(--y)}
 .brand::after{content:"_";color:var(--y);animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
 .term{border:1.5px solid #fff;border-radius:6px;overflow:hidden}.term-bar{display:flex;align-items:center;gap:7px;padding:7px 12px;border-bottom:1.5px solid #fff;font:600 13px var(--mono)}.term-bar i{width:11px;height:11px;border-radius:50%;background:var(--y)}.term-bar i:nth-child(2){background:var(--c)}.term-bar i:nth-child(3){background:var(--g)}.term-bar span{margin-left:8px}.term-body{padding:clamp(14px,3vw,24px)}.prompt{margin:0 0 12px;font:600 15px var(--mono)}.prompt b{color:var(--g)}.prompt .cur{color:var(--y);animation:blink 1s steps(1) infinite}
 .brand{color:#fff}.brand b{color:var(--y)}
+.side-col{display:flex;flex-direction:column;gap:12px;min-width:0}.side-col .pic{flex:1}.wd-today .wd summary{padding:6px 0;font-size:22px}.wd-today .wd-b{padding:0 0 6px}.wd-today .row{margin-top:6px}
 .wd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;align-items:start}.wd summary{font:700 17px var(--mono);cursor:pointer;padding:10px 12px}.wd[open] summary{color:var(--y)}.wd-b{padding:0 12px 12px}.wd-b p{margin:6px 0}.wd-say{color:var(--c);font-family:var(--mono)}.wd-b pre{margin:8px 0 0;font-size:14px}.wd-out{border-color:var(--g)!important}.wd-out code{color:var(--g)}
 .brand.shake{display:inline-block;animation:shake .45s}@keyframes shake{20%{transform:translateX(-3px) rotate(-2deg)}40%{transform:translateX(3px) rotate(2deg)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}@media(prefers-reduced-motion:reduce){.brand.shake{animation:none}}
 header{background:#000;border-bottom:2px solid #fff}header{view-transition-name:hdr}header nav a:not([aria-current=page]),header nav a:not([aria-current=page]):visited{color:#fff}@view-transition{navigation:auto}
@@ -325,6 +326,17 @@ function lessonCal() {
     <div class="cal-grid">${cells}</div></section>`;
 }
 
+// 홈 '오늘의 단어': 단어장에서 무작위 하나. 화면을 새로 열 때·로고·'다른 단어'를 누를 때 바뀐다
+let wordPick = -1;
+function wordCard() {
+  const W = D.words; if (!W.length) return '';
+  if (!(wordPick >= 0 && wordPick < W.length)) wordPick = Math.floor(Math.random() * W.length);
+  const x = W[wordPick];
+  return `<div class="card wd-today"><div class="kick">// 오늘의 단어 · ${esc(x.g)}</div>
+    <details class="wd"><summary>${esc(x.w)}</summary><div class="wd-b"><p class="wd-say">${esc(x.say)}</p><p>${esc(x.mean)}</p></div></details>
+    <div class="row"><button class="btn ghost" type="button" id="wd-next">다른 단어</button><a href="#words">단어장 ${W.length}개 →</a></div></div>`;
+}
+
 function home() {
   const n = D.notes[0], e = D.editions[0];
   const fn = D.notes.find(x => x.fig);   // 홈 그림: 가장 최근 노트의 그림이라 노트가 쌓일 때마다 바뀐다
@@ -349,7 +361,8 @@ function home() {
         : `<div class="card empty">아직 데일리가 없습니다.</div>`}
       ${last ? `<div class="row"><a class="btn" href="#note-${esc(last.id)}">마지막으로 본 주제 다시 열기</a><span class="mut">${esc(last.title)}</span></div>` : ''}
     </div>
-    ${fn ? `<div class="pic">${figHtml(fn.fig)}<p class="mut" style="margin:6px 4px 0"><a href="#note-${esc(fn.id)}">${esc(fn.day_label ? fn.day_label + '일차 ' : '')}${esc(fn.title)}</a> 노트의 그림</p></div>` : ''}
+    <div class="side-col">${wordCard()}
+      ${fn ? `<div class="pic">${figHtml(fn.fig)}<p class="mut" style="margin:6px 4px 0"><a href="#note-${esc(fn.id)}">${esc(fn.day_label ? fn.day_label + '일차 ' : '')}${esc(fn.title)}</a> 노트의 그림</p></div>` : ''}</div>
   </div></div></div>
   <div class="stats">
     <div class="stat"><b>${D.notes.length}</b><span class="mut">복습 노트</span></div>
@@ -535,6 +548,7 @@ let lastHash = null;
 function route(fromDb) {
   const h = (location.hash || '#home').slice(1);
   if (fromDb && document.activeElement?.tagName === 'TEXTAREA') return;
+  if (!fromDb) wordPick = -1;   // 화면을 새로 열 때마다 오늘의 단어를 다시 고른다
   const app = $('#app');
   let top = 'home', html;
   if (D.loadFail) html = `<h1>자료를 불러오지 못했습니다</h1><p class="mut">잠시 후 새로고침하세요.</p>`;
@@ -611,8 +625,10 @@ document.addEventListener('change', async ev => {
 let inAppNavs = 0;   // 사이트 안에서 이동한 횟수 — 0이면 ‘뒤로’가 사이트 밖으로 나가지 않게 목록으로 보낸다
 window.addEventListener('hashchange', () => { inAppNavs++; route(); });
 document.addEventListener('click', ev => {
+  if (ev.target.closest('#wd-next')) { const n = D.words.length; if (n > 1) wordPick = (wordPick + 1 + Math.floor(Math.random() * (n - 1))) % n; route(true); return; }
   const b = ev.target.closest('#wd-all'); if (!b) return;
-  const t = $('#wd-t'), open = t.textContent === '모두 펼치기';   // 글자만 바꾼다(버튼 안 물 채움 .lq를 지우지 않게)
+  const t = $('#wd-t'); if (!t) return;
+  const open = t.textContent === '모두 펼치기';   // 글자만 바꾼다(버튼 안 물 채움 .lq를 지우지 않게)
   document.querySelectorAll('details.wd').forEach(d => d.open = open);
   t.textContent = open ? '모두 접기' : '모두 펼치기';
 });

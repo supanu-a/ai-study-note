@@ -1,6 +1,107 @@
 {
   "notes": [
     {
+      "id": "2026-12-07-ml-28-preprocess-pipeline",
+      "date": "2026-12-07",
+      "topic": "머신러닝 · 데이터 전처리와 파이프라인",
+      "title": "글자와 빈칸은 모델이 못 먹는다: 원-핫, 중앙값 채우기, 그리고 파이프라인",
+      "day_label": 28,
+      "kind": "lesson",
+      "basis": "2026-12-07(28일차) 수업 변경분 — 표준화 실습 풀이, 결측치·원-핫 인코딩 전처리, 전처리 실습, 전처리 파이프라인 구현과 실습(KNN·랜덤포레스트·MinMaxScaler·직접 고른 스케일러) — 에 근거해 다시 쓴 복습입니다. 화분 데이터와 모든 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "실제 표에는 ‘창가·거실’ 같은 글자 열과 비어 있는 칸(NaN)이 섞여 있다. 사이킷런 모델은 숫자만, 빈칸 없이 받는다. 글자를 어떻게 숫자로 바꾸고 빈칸을 어떻게 채워야 모델이 엉뚱한 규칙을 배우지 않을까 — 그리고 이 단계를 매번 손으로 하지 않으려면?",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "화분 16개: 위치(창가/거실/베란다, 글자), 물간격(며칠마다 물을 주나, 숫자), 흙수분(숫자, 빈칸 2개). 위치도 한 칸 비어 있다."
+        },
+        {
+          "label": "출력",
+          "text": "상태(건강/시듦)를 맞히는 KNN 모델. 새 화분 [욕실, 4일, 빈칸] → 건강, [창가, 14일, 9] → 시듦."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "창가=1, 거실=2, 베란다=3으로 번호를 붙이면 창가–거실 거리 1.0, 창가–베란다 거리 2.0 — 근거 없는 ‘순서와 크기’가 생긴다. 원-핫 [1,0,0]·[0,1,0]·[0,0,1]이면 어느 두 위치 사이도 1.41로 같다. 빈칸은 [30, 빈칸, 50, 40] → 아는 값 30·40·50의 중앙값 40으로 채운다."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "KNN은 거리로 이웃을 고른다, 표준화(StandardScaler), fit → predict → score, train_test_split(stratify)."
+        }
+      ],
+      "predict": {
+        "question": "원-핫 인코더를 기본값 OneHotEncoder()로 두고 학습한 뒤, 학습 때 없던 위치 ‘욕실’인 화분을 predict하면?",
+        "options": [
+          "‘건강’이나 ‘시듦’ 중 하나가 나온다",
+          "ValueError가 나며 멈춘다",
+          "욕실 칸이 새로 생긴다",
+          "가장 흔한 위치로 바꿔서 예측한다"
+        ],
+        "answer": 1,
+        "why": "인코더는 fit 때 본 범주(거실·베란다·창가) 세 칸만 안다. 기본 설정은 모르는 범주를 만나면 ‘Found unknown categories [욕실]’ ValueError를 낸다. handle_unknown=\"ignore\"를 주면 세 칸을 모두 0으로 두고 계속 진행한다.",
+        "table": [
+          [
+            "설정",
+            "‘욕실’ 화분 predict"
+          ],
+          [
+            "OneHotEncoder()",
+            "ValueError"
+          ],
+          [
+            "handle_unknown=\"ignore\"",
+            "[0, 0, 0] → 건강"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 위치를 원-핫 대신 번호(창가=1, 거실=2, 베란다=3)로 바꾼다.",
+        "steps": [
+          "원-핫: 창가–거실 1.41, 창가–베란다 1.41 — 모든 위치가 서로 똑같이 다르다",
+          "번호: 창가–거실 1.0, 창가–베란다 2.0 — 베란다가 창가에서 ‘두 배 멀다’는 가짜 규칙",
+          "거리로 이웃을 고르는 KNN은 이 가짜 거리를 그대로 믿는다"
+        ],
+        "takeaway": "순서가 없는 글자 범주는 번호가 아니라 원-핫으로 바꾼다. 번호는 ‘작음 < 보통 < 큼’처럼 진짜 순서가 있을 때만 쓴다."
+      },
+      "code": {
+        "snippet": "# 화분 위치(글자)를 숫자로 바꾸는 두 방법\ndef dist(p, q):\n    total = 0\n    for i in range(len(p)):\n        total += (p[i] - q[i]) ** 2\n    return round(total ** 0.5, 2)\n\n# (1) 번호 붙이기: 창가=1, 거실=2, 베란다=3\nprint(dist([1], [2]), dist([1], [3]))   # 1.0 2.0  → 창가와 베란다가 2배 멀다?!\n\n# (2) 원-핫: 칸을 셋 만들고 해당 칸만 1\nonehot = {\"창가\": [1, 0, 0], \"거실\": [0, 1, 0], \"베란다\": [0, 0, 1]}\nprint(dist(onehot[\"창가\"], onehot[\"거실\"]), dist(onehot[\"창가\"], onehot[\"베란다\"]))   # 1.41 1.41  → 모두 같은 거리\n\n# 빈칸(None)은 아는 값들의 중앙값으로 채운다\ndef fill_median(values):\n    known = []\n    for v in values:\n        if v is not None:\n            known.append(v)\n    known.sort()\n    n = len(known)\n    if n % 2 == 1:\n        mid = known[n // 2]\n    else:\n        mid = (known[n // 2 - 1] + known[n // 2]) / 2\n    result = []\n    for v in values:\n        if v is None:\n            result.append(mid)\n        else:\n            result.append(v)\n    return result\n\nprint(fill_median([30, None, 50, 40]))   # [30, 40, 50, 40]\n\n# 실제 도구: 빈칸 채우기 → 원-핫·표준화 → KNN을 파이프라인 하나로\nimport numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\n\ndf = pd.DataFrame({\n    \"위치\": [\"창가\", \"창가\", \"거실\", \"거실\", \"베란다\", \"베란다\", \"창가\", np.nan,\n             \"창가\", \"거실\", \"거실\", \"베란다\", \"베란다\", \"창가\", \"거실\", \"베란다\"],\n    \"물간격\": [3, 4, 5, 4, 3, 2, 4, 5, 14, 12, 15, 10, 13, 11, 16, 12],   # 며칠마다 물을 주나\n    \"흙수분\": [40, 45, np.nan, 38, 42, 50, 44, 39, 10, 12, 8, np.nan, 11, 9, 7, 13],\n    \"상태\": [\"건강\"] * 8 + [\"시듦\"] * 8,\n})\nX = df[[\"위치\", \"물간격\", \"흙수분\"]]\ny = df[\"상태\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, random_state=42, stratify=y)\n\nnum = Pipeline([(\"fill\", SimpleImputer(strategy=\"median\")), (\"scale\", StandardScaler())])\ncat = Pipeline([(\"fill\", SimpleImputer(strategy=\"most_frequent\")),\n                (\"onehot\", OneHotEncoder(handle_unknown=\"ignore\"))])\nprep = ColumnTransformer([(\"num\", num, [\"물간격\", \"흙수분\"]), (\"cat\", cat, [\"위치\"])])\nmodel = Pipeline([(\"prep\", prep), (\"knn\", KNeighborsClassifier(n_neighbors=3))])\n\nmodel.fit(X_train, y_train)          # 빈칸 채우기·원-핫·표준화·학습이 한 번에\nprint(model.score(X_test, y_test))   # 1.0\n\nnew = pd.DataFrame({\"위치\": [\"욕실\", \"창가\"], \"물간격\": [4, 14], \"흙수분\": [np.nan, 9]})\nprint(model.predict(new))            # ['건강' '시듦']  ← 처음 보는 '욕실'도 에러 없이\n",
+        "walk": [
+          "dist는 지난 시간의 거리 함수. 번호 붙이기와 원-핫이 거리를 어떻게 바꾸는지 직접 비교한다.",
+          "fill_median: 빈칸(None)이 아닌 값만 모아 정렬하고 가운데 값을 찾은 뒤, 빈칸 자리에 그 값을 넣는다. 평균 대신 중앙값을 쓰면 아주 큰 값 하나에 덜 흔들린다.",
+          "SimpleImputer(strategy=\"median\"): fit 때 열마다 중앙값을 기억하고, transform 때 빈칸을 그 값으로 채운다. 글자 열은 strategy=\"most_frequent\"(가장 많이 나온 값).",
+          "OneHotEncoder(handle_unknown=\"ignore\"): 위치 한 열 → 거실·베란다·창가 세 열(0/1). 처음 보는 값은 모두 0.",
+          "Pipeline([(이름, 단계), ...]): 단계를 순서대로 이어 붙인 한 덩어리. 숫자 열은 ‘채우기 → 표준화’, 글자 열은 ‘채우기 → 원-핫’.",
+          "ColumnTransformer([(이름, 처리, 열 목록), ...]): 열 목록마다 다른 처리를 적용하고 결과를 옆으로 붙인다. 여기서는 숫자 2열 + 원-핫 3열 = 5열.",
+          "model.fit(X_train, y_train) 한 줄이 학습 데이터로 중앙값·평균·표준편차·범주 목록을 배우고 KNN까지 학습한다. score·predict 때는 배운 값을 그대로 써서 테스트·새 데이터를 같은 방식으로 바꾼다."
+        ]
+      },
+      "exercise": {
+        "prompt": "sklearn 없이 for와 append만으로 one_hot(values, categories)를 만들어라. values의 값마다 categories 길이만큼 0/1 리스트를 만든다. 목록에 없는 값은 모두 0. one_hot([\"거실\", \"창가\", \"욕실\"], [\"창가\", \"거실\", \"베란다\"]) → [[0, 1, 0], [1, 0, 0], [0, 0, 0]]",
+        "hints": [
+          "바깥 for는 values의 값 하나씩, 안쪽 for는 categories의 범주 하나씩.",
+          "안쪽 for 시작 전에 row = []를 만들고, 같으면 1, 다르면 0을 append.",
+          "안쪽 for가 끝나면 row를 result에 append.",
+          "‘욕실’은 어떤 범주와도 같지 않으니 저절로 [0, 0, 0] — handle_unknown=\"ignore\"와 같은 동작이다."
+        ],
+        "answer": "def one_hot(values, categories):\n    result = []\n    for v in values:\n        row = []\n        for c in categories:\n            if v == c:\n                row.append(1)\n            else:\n                row.append(0)\n        result.append(row)\n    return result\n\nprint(one_hot([\"거실\", \"창가\", \"욕실\"], [\"창가\", \"거실\", \"베란다\"]))\n# [[0, 1, 0], [1, 0, 0], [0, 0, 0]]\n",
+        "answer_explain": "원-핫은 ‘이 범주가 맞나?’를 범주 수만큼 예/아니오로 답한 것이다. 그래서 칸 사이에 크고 작음이 없다."
+      },
+      "deep": [
+        "빈칸을 채우는 값은 학습 데이터에서만 구한다. 이 예에서 학습 12개의 흙수분 중앙값은 26.0, 전체 16개의 중앙값은 25.5다. 전체로 구하면 테스트 데이터 정보가 학습에 새어 들어간다(데이터 누수). 파이프라인에 넣으면 fit이 X_train만 보므로 자동으로 지켜진다.",
+        "pd.get_dummies(df, columns=[\"위치\"])도 원-핫을 만든다. 하지만 학습·테스트·새 데이터에서 따로 부르면 열 개수가 달라질 수 있어(어떤 범주가 빠지면 그 열이 안 생김) reindex로 열을 맞춰야 한다. OneHotEncoder는 fit 때 범주 목록을 기억하므로 늘 같은 열을 만든다.",
+        "파이프라인 안의 단계는 이름으로 바꿔 끼울 수 있다. KNN 대신 RandomForestClassifier, StandardScaler 대신 MinMaxScaler를 넣어도 나머지 코드는 그대로다. 나무 모델은 단위에 덜 민감해 표준화가 꼭 필요하지는 않다.",
+        "model.named_steps[\"prep\"].named_transformers_[\"num\"][\"fill\"].statistics_ 로 학습 때 기억한 중앙값을 볼 수 있다. 이 예에서는 [7.5, 26.0](물간격, 흙수분)."
+      ],
+      "fig": {
+        "type": "flow",
+        "title": "model.fit 한 줄 안에서 일어나는 일",
+        "steps": [
+          "위치·물간격·흙수분 (글자 + 빈칸)",
+          "빈칸 채우기: 숫자는 중앙값, 글자는 최빈값",
+          "숫자 → 표준화 / 위치 → 원-핫 3칸",
+          "5열 숫자 표 → KNN(k=3)"
+        ]
+      }
+    },
+    {
       "id": "2026-12-04-ml-27-knn-standardize",
       "date": "2026-12-04",
       "topic": "머신러닝 · KNN과 표준화",

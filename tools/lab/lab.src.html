@@ -824,6 +824,33 @@ EX.push({id: '2026-12-07-ml-28-preprocess-pipeline', g: 3, day: '28일차', t: '
        : '<p>원-핫에서는 어느 두 위치를 골라도 거리가 1.41(√2)로 같습니다. 위치마다 자기 칸만 1이라 칸 사이에 크고 작음이 없기 때문이에요.</p>') +
       '<p>순서가 없는 글자 범주는 원-핫으로 바꾸고, 번호는 ‘작음 < 보통 < 큼’처럼 진짜 순서가 있을 때만 씁니다. 사이킷런에서는 OneHotEncoder가 이 일을 하고, 파이프라인에 넣으면 학습 때 본 범주 목록을 기억합니다.</p>'; }});
 
+/* 29 MAE vs RMSE — 나눠 틀리나 몰아 틀리나에 따라 RMSE만 커진다 */
+const RREAL = [15, 20, 25, 30];
+function rmet(s) { const pred = [15 + s.small, 20 - s.small, 25 + s.small, 30 + s.big], errs = RREAL.map((r, i) => r - pred[i]);
+  const ab = errs.reduce((t, e) => t + Math.abs(e), 0), sq = errs.reduce((t, e) => t + e ** 2, 0);
+  return {pred, errs, ab, mae: ab / 4, mse: sq / 4, rmse: Math.sqrt(sq / 4)}; }
+const r2f = v => pyF(pyRound(v, 2));
+EX.push({id: '2026-12-08-ml-29-regression-metrics', g: 3, day: '29일차', t: 'MAE vs RMSE: 큰 실수 한 번에 RMSE만 커진다',
+  q: '틀린 분의 합이 같아도, 나눠서 틀리는 것과 한 번에 몰아서 틀리는 것은 같은 점수일까?', hint: '앞 세 배달의 오차와 마지막 배달의 오차를 바꿔 보세요. 앞 2분·마지막 2분(고르게)과 앞 0분·마지막 8분(몰아서)은 틀린 합이 둘 다 8분입니다.',
+  controls: [{k: 'small', type: 'range', label: '앞 세 배달의 오차 (분)', min: 0, max: 4, def: 2},
+             {k: 'big', type: 'range', label: '마지막 배달의 오차 (분)', min: 0, max: 12, def: 2}],
+  viz(s) { const m = rmet(s);
+    return bars(m.errs.map((e, i) => [`실제 ${RREAL[i]}분`, Math.abs(e), i === 3 ? '#ffe600' : '#00e5ff']), {max: 12, label: '배달마다 틀린 분(절댓값)'}) +
+      '<p class="q" style="margin:4px 0 14px">막대 = 배달마다 예측이 틀린 분 · 노랑 = 지금 고른 마지막 배달의 오차</p>' +
+      bars([['MAE', pyRound(m.mae, 2), '#00e5ff'], ['RMSE', pyRound(m.rmse, 2), '#ff4fd8']], {max: 7, h: 220, fmt: pyF, label: 'MAE와 RMSE'}) +
+      '<p class="q" style="margin:4px 0 0">MAE = 틀린 분의 평균 · RMSE = 제곱해서 평균 낸 뒤 루트 (단위는 둘 다 ‘분’)</p>'; },
+  stats(s) { const m = rmet(s); return [['예측', pyList(m.pred)], ['틀린 분 합계', m.ab + '분'], ['MAE', r2f(m.mae)], ['MSE', r2f(m.mse)], ['RMSE', r2f(m.rmse), 1]]; },
+  code: s => ['real = [15, 20, 25, 30]    # 실제 배달 시간(분)', `»pred = [${15 + s.small}, ${20 - s.small}, ${25 + s.small}, ${30 + s.big}]    # 예측: 앞 셋은 ${s.small}분씩, 마지막은 ${s.big}분 틀림`, '',
+    'n = len(real)', 'abs_sum = 0', 'sq_sum = 0', 'for i in range(n):', '    err = real[i] - pred[i]', '    abs_sum += abs(err)     # abs: 음수를 양수로', '    sq_sum += err ** 2      # 제곱: 큰 오차일수록 훨씬 커진다', '',
+    'mae = abs_sum / n', 'mse = sq_sum / n', 'rmse = mse ** 0.5          # ** 0.5 = 루트, 단위를 다시 분으로', "print('MAE', round(mae, 2))", "print('MSE', round(mse, 2))", "print('RMSE', round(rmse, 2))"],
+  out(s) { const m = rmet(s); return `MAE ${r2f(m.mae)}\nMSE ${r2f(m.mse)}\nRMSE ${r2f(m.rmse)}`; },
+  why(s) { const m = rmet(s), even = rmet({small: s.small, big: s.small}), gap = pyRound(m.rmse - m.mae, 2);
+    return `<p><b>앞 셋 ${s.small}분씩, 마지막 ${s.big}분 틀림:</b> 틀린 분은 모두 ${m.ab}분이라 MAE는 <b>${r2f(m.mae)}</b>, RMSE는 <b>${r2f(m.rmse)}</b>입니다.</p>` +
+      (m.ab === 0 ? '<p>하나도 틀리지 않으면 두 지표 모두 0이에요. 오차를 넣어 보세요.</p>' :
+       s.big === s.small ? '<p>네 배달이 모두 똑같이 틀리면 MAE와 RMSE가 같습니다. 이제 앞 세 배달의 오차를 0으로, 마지막을 8로 바꿔 보세요. 틀린 합은 그대로 8분인데 RMSE만 두 배가 됩니다.</p>'
+       : `<p>RMSE가 MAE보다 <b>${pyF(gap)}</b> 큽니다. MAE는 오차를 그냥 더해서 몰렸는지 모르지만, RMSE는 제곱해서 더하니 큰 오차 하나(${Math.max(s.big, s.small)}² = ${Math.max(s.big, s.small) ** 2})가 합을 크게 키워요.${s.big > s.small ? ` 마지막도 ${s.small}분이었다면 RMSE는 ${r2f(even.rmse)}였을 거예요.` : ''}</p>`) +
+      '<p>그래서 ‘가끔 크게 틀리면 곤란한’ 문제(배달 약속 시간, 전력 한도)는 RMSE를 함께 봅니다. MAE와 RMSE의 차이가 크면 어딘가에 크게 틀린 점이 있다는 신호예요. 사이킷런에서는 mean_absolute_error, mean_squared_error가 같은 값을 줍니다.</p>'; }});
+
 /* ======================================================================
    화면
    ====================================================================== */

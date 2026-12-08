@@ -81,3 +81,16 @@ for s, (code, o) in zip(ps, jp):
     with contextlib.redirect_stdout(buf): exec(code, {})
     if buf.getvalue().rstrip('\n') != o: bad4 += 1; print('onehot', s, repr(buf.getvalue()), repr(o))
 print('checked', len(ps), 'bad', bad4)
+
+# 29 MAE vs RMSE: 모든 조합의 코드를 실제로 실행해 출력 비교
+rs = [{'small': a, 'big': c} for a in range(0, 5) for c in range(0, 13)]
+with sync_playwright() as pw:
+    b = pw.chromium.launch(); pg = b.new_page(); pg.goto(__import__('pathlib').Path('site/lab.html').resolve().as_uri())
+    jr = pg.evaluate("([id, ss]) => ss.map(s => { const e = window.__LAB.byId[id]; return [e.code(s).map(l => l.replace(/^»/, '')).join('\\n'), e.out(s)]; })", ['2026-12-08-ml-29-regression-metrics', rs])
+    b.close()
+bad5 = 0
+for s, (code, o) in zip(rs, jr):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf): exec(code, {})
+    if buf.getvalue().rstrip('\n') != o: bad5 += 1; print('metrics', s, repr(buf.getvalue()), repr(o))
+print('checked', len(rs), 'bad', bad5)

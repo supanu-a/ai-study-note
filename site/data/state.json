@@ -9,13 +9,13 @@
     "last_class_date": "2026-12-08"
   },
   "news": {
-    "last_attempt_at": "2026-12-07T12:23:46+00:00",
+    "last_attempt_at": "2026-12-08T12:21:02+00:00",
     "last_status": "ok",
-    "last_success_at": "2026-12-07T12:23:46+00:00",
-    "last_edition": "2026-12-07"
+    "last_success_at": "2026-12-08T12:21:02+00:00",
+    "last_edition": "2026-12-08"
   },
   "deploy": {
-    "last_success_at": "2026-12-07T12:23:46+00:00",
-    "version": "1796646226-1723"
+    "last_success_at": "2026-12-08T12:21:10+00:00",
+    "version": "1796732470-1468"
   }
 }

@@ -15,6 +15,7 @@ description: 강사 변경분(또는 자체 예제)으로 제1원리 5단계 복
 4. 노트마다 `fig` 하나를 넣는다(필수). 종류: bars {items:[[이름,값]], max?, ref?, ref_label?} · grids {panels:[[이름, 2차원 0~255]], nolabel?} · line {points:[[x,y]], xlabel, ylabel, step?} · scatter {points:[[x,y,0|1|2]], split?, legend} · flow {steps:[...]} · strip {values, pick} · boxes {boxes:[[이름,w,h]]} · table {rows, hi}. 그림 속 숫자도 실행해서 확인한 값만 쓴다.
 5. 강사 코드·문장을 그대로 옮기지 않는다. 직접 다시 쓴 설명과 새 작은 예만 싣는다.
 6. `data/days.json`에 새 수업일(day, date, areas)을 추가한다(이미 있으면 그대로).
-7. 새 노트를 임시 파일로 쓰고 `state_tool.py merge-notes`로 병합(회고 필드 보존).
+7. 단어장: 그날 처음 나온 핵심 용어(보통 2~8개, 예: MAE·RMSE·R²)를 `site/data/words.json`에 추가한다. 형식 {g 묶음, w 단어, say '읽기 · 우리말', mean 초보자용 뜻 1~2문장, code?, out?, day 일차}. 이미 있는 단어(w)는 넣지 않는다. code가 있으면 실제 실행한 출력을 out에 그대로 쓰고 `python tools/words_check.py` → words ok를 확인한다. 줄바꿈은 LF.
+8. 새 노트를 임시 파일로 쓰고 `state_tool.py merge-notes`로 병합(회고 필드 보존).
 
 성공 기준: 숫자는 직접 실행해 확인, 공개 검사 통과, 노트에 강사 원문 블롭 없음.

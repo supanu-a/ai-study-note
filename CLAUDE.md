@@ -40,7 +40,8 @@ tools/           노트·그림 생성기, 실험실 원본(tools/lab/lab.src.ht
 - 회고(`retros`, `tried`)는 자동 실행이 절대 덮어쓰지 않는다.
 
 ## 단어장
-- `#words`(노트 목록 위 링크, 메뉴는 notes 강조). 원본 `site/data/words.json`(g 묶음·w 단어·say 읽기·mean 뜻·code·out·day). 단어만 보이고 펼치면 뜻·예시·배운 날 노트.
+- `#words`(맨 위 메뉴 `~/words`). 원본 `site/data/words.json`(g 묶음·w 단어·say 읽기·mean 뜻·code·out·day). 단어만 보이고 펼치면 뜻·예시·배운 날 노트.
+- 새 수업 노트를 쓸 때마다 그날 처음 나온 핵심 용어를 함께 추가한다(평일 자동 실행도 같은 절차, first-principles-note 7단계).
 - `out`이 있는 예시는 실제 실행 결과와 글자 하나까지 같아야 한다: `python tools/words_check.py` → words ok.
 
 ## 실험실

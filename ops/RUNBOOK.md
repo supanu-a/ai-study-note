@@ -13,7 +13,7 @@
 - `watch_course.py --repo <지시문의 주소> --workdir ../W --last-sha <state.lesson.last_source_sha> --trust-after <지시문의 값> --out ../W/course.json`
 - `repo_unreachable` → `checkpoint --stage lesson --status repo_unreachable` (변경 없음 아님) 후 2단계로.
 - `no_change` → `checkpoint --status no_change --source-sha <head>`.
-- `changed` → commits의 class_date(실제 수업일)·day(일차)로 묶어 수업일당 노트 1편(first-principles-note) → merge-notes → 그 다음에만 `checkpoint --stage lesson --status note_written --source-sha <head> --source-time <head_time>`.
+- `changed` → commits의 class_date(실제 수업일)·day(일차)로 묶어 수업일당 노트 1편(first-principles-note) → 그날 새 용어를 단어장 `site/data/words.json`에 추가(`python3 tools/words_check.py` → words ok) → merge-notes → 그 다음에만 `checkpoint --stage lesson --status note_written --source-sha <head> --source-time <head_time>`.
 
 ## 2. 뉴스 단계 (official-daily 스킬) — 네 면(정부 지침·LLM 기업 프로젝트·한국 테크·해외 규제), 수업 결과와 무관
 - `state_tool.py plan` → `news_needed`가 false면 건너뜀(중복 발행 방지).

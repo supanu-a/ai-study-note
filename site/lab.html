@@ -96,6 +96,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{o
 .duo{display:grid;gap:18px}
 @media(min-width:900px){.duo{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.duo>section:last-child{position:sticky;top:76px}.duo .ctl{gap:12px}.duo .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* 오른쪽 바로가기: 본문(1080px) 오른쪽 빈 공간이 있을 때만 보인다 */
+@media(max-width:420px){header .bar nav a{padding:0 5px}}
 html{scroll-padding-top:72px}.jump{display:none}#app h2,#app [id]{scroll-margin-top:12px}
 @media(min-width:1360px){.jump:not(:empty){display:block;position:fixed;top:92px;left:calc(50% + 530px);width:min(220px,calc(50% - 548px));max-height:calc(100vh - 116px);overflow:auto;font:13px/1.4 var(--mono);border-left:1.5px solid var(--line);padding:2px 0 2px 12px}}
 .jump>b{display:block;color:var(--c);margin:0 0 6px}
@@ -109,7 +110,7 @@ html{scroll-padding-top:72px}.jump{display:none}#app h2,#app [id]{scroll-margin-
 </style>
 </head>
 <body>
-<header><div class="bar"><a class="logo" href="index.html#home" aria-label="홈으로"><strong>_study.py</strong></a><nav aria-label="주 메뉴"><a href="index.html#home">home</a><a href="index.html#notes">notes</a><a href="index.html#daily">daily</a><a href="#" id="list" aria-current="page">lab</a></nav></div></header>
+<header><div class="bar"><a class="logo" href="index.html#home" aria-label="홈으로"><strong>_study.py</strong></a><nav aria-label="주 메뉴"><a href="index.html#home">home</a><a href="index.html#notes">notes</a><a href="index.html#words">words</a><a href="index.html#daily">daily</a><a href="#" id="list" aria-current="page">lab</a></nav></div></header>
 <nav class="jump" id="jump" aria-label="이 페이지 바로가기"></nav>
 <main id="app"></main>
 <script>

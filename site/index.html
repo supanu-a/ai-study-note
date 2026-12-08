@@ -175,6 +175,14 @@ a.tile:hover :not(.lq):not(.lq *),.tabs a:hover :not(.lq):not(.lq *),.btn:hover 
 a.tile:active,.tabs a:active,.btn:active{transform:scale(.94);transition:transform .09s ease-out,color 0s,text-shadow 0s}
 @media(prefers-reduced-motion:reduce){a.tile,.tabs a,.btn{transition:color 0s .3s,text-shadow 0s .3s}.lq{transition:transform .3s}.lq .wv,.lq .dp{animation:none!important}.lq .dp{display:none}a.tile:active,.tabs a:active,.btn:active{transform:none}}
 @media(max-width:600px){.brand{font-size:15px}nav a{padding:0 9px;font-size:14px}}
+/* 오른쪽 바로가기: 본문(1080px) 오른쪽 빈 공간이 있을 때만 보인다 */
+.jump{display:none}#app h2,#app [id]{scroll-margin-top:12px}
+@media(min-width:1360px){.jump:not(:empty){display:block;position:fixed;top:92px;left:calc(50% + 556px);width:min(210px,calc(50% - 576px));max-height:calc(100vh - 116px);overflow:auto;font:13px/1.4 var(--mono);border-left:1.5px solid var(--line);padding:2px 0 2px 12px}}
+.jump>b{display:block;color:var(--c);margin:0 0 6px}.jump>i{display:block;font-style:normal;margin:6px 0 2px}
+.jump button{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:3px 0;color:#fff;overflow-wrap:anywhere}.jump>button{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.jump button.l2{padding-left:12px}
+.jump button:hover,.jump button.on{color:var(--y)}.jump button:focus-visible{outline:2px solid var(--y);color:var(--y)}
+.jc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin-bottom:4px}.jc em{font-style:normal;text-align:center;font-size:11px;opacity:.6}
+.jc button,.jc span{text-align:center;padding:2px 0;border-radius:3px}.jc span{opacity:.35}.jc button{border:1px solid var(--line)}.jc button.on{border-color:var(--y)}
 </style>
 </head>
 <body>
@@ -185,9 +193,10 @@ a.tile:active,.tabs a:active,.btn:active{transform:scale(.94);transition:transfo
     <a href="#home" data-r="home">home</a>
     <a href="#notes" data-r="notes">notes</a>
     <a href="#daily" data-r="daily">daily</a>
-    <a href="lab.html?v=fbe5ddc6">lab</a>
+    <a href="lab.html?v=d6d1b2ae">lab</a>
   </nav>
 </div></header>
+<nav class="jump" id="jump" aria-label="이 페이지 바로가기"></nav>
 <main id="app"><p class="mut">불러오는 중…</p></main>
 <footer id="foot"></footer>
 <script>
@@ -381,11 +390,11 @@ function notesList() {
     const ns = byDate[d.date] || [];
     const link = ns.length ? ns.map(n => `<a href="#note-${esc(n.id)}">${esc(n.title)}</a>`).join('<br>')
       : `<span class="mut">${esc(d.files_note || '노트 없음')}</span>`;
-    return `<tr><td><b>${esc(d.day)}일차</b><br><span class="mut">${esc(d.date)}</span></td><td>${(d.areas || []).map(esc).join(' · ')}</td><td>${link}</td></tr>`; }).join('');
+    return `<tr id="nd-${esc(d.date)}"><td><b>${esc(d.day)}일차</b><br><span class="mut">${esc(d.date)}</span></td><td>${(d.areas || []).map(esc).join(' · ')}</td><td>${link}</td></tr>`; }).join('');
   const extra = D.notes.filter(n => n.kind !== 'lesson');
   return `<h1>수업 노트</h1>
     ${D.words.length ? `<div class="row"><a class="btn" href="#words">단어장 ${D.words.length}개 →</a><span class="mut">프로그래밍하며 꼭 외울 단어</span></div>` : ''}
-    ${D.days.length ? `<div class="scroll"><table class="stack"><thead><tr><th>일차</th><th>다룬 영역</th><th>복습 노트</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+    ${D.days.length ? `<div class="scroll" data-jump="수업 일차"><table class="stack"><thead><tr><th>일차</th><th>다룬 영역</th><th>복습 노트</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
     ${extra.length ? `<h2>독립 예제</h2><div class="list">${extra.map(n =>
       `<a class="card" href="#note-${esc(n.id)}"><div class="kick">${kindTag(n.kind)} ${esc(n.topic)}</div><h3>${esc(n.title)}</h3></a>`).join('')}</div>` : ''}
     <h2>독립 실험실</h2><div class="list">${SOLO.length ? SOLO.map(t =>
@@ -428,7 +437,7 @@ function noteView(id) {
     <details><summary>계산 펼치기</summary><ol>${(c.steps||[]).map(s => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(c.takeaway)}</p></details></section>
   ${cd.snippet ? `<section class="sec"><h2><i>코드</i>배운 문법으로 읽기</h2><pre><code>${hl(cd.snippet)}</code></pre>
     <ol>${(cd.walk||[]).map(w => `<li>${hlInline(w)}</li>`).join('')}</ol></section>` : ''}
-  ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=fbe5ddc6#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
+  ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=d6d1b2ae#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
   <section class="sec"><h2><i>5</i>내가 다시 만들 수 있나?</h2><p>${esc(x.prompt)}</p>
     ${(x.hints||[]).map((h, i) => `<details><summary>힌트 ${i + 1}</summary><p>${esc(h)}</p></details>`).join('')}
     <details><summary>정답 펼치기</summary><pre><code>${hl(x.answer)}</code></pre><p>${esc(x.answer_explain)}</p></details>
@@ -492,7 +501,7 @@ function dailyList() {
     const wT = fitToText(packRows(parts.length, e.date + 't', RT, 4), lens, 4, RT);
     const wM = fitToText(packRows(parts.length, e.date + 'm', RM, 2), lens, 2, RM);
     const tiles = parts.map(([inner, href, tone], i) => tile(inner, {w: widths[i], wt: wT[i], wm: wM[i], h: 1, href, tone})).join('');
-    B.push(`<section class="edbox"><a class="edhead" href="#daily-${esc(e.date)}">${esc(e.date)}</a>${e.status === 'failed' ? ' <span class="tag">수집 실패</span>' : ''}<div class="bento">${tiles}</div></section>`);
+    B.push(`<section class="edbox" id="ed-${esc(e.date)}"><a class="edhead" href="#daily-${esc(e.date)}">${esc(e.date)}</a>${e.status === 'failed' ? ' <span class="tag">수집 실패</span>' : ''}<div class="bento">${tiles}</div></section>`);
   });
   const legend = FACES.map(([k, n, l]) => `<span style="color:${FACE_COLOR[k]}">■ ${n} ${l}</span>`).join(' · ');
   return `<h1>AI 데일리</h1><p class="mut">${legend}</p>${B.join('')}`;
@@ -547,6 +556,43 @@ function side(label, s) {
   return `<div class="side"><b>${label}</b> <span class="mut">발표일 ${esc(s.date)}</span><p>${esc(s.what)}</p>${u ? `<a href="${u}" target="_blank" rel="noopener">공식 원문: ${esc(s.source_name)}</a>` : ''}</div>`;
 }
 
+// 바로가기 달력: 날짜마다 그 줄(id=pre+날짜)로 내려간다. 월~금만, 최근 달이 위
+function jumpCal(dates, pre) {
+  const has = new Set(dates.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d || '')));
+  return [...new Set([...has].map(d => d.slice(0, 7)))].sort().reverse().map(m => {
+    const y = +m.slice(0, 4), mo = +m.slice(5, 7), n = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    let c = '', first = true;
+    for (let d = 1; d <= n; d++) {
+      const wd = new Date(Date.UTC(y, mo - 1, d)).getUTCDay(); if (wd === 0 || wd === 6) continue;
+      if (first) { c += '<span></span>'.repeat(wd - 1); first = false; }
+      const k = `${m}-${String(d).padStart(2, '0')}`;
+      c += has.has(k) ? `<button type="button" data-id="${pre}${k}" title="${k}">${d}</button>` : `<span>${d}</span>`;
+    }
+    return `<i>${y}년 ${mo}월</i><div class="jc">${[...'월화수목금'].map(w => `<em>${w}</em>`).join('')}${c}</div>`;
+  }).join('');
+}
+// 오른쪽 바로가기: 그린 화면의 h2·[data-jump] 요소(와 달력)로 매번 새로 만든다 — 노트·마감판·실험이 늘면 저절로 반영된다
+function buildJump(root, top = '') {
+  const nav = document.getElementById('jump'); if (!nav) return;
+  const T = [...root.querySelectorAll('h2, [data-jump]')];
+  const label = el => el.dataset.jump || [...el.childNodes].map(n => n.textContent.trim()).filter(Boolean).join(' ').replace(/^\/\/\s*/, '');
+  if (T.length < 2 && !top) { nav.innerHTML = ''; nav._t = []; return; }
+  nav.innerHTML = `<b>// 바로가기</b>${top}` + T.map((el, i) => `<button type="button" data-to="${i}"${el.dataset.jl ? ' class="l2"' : ''}>${esc(label(el))}</button>`).join('');
+  nav._t = T; markJump();
+}
+function markJump() {
+  const nav = document.getElementById('jump'); if (!nav?._t) return;
+  let on = null, best = -Infinity;   // 화면 위쪽을 이미 지난 것 중 가장 가까운 것(달력은 문서 순서와 다르므로 위치로 고른다)
+  nav.querySelectorAll('button').forEach(b => { const el = b.dataset.id ? document.getElementById(b.dataset.id) : nav._t[+b.dataset.to];
+    b.classList.remove('on'); const t = el ? el.getBoundingClientRect().top : Infinity; if (t <= 120 && t > best) { best = t; on = b; } });
+  on?.classList.add('on');
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('#jump button'); if (!b) return;
+  const nav = document.getElementById('jump'), el = b.dataset.id ? document.getElementById(b.dataset.id) : nav._t[+b.dataset.to];
+  el?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+});
+addEventListener('scroll', markJump, {passive: true});
 let lastHash = null;
 function route(fromDb) {
   const h = (location.hash || '#home').slice(1);
@@ -562,6 +608,7 @@ function route(fromDb) {
   else if (h.startsWith('daily-')) { top = 'daily'; html = dailyView(h.slice(6)); }
   else html = home();
   app.innerHTML = html;
+  buildJump(app, h === 'daily' ? jumpCal(D.editions.map(e => e.date), 'ed-') : h === 'notes' ? jumpCal(D.days.map(d => d.date), 'nd-') : '');
   document.querySelectorAll('header nav a').forEach(a => { if (a.dataset.r === top) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (!fromDb && lastHash !== h) window.scrollTo(0, 0);
   lastHash = h;

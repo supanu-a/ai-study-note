@@ -185,13 +185,13 @@ a.tile:active,.tabs a:active,.btn:active{transform:scale(.94);transition:transfo
     <a href="#home" data-r="home">home</a>
     <a href="#notes" data-r="notes">notes</a>
     <a href="#daily" data-r="daily">daily</a>
-    <a href="lab.html?v=6d7209be">lab</a>
+    <a href="lab.html?v=b097d109">lab</a>
   </nav>
 </div></header>
 <main id="app"><p class="mut">불러오는 중…</p></main>
 <footer id="foot"></footer>
 <script>
-const LAB_IDS = new Set(["2026-12-03-ml-26-random-forest-vote", "2026-12-02-ml-25-tp-fn-recall", "2026-12-02-ml-25-stratify", "2026-12-02-gini-standalone", "2026-12-01-ml-24-fit-predict", "2026-11-30-d23-coin-circularity", "2026-11-26-d22-chart-excel", "2026-11-25-d21-pandas-quality", "2026-11-24-d20-pandas-groupby-csv", "2026-11-23-d19-pandas-series-df", "2026-11-20-d18-canvas-gray-bbox", "2026-11-19-d17-pillow-thumbnail-menu", "2026-11-18-d16-tk-signup-center", "2026-11-17-d15-tk-fare-grid", "2026-11-16-d14-perspective-sharpen-tk", "2026-11-13-d12-threshold-morph-contour", "2026-11-12-d11-seed-noise-blur", "2026-11-11-d10-color-stack", "2026-11-10-d09-numpy-basics", "2026-11-09-d08-file-csv", "2026-11-06-d07-dict-date", "2026-11-05-d06-regex-exception", "2026-11-04-d05-return-change", "2026-11-03-d04-func-slice-sort", "2026-11-02-d03-while-list", "2026-10-30-d02-loop-count-sum", "2026-10-29-d01-movie-fare"]);   // 실험실(lab.html)에 실험이 있는 노트
+const LAB_IDS = new Set(["2026-12-07-ml-28-preprocess-pipeline", "2026-12-03-ml-26-random-forest-vote", "2026-12-02-ml-25-tp-fn-recall", "2026-12-02-ml-25-stratify", "2026-12-02-gini-standalone", "2026-12-01-ml-24-fit-predict", "2026-11-30-d23-coin-circularity", "2026-11-26-d22-chart-excel", "2026-11-25-d21-pandas-quality", "2026-11-24-d20-pandas-groupby-csv", "2026-11-23-d19-pandas-series-df", "2026-11-20-d18-canvas-gray-bbox", "2026-11-19-d17-pillow-thumbnail-menu", "2026-11-18-d16-tk-signup-center", "2026-11-17-d15-tk-fare-grid", "2026-11-16-d14-perspective-sharpen-tk", "2026-11-13-d12-threshold-morph-contour", "2026-11-12-d11-seed-noise-blur", "2026-11-11-d10-color-stack", "2026-11-10-d09-numpy-basics", "2026-11-09-d08-file-csv", "2026-11-06-d07-dict-date", "2026-11-05-d06-regex-exception", "2026-11-04-d05-return-change", "2026-11-03-d04-func-slice-sort", "2026-11-02-d03-while-list", "2026-10-30-d02-loop-count-sum", "2026-10-29-d01-movie-fare"]);   // 실험실(lab.html)에 실험이 있는 노트
 
 {
 const $ = s => document.querySelector(s);
@@ -425,7 +425,7 @@ function noteView(id) {
     <details><summary>계산 펼치기</summary><ol>${(c.steps||[]).map(s => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(c.takeaway)}</p></details></section>
   ${cd.snippet ? `<section class="sec"><h2><i>코드</i>배운 문법으로 읽기</h2><pre><code>${hl(cd.snippet)}</code></pre>
     <ol>${(cd.walk||[]).map(w => `<li>${hlInline(w)}</li>`).join('')}</ol></section>` : ''}
-  ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=6d7209be#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
+  ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=b097d109#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
   <section class="sec"><h2><i>5</i>내가 다시 만들 수 있나?</h2><p>${esc(x.prompt)}</p>
     ${(x.hints||[]).map((h, i) => `<details><summary>힌트 ${i + 1}</summary><p>${esc(h)}</p></details>`).join('')}
     <details><summary>정답 펼치기</summary><pre><code>${hl(x.answer)}</code></pre><p>${esc(x.answer_explain)}</p></details>

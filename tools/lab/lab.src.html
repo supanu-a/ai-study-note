@@ -794,6 +794,36 @@ EX.push({id: '2026-12-04-ml-27-knn', note: false, side: true, free: 'knn.html', 
         s.w ? '가중 투표에서는 가까운 이웃 하나가 먼 이웃 여럿을 이길 수 있습니다. 그래서 k가 커도 경계가 덜 뭉개져요.' : '‘거리 가중’으로 바꾸면 k를 크게 해도 가까운 이웃의 말이 더 크게 반영됩니다.']) +
       `<p>아래 막대는 점을 하나씩 빼고 나머지 ${n - 1}개로 그 점을 맞혀 본 비율입니다. 지금 설정에서는 <b>k=${best}</b>일 때 가장 높아요(${kLoo(s, best)}/${n}). 실제로 k를 고를 때도 이렇게 학습에 쓰지 않은 점으로 확인합니다.</p>`; }});
 
+/* 28 원-핫 vs 번호 — 순서 없는 글자 범주를 숫자로 바꾸는 두 방법과 거리 */
+const PLC = ['창가', '거실', '베란다'], PORD = [['창가', '거실', '베란다'], ['거실', '베란다', '창가'], ['베란다', '창가', '거실']];
+function penc(s, place) { return s.enc === 'num' ? [PORD[s.ord].indexOf(place) + 1] : PLC.map(c => place === c ? 1 : 0); }
+function pdist(p, q) { let t = 0; p.forEach((v, i) => t += (v - q[i]) ** 2); return Math.round(Math.sqrt(t) * 100) / 100; }
+const plist = v => '[' + v.join(', ') + ']';
+EX.push({id: '2026-12-07-ml-28-preprocess-pipeline', g: 3, day: '28일차', t: '원-핫 vs 번호: 위치 사이 거리가 달라진다',
+  q: '창가·거실·베란다에 1·2·3 번호를 붙이면, KNN이 보는 위치 사이 거리는 공평할까?', hint: '바꾸는 방법과 두 위치를 골라 보세요. 번호 방식에서는 번호 붙이는 순서도 바꿔 보세요.',
+  controls: [{k: 'enc', type: 'choice', label: '글자를 숫자로 바꾸는 방법', def: 'num', options: [['num', '번호 붙이기'], ['oh', '원-핫 (칸 3개)']]},
+             {k: 'ord', type: 'choice', label: '번호 붙이는 순서 (번호 방식만)', def: 0, options: PORD.map((o, i) => [i, o.map((c, j) => `${c}=${j + 1}`).join(', ')])},
+             {k: 'a', type: 'choice', label: '위치 A', def: '창가', options: PLC.map(c => [c, c])},
+             {k: 'b', type: 'choice', label: '위치 B', def: '베란다', options: PLC.map(c => [c, c])}],
+  viz(s) { const pairs = [[0, 1], [1, 2], [0, 2]].map(([i, j]) => [PLC[i], PLC[j]]);
+    const on = ([x, y]) => (x === s.a && y === s.b) || (x === s.b && y === s.a);
+    return bars(pairs.map(pr => [`${pr[0]}–${pr[1]}`, pdist(penc(s, pr[0]), penc(s, pr[1])), on(pr) ? '#ffe600' : '#00e5ff']), {max: 2.2, fmt: pyF, label: '위치 쌍마다 거리'}) +
+      `<p class="q" style="margin:4px 0 0">막대 = 두 위치 사이 거리 · 노랑 = 지금 고른 A–B</p>`; },
+  stats(s) { const ds = [[0, 1], [1, 2], [0, 2]].map(([i, j]) => pdist(penc(s, PLC[i]), penc(s, PLC[j])));
+    return [[`${s.a} →`, plist(penc(s, s.a))], [`${s.b} →`, plist(penc(s, s.b))], ['A–B 거리', pyF(pdist(penc(s, s.a), penc(s, s.b))), 1], ['세 쌍 거리', ds.every(d => d === ds[0]) ? '모두 같음' : '서로 다름']]; },
+  code: s => [
+    ...(s.enc === 'num' ? [`»order = [${PORD[s.ord].map(c => `"${c}"`).join(', ')}]   # 이 순서로 1, 2, 3 번호`, '', 'def encode(place):', '    return [order.index(place) + 1]   # index: 리스트에서 몇 번째인지(0부터)']
+      : ['places = ["창가", "거실", "베란다"]', '', 'def encode(place):   # 원-핫: 칸 3개 중 해당 칸만 1', '    row = []', '    for c in places:', '        if place == c:', '            row.append(1)', '        else:', '            row.append(0)', '    return row']),
+    '', 'def dist(p, q):', '    total = 0', '    for i in range(len(p)):', '        total += (p[i] - q[i]) ** 2', '    return round(total ** 0.5, 2)', '',
+    `»a = "${s.a}"`, `»b = "${s.b}"`, 'print(encode(a), encode(b))', 'print(dist(encode(a), encode(b)))'],
+  out(s) { return `${plist(penc(s, s.a))} ${plist(penc(s, s.b))}\n${pyF(pdist(penc(s, s.a), penc(s, s.b)))}`; },
+  why(s) { const d = pdist(penc(s, s.a), penc(s, s.b));
+    return `<p><b>${s.a} ${plist(penc(s, s.a))}, ${s.b} ${plist(penc(s, s.b))}:</b> 거리는 <b>${pyF(d)}</b>입니다.</p>` +
+      (s.a === s.b ? '<p>같은 위치라 거리는 0이에요. A와 B를 다르게 골라 보세요.</p>' :
+       s.enc === 'num' ? `<p>번호 방식에서는 세 쌍의 거리가 1.0, 1.0, 2.0으로 다릅니다. 번호 순서를 바꾸면 <b>어느 쌍이 ‘두 배 먼지’도 바뀌어요.</b> 위치에는 원래 순서가 없는데 번호가 가짜 순서와 크기를 만든 것입니다. 거리로 이웃을 고르는 KNN은 이 가짜 거리를 그대로 믿어요.</p>`
+       : '<p>원-핫에서는 어느 두 위치를 골라도 거리가 1.41(√2)로 같습니다. 위치마다 자기 칸만 1이라 칸 사이에 크고 작음이 없기 때문이에요.</p>') +
+      '<p>순서가 없는 글자 범주는 원-핫으로 바꾸고, 번호는 ‘작음 < 보통 < 큼’처럼 진짜 순서가 있을 때만 씁니다. 사이킷런에서는 OneHotEncoder가 이 일을 하고, 파이프라인에 넣으면 학습 때 본 범주 목록을 기억합니다.</p>'; }});
+
 /* ======================================================================
    화면
    ====================================================================== */

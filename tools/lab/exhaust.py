@@ -67,3 +67,17 @@ for s, (code, o) in zip(ks, jk):
     with contextlib.redirect_stdout(buf): exec(code, {})
     if buf.getvalue().rstrip('\n') != o: bad3 += 1; print('knn', s, repr(buf.getvalue()), repr(o)) if bad3 < 5 else None
 print('checked', len(ks), 'bad', bad3)
+
+# 28 원-핫 vs 번호: 모든 조합의 코드를 실제로 실행해 출력 비교
+P = ['창가', '거실', '베란다']
+ps = [{'enc': e, 'ord': o, 'a': a, 'b': b} for e in ['num', 'oh'] for o in range(3) for a in P for b in P]
+with sync_playwright() as pw:
+    b = pw.chromium.launch(); pg = b.new_page(); pg.goto(__import__('pathlib').Path('site/lab.html').resolve().as_uri())
+    jp = pg.evaluate("([id, ss]) => ss.map(s => { const e = window.__LAB.byId[id]; return [e.code(s).map(l => l.replace(/^»/, '')).join('\\n'), e.out(s)]; })", ['2026-12-07-ml-28-preprocess-pipeline', ps])
+    b.close()
+bad4 = 0
+for s, (code, o) in zip(ps, jp):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf): exec(code, {})
+    if buf.getvalue().rstrip('\n') != o: bad4 += 1; print('onehot', s, repr(buf.getvalue()), repr(o))
+print('checked', len(ps), 'bad', bad4)

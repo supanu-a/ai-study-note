@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KNN 실험실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Overpass:wght@400;700;800&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 차분한 실험 노트, 설명은 짧게, 손으로 만지는 것이 주인공
    IDEA: 측량 지도 — 각 클래스가 차지한 '영토'와 국경선
    PICTURE: 결정 경계가 칠해진 큰 평면 + 탐색 핀과 K개 이웃까지의 선
-   COLOUR and TYPE: 지도 바탕 #fbfbf2, 바다 #bfe3ee, 잉크 #13242e, 클래스 마젠타/프러시안/갈색 · Overpass + IBM Plex Sans KR
+   COLOUR and TYPE: 지도 바탕 #fbfbf2, 바다 #bfe3ee, 잉크 #13242e, 클래스 마젠타/프러시안/갈색 · "IBM Plex Mono" + IBM Plex Sans KR
    LAYOUT: 평면 왼쪽 크게, 조작 패널 오른쪽, 아래 바다색 띠에 K별 정확도 그래프 */
 :root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e3eef2);--sea:light-dark(#bfe3ee,#12303d);--mut:light-dark(#48606b,#9db5bf);--line:light-dark(#13242e2e,#e3eef22e);--c0:light-dark(#d6127e,#ff5aa8);--c1:light-dark(#0b6fa8,#52b6f0);--c2:light-dark(#a8551b,#e8954f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Mono",'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
 .in{max-width:1240px;margin:0 auto}
 h1,h2{font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
@@ -25,8 +25,31 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--c1);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* 사이트 테마 덮어쓰기: index.html·lab.html과 같은 순검정·흰 글자, 노랑·시안·연두·마젠타, 제목·라벨 IBM Plex Mono */
+:root:root{color-scheme:dark;--y:#ffe600;--cy:#00e5ff;--gr:#7cff6b;--mg:#ff4fd8;--mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,monospace;--bg:#000;--ink:#fff;--sea:#000;--mut:#fff;--line:rgba(255,255,255,.28);--c0:#ff4fd8;--c1:#00e5ff;--c2:#ffe600}
+html,html body{background:#000;color:#fff}
+html body{font-family:"IBM Plex Sans KR",system-ui,sans-serif}
+html body h1,html body h2,html body h3{font-family:var(--mono);font-weight:600;letter-spacing:-.01em}
+html body h1::before{content:"> ";color:var(--y)}html body h2{color:var(--y)}
+html body .home{font-family:var(--mono);font-weight:600;color:var(--cy);text-decoration:none}html body .home:hover{color:var(--y)}
+html body button{font-family:var(--mono)}
+html body input[type=range]{accent-color:var(--y)}
+html body :focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+header.site{position:sticky;top:0;z-index:50;view-transition-name:hdr;background:#000;border-bottom:2px solid #fff;padding:0;margin:0}
+header.site .sbar{max-width:1080px;margin:0 auto;padding:8px max(4vw,14px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header.site nav{display:flex;gap:4px;flex-wrap:wrap}
+header.site a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:4px;text-decoration:none;color:#fff;font-family:var(--mono);font-weight:600;font-size:16px}
+header.site a::before{content:"~/";color:var(--cy)}header.site a:hover,header.site a[aria-current=page]{background:var(--y);color:#000}header.site a:hover::before,header.site a[aria-current=page]::before{color:#000}
+header.site a.logo{margin-right:auto;padding:0;min-height:0;background:none}header.site a.logo::before{content:none}
+header.site strong{font-family:var(--mono);font-size:17px;font-weight:700;color:#fff}header.site strong::before{content:"ai";color:var(--y)}header.site strong::after{content:"_";color:var(--y);animation:sblink 1s steps(1) infinite}@keyframes sblink{50%{opacity:0}}
+@media(max-width:600px){header.site strong{font-size:15px}header.site a{padding:0 9px;font-size:14px}}
+@view-transition{navigation:auto}
+@media (prefers-reduced-motion:reduce){header.site strong::after{animation:none}}
+html body .panel{border:1.5px solid #fff}html body .panel[style],html body .band[style]{}</style>
 </head>
 <body>
+<header class="site"><div class="sbar"><a class="logo" href="index.html#home" aria-label="홈으로"><strong>_study.py</strong></a><nav aria-label="주 메뉴"><a href="index.html#home">home</a><a href="index.html#notes">notes</a><a href="index.html#words">words</a><a href="index.html#daily">daily</a><a href="lab.html#solo" aria-current="page">lab</a></nav></div></header>
 
 <style>
 .top{padding-bottom:0}

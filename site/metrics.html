@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MAE · MSE · RMSE · R² 한눈에</title>
-<meta name="claude:search" content="회귀 모델의 평가 지표 MAE, MSE, RMSE, R²(결정계수)를 초보자용으로 설명하는 학습 페이지. 예측 점수 슬라이더를 움직이면 네 지표가 실시간으로 계산되고, 비교표, 계산 예시, 시험 포인트, 간단한 퀴즈가 이어진다. 흰 바탕에 채점용 빨간 펜 색을 쓴 시험지 같은 모양.">
+<meta name="claude:search" content="AI 공부 노트 사이트와 같은 검정 바탕 터미널 테마. 회귀 모델의 평가 지표 MAE, MSE, RMSE, R²(결정계수)를 초보자용으로 설명하는 학습 페이지. 예측 점수 슬라이더를 움직이면 네 지표가 실시간으로 계산되고, 비교표, 계산 예시, 시험 포인트, 간단한 퀴즈가 이어진다. 흰 바탕에 채점용 빨간 펜 색을 쓴 시험지 같은 모양.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Archivo:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 차분한 시험 대비 노트, 군더더기 없이 정확하게
    IDEA: 빨간 펜으로 채점하는 시험지 — 오차는 채점 표시
    PICTURE: 예측 슬라이더와 크게 뜨는 세 지표, 오차 막대
-   COLOUR and TYPE: 흰 종이, 검정 잉크, 채점 빨강 #e4002b, 회색 하나 / IBM Plex Sans KR + Archivo 숫자
+   COLOUR and TYPE: 흰 종이, 검정 잉크, 채점 빨강 #e4002b, 회색 하나 / IBM Plex Sans KR + "IBM Plex Mono" 숫자
    LAYOUT: 왼쪽 정렬, 굵은 상단 선, 조작판을 첫 화면에 */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f1f1f1);--sub:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdcdc,#2c2c2c);--soft:light-dark(#f4f4f2,#181818);--red:light-dark(#e4002b,#ff4d6a);--teal:light-dark(#0f6e56,#5dcaa5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -20,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex San
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
 h1,h2{font-weight:700;line-height:1.15;text-wrap:balance;margin:0}
 h2{font-size:clamp(24px,3vw,32px);border-top:4px solid var(--ink);padding-top:14px;margin-bottom:18px}
-.num{font-family:Archivo,"IBM Plex Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+.num{font-family:"IBM Plex Mono","IBM Plex Sans KR",sans-serif;font-variant-numeric:tabular-nums}
 .sub{color:var(--sub)}
 button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
 button:hover{background:var(--soft)}button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -29,8 +29,32 @@ button:hover{background:var(--soft)}button:focus-visible,input:focus-visible{out
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:7em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--sub);white-space:normal}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>
+/* 사이트 테마 덮어쓰기: index.html·lab.html과 같은 순검정·흰 글자, 노랑·시안·연두·마젠타, 제목·라벨 IBM Plex Mono */
+:root:root{color-scheme:dark;--y:#ffe600;--cy:#00e5ff;--gr:#7cff6b;--mg:#ff4fd8;--mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,monospace;--bg:#000;--ink:#fff;--sub:#fff;--line:rgba(255,255,255,.28);--soft:#111;--red:#ff4fd8;--teal:#7cff6b}
+html,html body{background:#000;color:#fff}
+html body{font-family:"IBM Plex Sans KR",system-ui,sans-serif}
+html body h1,html body h2,html body h3{font-family:var(--mono);font-weight:600;letter-spacing:-.01em}
+html body h1::before{content:"> ";color:var(--y)}html body h2{color:var(--y)}
+html body .home{font-family:var(--mono);font-weight:600;color:var(--cy);text-decoration:none}html body .home:hover{color:var(--y)}
+html body button{font-family:var(--mono)}
+html body input[type=range]{accent-color:var(--y)}
+html body :focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+header.site{position:sticky;top:0;z-index:50;view-transition-name:hdr;background:#000;border-bottom:2px solid #fff;padding:0;margin:0}
+header.site .sbar{max-width:1080px;margin:0 auto;padding:8px max(4vw,14px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header.site nav{display:flex;gap:4px;flex-wrap:wrap}
+header.site a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:4px;text-decoration:none;color:#fff;font-family:var(--mono);font-weight:600;font-size:16px}
+header.site a::before{content:"~/";color:var(--cy)}header.site a:hover,header.site a[aria-current=page]{background:var(--y);color:#000}header.site a:hover::before,header.site a[aria-current=page]::before{color:#000}
+header.site a.logo{margin-right:auto;padding:0;min-height:0;background:none}header.site a.logo::before{content:none}
+header.site strong{font-family:var(--mono);font-size:17px;font-weight:700;color:#fff}header.site strong::before{content:"ai";color:var(--y)}header.site strong::after{content:"_";color:var(--y);animation:sblink 1s steps(1) infinite}@keyframes sblink{50%{opacity:0}}
+@media(max-width:600px){header.site strong{font-size:15px}header.site a{padding:0 9px;font-size:14px}}
+@view-transition{navigation:auto}
+html body .top{border-top:0}html body .nav a,html body .home{text-decoration-color:var(--mg)}html body .m .v{font-size:clamp(22px,2.6vw,32px);font-family:var(--mono)}html body .m{border:1.5px solid #fff;background:#000}
+@media (prefers-reduced-motion:reduce){header.site strong::after{animation:none}}
+html body .num,html body code,html body .exam li::before{font-family:var(--mono)}html body .m.r2{background:#000}</style>
 </head>
 <body>
+<header class="site"><div class="sbar"><a class="logo" href="index.html#home" aria-label="홈으로"><strong>_study.py</strong></a><nav aria-label="주 메뉴"><a href="index.html#home">home</a><a href="index.html#notes">notes</a><a href="index.html#words">words</a><a href="index.html#daily">daily</a><a href="lab.html#solo" aria-current="page">lab</a></nav></div></header>
 
 <style>
 .top{border-top:10px solid var(--ink);padding-bottom:8px}
@@ -107,7 +131,7 @@ table{width:100%;border-collapse:collapse}
 th,td{padding:12px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
 th{font-weight:500;color:var(--sub);font-size:14px;border-bottom:2px solid var(--ink)}
 td:first-child{font-weight:700;white-space:nowrap}
-code{font-family:Archivo,monospace;background:var(--soft);padding:2px 6px;border-radius:4px;white-space:nowrap}
+code{font-family:"IBM Plex Mono",monospace;background:var(--soft);padding:2px 6px;border-radius:4px;white-space:nowrap}
 .tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:4px;background:var(--soft)}
 </style>
 <section class="band" id="table">
@@ -143,7 +167,7 @@ code{font-family:Archivo,monospace;background:var(--soft);padding:2px 6px;border
 <style>
 .exam{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:e}
 .exam li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start;font-size:17px}
-.exam li::before{counter-increment:e;content:counter(e);font-family:Archivo;font-weight:800;font-size:22px;color:var(--red);border:2px solid var(--red);border-radius:50%;width:36px;height:36px;display:grid;place-items:center}
+.exam li::before{counter-increment:e;content:counter(e);font-family:"IBM Plex Mono";font-weight:800;font-size:22px;color:var(--red);border:2px solid var(--red);border-radius:50%;width:36px;height:36px;display:grid;place-items:center}
 </style>
 <section class="band" id="exam">
 <h2>시험에 잘 나오는 포인트</h2>

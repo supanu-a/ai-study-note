@@ -185,7 +185,7 @@ a.tile:active,.tabs a:active,.btn:active{transform:scale(.94);transition:transfo
     <a href="#home" data-r="home">home</a>
     <a href="#notes" data-r="notes">notes</a>
     <a href="#daily" data-r="daily">daily</a>
-    <a href="lab.html?v=cdf5d7d8">lab</a>
+    <a href="lab.html?v=fbe5ddc6">lab</a>
   </nav>
 </div></header>
 <main id="app"><p class="mut">불러오는 중…</p></main>
@@ -209,6 +209,7 @@ const KIND = {lesson:['수업 노트',''], standalone:['독립 예제','hot'], l
 const SOLO = [
   {href:'knn.html', topic:'27일차 · 머신러닝', title:'KNN 실험실: 점을 직접 찍어 보는 최근접 이웃 분류', desc:'점을 찍고 지우며 k·거리 척도·투표 방식·특성 스케일에 따라 결정 경계와 k별 정확도가 어떻게 바뀌는지 봅니다.'},
   {href:'regression.html', topic:'29일차 · 머신러닝', title:'회귀분석 실험실: 점들 사이에 가장 잘 맞는 직선 찾기', desc:'점을 찍고 끌며 내가 그은 직선과 최소제곱 최적선을 비교하고, 잔차 제곱·R²·예측값이 어떻게 바뀌는지 봅니다.'},
+  {href:'linreg.html', topic:'29일차 · 머신러닝', title:'선형회귀 실험실: 가동시간으로 생산비용 예측하기', desc:'기계 가동시간 10개 데이터에 맞춘 회귀직선을 보며 예측값을 읽고, 기울기·절편을 직접 움직여 오차가 어떻게 바뀌는지 그래프·표와 함께 한 화면에서 봅니다.'},
   {href:'metrics.html', topic:'29일차 · 머신러닝', title:'회귀 평가 지표 실험실: MAE · MSE · RMSE · R²', desc:'예측 점수를 슬라이더로 바꾸며 네 지표가 어떻게 움직이는지 보고, 큰 오차 하나에 RMSE만 커지고 R²가 음수까지 떨어지는 장면을 확인합니다.'},
   {href:'quartile.html', topic:'통계 · 기초', title:'사분위수 실험실: 줄 세우고 칸막이 3개 꽂기', desc:'키 순으로 선 사람들과 박스플롯을 나란히 보며 Q1·중앙값·Q3·IQR과 이상치가 인원 추가·삭제에 따라 어떻게 바뀌는지 봅니다.'},
 ];
@@ -427,7 +428,7 @@ function noteView(id) {
     <details><summary>계산 펼치기</summary><ol>${(c.steps||[]).map(s => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(c.takeaway)}</p></details></section>
   ${cd.snippet ? `<section class="sec"><h2><i>코드</i>배운 문법으로 읽기</h2><pre><code>${hl(cd.snippet)}</code></pre>
     <ol>${(cd.walk||[]).map(w => `<li>${hlInline(w)}</li>`).join('')}</ol></section>` : ''}
-  ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=cdf5d7d8#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
+  ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=fbe5ddc6#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
   <section class="sec"><h2><i>5</i>내가 다시 만들 수 있나?</h2><p>${esc(x.prompt)}</p>
     ${(x.hints||[]).map((h, i) => `<details><summary>힌트 ${i + 1}</summary><p>${esc(h)}</p></details>`).join('')}
     <details><summary>정답 펼치기</summary><pre><code>${hl(x.answer)}</code></pre><p>${esc(x.answer_explain)}</p></details>

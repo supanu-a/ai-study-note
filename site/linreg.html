@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>선형회귀 실험실 · AI 공부 노트</title>
+<meta name="claude:search" content="AI 공부 노트 사이트와 같은 검정 바탕 터미널 테마. 기계 가동시간과 생산비용 데이터 10개로 단순 선형회귀를 한 화면에서 보여주는 인터랙티브 대시보드. 산점도와 회귀직선, 슬라이더 조작판, 점별 예측값과 잔차 표가 한 화면에 함께 있어 슬라이더를 움직이면 그래프와 표가 동시에 바뀐다. 기울기와 절편을 직접 맞춰 오차를 비교하고 파이썬 scikit-learn 코드도 볼 수 있다. 회귀분석, 최소제곱법 학습 도구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 초급자 옆에서 같이 손으로 굴려 보는 실험 노트 (실험실과 같은 목소리)
+   IDEA: 에디터 옆 실험대 — 슬라이더를 움직이면 그래프·조작판·표가 한 화면에서 같이 바뀐다
+   PICTURE: 큰 산점도 + 흰 회귀직선 + 잔차, 노랑 예측 바늘, 시안 점선은 내 직선
+   COLOUR/TYPE: 메인 사이트·실험실과 같은 순검정·흰 글자, 노랑·시안·연두·마젠타 / 제목·라벨 IBM Plex Mono
+   LAYOUT: 실험실과 같은 머리글, 넓으면 100vh 한 화면 그리드, 좁으면 그래프→조작판→표 */
+:root{color-scheme:dark;--bg:#000;--panel:#000;--ink:#fff;--mut:#fff;--line:#fff;--y:#ffe600;--c:#00e5ff;--g:#7cff6b;--m:#ff4fd8;--acc:#ffe600;--blue:#00e5ff;--mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}.mut{color:var(--ink)}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--y);font-size:16px}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;view-transition-name:hdr;background:#000;border-bottom:2px solid #fff}
+.bar{max-width:1080px;margin:0 auto;padding:8px max(4vw,14px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar nav{display:flex;gap:4px;flex-wrap:wrap}
+.bar a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:4px;text-decoration:none;color:#fff;font-family:var(--mono);font-weight:600}
+.bar a::before{content:"~/";color:var(--c)}.bar a:hover,.bar a[aria-current=page]{background:var(--y);color:#000}.bar a:hover::before,.bar a[aria-current=page]::before{color:#000}
+.bar a.logo{margin-right:auto;padding:0;min-height:0;background:none}.bar a.logo::before{content:none}
+.bar strong{font-family:var(--mono);font-size:17px;font-weight:700;color:#fff}.bar strong::before{content:"ai";color:var(--y)}.bar strong::after{content:"_";color:var(--y);animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+@media(max-width:600px){.bar strong{font-size:15px}.bar a{padding:0 9px;font-size:14px}}
+@view-transition{navigation:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="logo" href="index.html#home" aria-label="홈으로"><strong>_study.py</strong></a><nav aria-label="주 메뉴"><a href="index.html#home">home</a><a href="index.html#notes">notes</a><a href="index.html#daily">daily</a><a href="lab.html#solo" aria-current="page">lab</a></nav></div></header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:14px max(4vw,14px);max-width:1080px;margin:0 auto;height:calc(100vh - 62px);min-height:640px}
+.hd{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
+h1{font-family:var(--mono);font-size:clamp(19px,2.2vw,26px);line-height:1.25;margin:0;font-weight:600;text-wrap:balance;letter-spacing:-.01em}h1::before{content:"> ";color:var(--y)}
+.back{flex-basis:100%;font:600 13px var(--mono)}.back a{color:var(--c);text-decoration:none}.back a:hover{color:var(--y)}
+.eq{border:1.5px solid var(--y);color:#fff;border-radius:6px;padding:6px 14px;font:600 15px var(--mono)}.eq b{color:var(--y)}
+.box{background:#000;border:1.5px solid #fff;border-radius:6px}
+#chart{padding:8px}
+.side{padding:14px 16px;display:flex;flex-direction:column;gap:10px;overflow:auto;grid-row:2;grid-column:2}
+.tbl{grid-column:1/-1}
+.sec{border-top:1.5px dashed #fff;padding-top:10px}.sec:first-child{border:0;padding:0}
+.sec h3{margin:0 0 4px;font:600 13px var(--mono);color:var(--y)}.sec h3::before{content:"// ";color:var(--g)}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.big{font:600 28px/1.1 var(--mono);color:var(--y)}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}.kpi b{display:block;font:600 16px var(--mono);color:var(--y)}
+.meter{height:10px;background:#000;border-radius:2px;overflow:hidden;border:1.5px solid #fff;margin:3px 0 6px}
+.meter i{display:block;height:100%;background:var(--blue);transition:width .2s}
+.tog{display:flex;flex-wrap:wrap;gap:6px}
+.tog label{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1.5px solid #fff;border-radius:4px;cursor:pointer;font:600 13px var(--mono);background:#000}.tog label:has(input:checked){border-color:var(--y);color:var(--y)}
+.tog input{width:16px;height:16px;accent-color:var(--y)}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:36px;padding:0 12px;border-radius:4px;border:1.5px solid var(--y);background:var(--y);color:#000;font:600 13px var(--mono);cursor:pointer}
+.btn.ghost{background:#000;color:#fff;border-color:#fff}.btn:hover{box-shadow:3px 3px 0 var(--c)}
+.tbl{padding:8px 10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:4px 5px;text-align:right;border-bottom:1px solid #fff}
+tr:last-child td,tr:last-child th{border-bottom:0}
+th{font:600 12px var(--mono);color:var(--y);text-align:left;white-space:nowrap;position:sticky;left:0;background:#000}
+thead td{font-weight:700;color:var(--ink)}
+td.on{background:var(--y);color:#000!important}
+.pos{color:var(--m)}.neg{color:var(--g)}
+td.sum{font-weight:700;border-left:1.5px solid #fff;color:var(--y)}
+@media(max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:auto;height:auto}.side{grid-row:auto;grid-column:auto}#chart{min-height:340px}}
+</style>
+<div class="app">
+  <header class="hd">
+    <nav class="back"><a href="lab.html#solo">← 실험실 · 독립 실험실</a> · <a href="lab.html#x-2026-12-08-ml-29-regression-metrics">29일차 MAE vs RMSE 실험</a></nav>
+    <h1>가동시간 1시간마다 비용 약 <span class="num" id="hSlope">5,000</span>원 증가</h1>
+    <div class="eq num" id="eq"></div>
+  </header>
+
+  <div class="box fig" id="chart"><svg id="svg" role="img" aria-label="가동시간 대비 생산비용 산점도와 회귀직선"></svg></div>
+
+  <aside class="box side">
+    <div class="sec">
+      <h3>예측하기 · 가동시간 <span class="num" id="xLab"></span></h3>
+      <input type="range" id="xs" min="0" max="12" step="0.1" value="5.5" aria-label="가동시간">
+      <div class="big num" id="pred"></div>
+    </div>
+    <div class="sec kpi" id="kpi"></div>
+    <div class="sec">
+      <h3>보기 옵션</h3>
+      <div class="tog">
+        <label><input type="checkbox" id="tRes" checked>잔차 선</label>
+        <label><input type="checkbox" id="tSq">오차 제곱</label>
+        <label><input type="checkbox" id="tMean">평균점</label>
+        <label><input type="checkbox" id="tMy" checked>내 직선</label>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>직접 맞춰보기 <span style="color:var(--c)">(시안 점선)</span></h3>
+      <div class="row"><span>기울기</span><span class="num" id="mVal"></span></div>
+      <input type="range" id="ms" min="0" max="10000" step="50" value="3000" aria-label="내 직선 기울기">
+      <div class="row"><span>절편</span><span class="num" id="bVal"></span></div>
+      <input type="range" id="bs" min="0" max="40000" step="100" value="30000" aria-label="내 직선 절편">
+      <div class="row" style="margin-top:6px"><span>내 직선 오차 점수</span><span class="num" id="myMse"></span></div>
+      <div class="meter"><i id="myBar"></i></div>
+      <div class="row mut"><span>회귀직선 오차 점수 (최소)</span><span class="num" id="bestMse"></span></div>
+      <p class="mut" style="font-size:12px;margin:0 0 6px">오차 점수 = 점마다 (실제 − 예측)²을 구해 평균 낸 값(MSE). 막대가 짧을수록 잘 맞는 직선이에요.</p>
+      <div class="meter"><i id="bestBar" style="background:var(--ink)"></i></div>
+      <div class="btns"><button class="btn" id="snap">정답으로 맞추기</button><button class="btn ghost" id="reset">처음 값</button></div>
+    </div>
+  </aside>
+
+  <div class="box tbl scroll">
+    <table>
+      <thead><tr><th>가동시간</th><td colspan="1"></td></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+.more{max-width:1080px;margin:0 auto;padding:4px max(4vw,14px) 80px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+details.box{padding:12px 16px}summary{cursor:pointer;font:600 15px var(--mono);min-height:32px;display:flex;align-items:center}summary::before{content:"$ ";color:var(--g);margin-right:4px}details[open] summary{color:var(--y)}
+.full{grid-column:1/-1}
+.deriv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:8px}
+.step{display:flex;gap:10px;background:#000;border:1.5px solid #fff;border-radius:6px;padding:12px}
+.step p{margin:4px 0 0;line-height:1.7;font-variant-numeric:tabular-nums}
+.no{flex:none;width:26px;height:26px;border-radius:4px;background:var(--y);color:#000;font-family:var(--mono);display:grid;place-items:center;font-size:13px;font-weight:700}
+.step .a{color:var(--y)}.step .c{color:var(--c)}
+.step:nth-child(3){grid-row:span 2}
+table.mini{font-size:12px;margin-top:6px}table.mini th{color:var(--y)}table.mini th,table.mini td{position:static;background:none;text-align:right;padding:3px 6px;font-variant-numeric:tabular-nums}
+table.mini tr.tot td{font-weight:700;border-top:2px solid var(--y);color:var(--y)}
+pre{background:#000;color:#fff;border:1.5px solid #fff;border-radius:6px;padding:14px;font:13px/1.6 ui-monospace,Menlo,monospace;margin:8px 0 0}
+pre .c{color:var(--c);font-style:italic}pre .k{color:var(--y);font-weight:700}
+@media(max-width:900px){.more{grid-template-columns:1fr}}
+</style>
+<div class="more">
+  <details class="box full" open><summary>이 직선은 어떻게 구했나 · 6단계 계산</summary>
+    <div class="deriv" id="deriv"></div>
+  </details>
+  <details class="box"><summary>파이썬으로 같은 결과 얻기</summary>
+<pre id="code"><span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">from</span> sklearn.linear_model <span class="k">import</span> LinearRegression
+
+X = np.array([[1],[2],[3],[4],[5],[6],[7],[8],[9],[10]])
+y = np.array([25000,31000,34000,41000,45000,
+              49000,56000,59000,66000,70000])
+
+model = LinearRegression().fit(X, y)
+<span class="k">print</span>(model.coef_[0])        <span class="c"># 기울기 ≈ 4993.94</span>
+<span class="k">print</span>(model.intercept_)      <span class="c"># 절편   ≈ 20133.33</span>
+<span class="k">print</span>(model.score(X, y))     <span class="c"># R²     ≈ 0.9967</span>
+<span class="k">print</span>(model.predict([[12]]))  <span class="c"># 12시간 예측 ≈ 80060.6</span></pre>
+    <button class="btn ghost" id="copy" style="margin-top:8px">코드 복사</button>
+  </details>
+</div>
+
+<script>
+{
+const X=[1,2,3,4,5,6,7,8,9,10],Y=[25000,31000,34000,41000,45000,49000,56000,59000,66000,70000],n=X.length;
+const mx=X.reduce((a,b)=>a+b)/n,my=Y.reduce((a,b)=>a+b)/n;
+let sxy=0,sxx=0,sst=0;X.forEach((x,i)=>{sxy+=(x-mx)*(Y[i]-my);sxx+=(x-mx)**2;sst+=(Y[i]-my)**2});
+const m=sxy/sxx,b=my-m*mx,P=X.map(x=>m*x+b),R=Y.map((y,i)=>y-P[i]);
+const sse=R.reduce((a,r)=>a+r*r,0),mse=sse/n,r2=1-sse/sst;
+const f=v=>Math.round(v).toLocaleString('ko-KR'),sg=v=>(v>=0?'+':'')+f(v),$=id=>document.getElementById(id);
+$('hSlope').textContent=f(m);
+$('eq').innerHTML=`생산비용 = <b>${f(m)}원</b> × 가동시간 + ${f(b)}원`;
+$('kpi').innerHTML=[['1시간당 증가 (기울기)',f(m)+'원'],['기본 비용 (절편)',f(b)+'원'],['직선이 맞는 정도 (R²)',(r2*100).toFixed(1)+'%'],['평균 오차 (±)',f(Math.sqrt(mse))+'원']].map(([k,v])=>`<span class="mut">${k}<b class="num">${v}</b></span>`).join('');
+const dx=X.map(x=>x-mx),dy=Y.map(y=>y-my),sst0=sst;
+$('deriv').innerHTML=`
+<div class="step"><span class="no">0</span><div><b>직선 식의 모양</b><p>생산비용 = <b class="a">기울기</b> × 가동시간 + <b class="c">절편</b><br><span class="mut">기울기 = 1시간 늘 때 더 드는 돈 · 절편 = 0시간이어도 드는 기본 비용. 이 두 숫자만 구하면 끝이에요.</span></p></div></div>
+<div class="step"><span class="no">1</span><div><b>평균 구하기</b><p>시간 평균 = (1+2+…+10) ÷ 10 = <b>${mx}시간</b><br>비용 평균 = ${f(Y.reduce((a,b)=>a+b))} ÷ 10 = <b>${f(my)}원</b></p></div></div>
+<div class="step"><span class="no">2</span><div><b>각 점이 평균에서 얼마나 떨어졌는지 보기</b>
+<div class="scroll"><table class="mini"><thead><tr><th>시간</th><th>시간 − 평균</th><th>비용 − 평균</th><th>둘을 곱함</th><th>시간차 × 시간차</th></tr></thead><tbody>
+${X.map((x,i)=>`<tr><td>${x}</td><td>${dx[i]}</td><td>${sg(dy[i])}</td><td>${sg(dx[i]*dy[i])}</td><td>${dx[i]**2}</td></tr>`).join('')}
+<tr class="tot"><td>합계</td><td></td><td></td><td>${f(sxy)}</td><td>${sxx}</td></tr></tbody></table></div>
+<p class="mut">시간이 평균보다 길 때 비용도 평균보다 크면 곱이 +가 돼요. 거의 모든 곱이 +라서 "시간이 늘면 비용도 는다"는 뜻입니다.</p></div></div>
+<div class="step"><span class="no">3</span><div><b>기울기 = 곱의 합계 ÷ 시간차 제곱의 합계</b><p>${f(sxy)} ÷ ${sxx} = <b class="a">${m.toFixed(2)}원</b><br><span class="mut">→ 가동시간이 1시간 늘면 비용이 약 ${f(m)}원 늘어나요.</span></p></div></div>
+<div class="step"><span class="no">4</span><div><b>절편 = 평균점을 지나도록 맞추기</b><p>회귀직선은 항상 평균점 (${mx}시간, ${f(my)}원)을 지나요.<br>${f(my)} = ${m.toFixed(2)} × ${mx} + 절편<br>절편 = ${f(my)} − ${f(m*mx)} = <b class="c">${b.toFixed(2)}원</b></p></div></div>
+<div class="step"><span class="no">5</span><div><b>써먹기: 12시간 돌리면?</b><p>${f(m)} × 12 + ${f(b)} = <b>${f(m*12+b)}원</b></p></div></div>
+<div class="step"><span class="no">6</span><div><b>얼마나 잘 맞나 (R²)</b><p>직선 없이 평균값 ${f(my)}원으로만 찍었을 때 오차² 합계: ${f(sst0)}<br>회귀직선으로 예측했을 때 오차² 합계: ${f(sse)}<br>줄어든 비율 = 1 − ${f(sse)} ÷ ${f(sst0)} = <b>${(r2*100).toFixed(1)}%</b><br><span class="mut">→ 비용이 들쭉날쭉한 이유의 ${(r2*100).toFixed(1)}%를 가동시간으로 설명할 수 있다는 뜻이에요.</span></p></div></div>`;
+document.querySelector('thead tr').innerHTML='<th>가동시간</th>'+X.map((x,i)=>`<td data-i="${i}">${x}h</td>`).join('')+'<td class="sum">합계</td>';
+
+let xv=5.5,um=3000,ub=30000,hi=-1;
+const s=$('svg'),css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const near=()=>{const i=Math.round(xv)-1;return Math.abs(xv-Math.round(xv))<.25&&i>=0&&i<n?i:-1};
+const table=()=>{
+  const myP=X.map(x=>um*x+ub),myR=Y.map((y,i)=>y-myP[i]),showMy=$('tMy').checked,on=hi>=0?hi:near();
+  const c=(i,h)=>`<td data-i="${i}" class="num${i===on?' on':''}${h?' '+h:''}">`;
+  const rows=[
+    ['실제 비용',X.map((_,i)=>c(i)+f(Y[i])+'</td>').join('')+`<td class="num sum">${f(Y.reduce((a,b)=>a+b))}</td>`],
+    ['회귀 예측',X.map((_,i)=>c(i)+f(P[i])+'</td>').join('')+'<td class="sum"></td>'],
+    ['오차 (실제−예측)',X.map((_,i)=>c(i,R[i]>=0?'pos':'neg')+sg(R[i])+'</td>').join('')+`<td class="num sum">${sg(R.reduce((a,b)=>a+b))}</td>`],
+    ['오차²',X.map((_,i)=>c(i)+f(R[i]**2)+'</td>').join('')+`<td class="num sum">${f(sse)}</td>`]
+  ];
+  if(showMy)rows.push(['내 직선 오차',X.map((_,i)=>c(i,myR[i]>=0?'pos':'neg')+sg(myR[i])+'</td>').join('')+`<td class="num sum">${f(myR.reduce((a,r)=>a+r*r,0))} <span class="mut">(제곱합)</span></td>`]);
+  $('tb').innerHTML=rows.map(([k,v])=>`<tr><th>${k}</th>${v}</tr>`).join('');
+  document.querySelectorAll('thead td[data-i]').forEach(t=>t.classList.toggle('on',+t.dataset.i===on));
+};
+const draw=()=>{
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const sm=W<520,L=sm?40:64,Rm=12,T=12,B=30;
+  const x1=12,y1=90000,sx=v=>L+v/x1*(W-L-Rm),sy=v=>T+(1-v/y1)*(H-T-B);
+  const ink='#fff',mut='#fff',line='#333',acc='#ffe600',blue='#00e5ff',pos='#ff4fd8',neg='#7cff6b';
+  const on=hi>=0?hi:near();let g='';
+  for(let v=0;v<=y1;v+=sm?30000:15000)g+=`<line x1="${L}" x2="${W-Rm}" y1="${sy(v)}" y2="${sy(v)}" stroke="${line}"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end" font-size="12" fill="${mut}">${sm?v/1000+'k':f(v)}</text>`;
+  for(let v=0;v<=x1;v+=sm?4:1)g+=`<text x="${sx(v)}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="${mut}">${v}h</text>`;
+  if($('tSq').checked)X.forEach((x,i)=>{const a=sy(Y[i]),p=sy(P[i]),d=Math.abs(a-p);g+=`<rect x="${sx(x)}" y="${Math.min(a,p)}" width="${d}" height="${d}" fill="${R[i]>=0?pos:neg}" opacity=".22"/>`});
+  if($('tRes').checked)X.forEach((x,i)=>g+=`<line x1="${sx(x)}" x2="${sx(x)}" y1="${sy(Y[i])}" y2="${sy(P[i])}" stroke="${R[i]>=0?pos:neg}" stroke-width="${on===i?3:1.6}"/>`);
+  if($('tMy').checked)g+=`<line x1="${sx(0)}" x2="${sx(x1)}" y1="${sy(ub)}" y2="${sy(um*x1+ub)}" stroke="${blue}" stroke-width="2" stroke-dasharray="6 5"/>`;
+  g+=`<line x1="${sx(0)}" x2="${sx(x1)}" y1="${sy(b)}" y2="${sy(m*x1+b)}" stroke="${ink}" stroke-width="2.5"/>`;
+  if($('tMean').checked)g+=`<circle cx="${sx(mx)}" cy="${sy(my)}" r="8" fill="none" stroke="${ink}" stroke-width="2"/><text x="${sx(mx)+12}" y="${sy(my)+24}" font-size="12" fill="${ink}">평균점 (${mx}, ${f(my)})</text>`;
+  X.forEach((x,i)=>g+=`<circle cx="${sx(x)}" cy="${sy(Y[i])}" r="${on===i?8:5.5}" fill="${ink}" stroke="#000" stroke-width="2"/>`);
+  const py=m*xv+b,px=sx(xv),lx=px>W*.6?px-10:px+10,an=px>W*.6?'end':'start';
+  g+=`<line x1="${px}" x2="${px}" y1="${T}" y2="${H-B}" stroke="${acc}" stroke-width="1.5"/><line x1="${L}" x2="${px}" y1="${sy(py)}" y2="${sy(py)}" stroke="${acc}" stroke-dasharray="3 4"/><circle cx="${px}" cy="${sy(py)}" r="7" fill="${acc}"/><text x="${lx}" y="${sy(py)-14}" text-anchor="${an}" font-size="14" font-weight="600" font-family="IBM Plex Mono,monospace" fill="${acc}">${f(py)}원</text>`;
+  s.innerHTML=g;
+};
+const ro=new ResizeObserver(draw);ro.observe(s);
+const upd=()=>{
+  xv=+$('xs').value;um=+$('ms').value;ub=+$('bs').value;
+  $('xLab').textContent=xv.toFixed(1)+'시간';$('pred').textContent=f(m*xv+b)+'원';
+  $('mVal').textContent=f(um)+'원';$('bVal').textContent=f(ub)+'원';
+  const my2=X.reduce((a,x,i)=>a+(Y[i]-(um*x+ub))**2,0)/n,top=Math.max(my2,mse);
+  $('myMse').textContent=f(my2);$('bestMse').textContent=f(mse);
+  $('myBar').style.width=(my2/top*100)+'%';$('bestBar').style.width=Math.max(mse/top*100,1)+'%';
+  table();draw();
+};
+['xs','ms','bs'].forEach(id=>$(id).addEventListener('input',upd));
+['tRes','tSq','tMean','tMy'].forEach(id=>$(id).addEventListener('change',upd));
+$('snap').addEventListener('click',()=>{$('ms').value=Math.round(m/50)*50;$('bs').value=Math.round(b/100)*100;$('tMy').checked=true;upd()});
+$('reset').addEventListener('click',()=>{$('ms').value=3000;$('bs').value=30000;upd()});
+const tb=document.querySelector('.tbl table');
+tb.addEventListener('mouseover',e=>{const t=e.target.closest('[data-i]');const i=t?+t.dataset.i:-1;if(i!==hi){hi=i;table();draw()}});
+tb.addEventListener('mouseleave',()=>{hi=-1;table();draw()});
+$('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('code').textContent);e.target.textContent='복사됨'}catch{e.target.textContent='복사 실패'}setTimeout(()=>e.target.textContent='코드 복사',1500)});
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+upd();
+}
+</script>
+</body>
+</html>

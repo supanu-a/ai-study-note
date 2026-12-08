@@ -830,7 +830,7 @@ function rmet(s) { const pred = [15 + s.small, 20 - s.small, 25 + s.small, 30 + 
   const ab = errs.reduce((t, e) => t + Math.abs(e), 0), sq = errs.reduce((t, e) => t + e ** 2, 0);
   return {pred, errs, ab, mae: ab / 4, mse: sq / 4, rmse: Math.sqrt(sq / 4)}; }
 const r2f = v => pyF(pyRound(v, 2));
-EX.push({id: '2026-12-08-ml-29-regression-metrics', free: [['regression.html', '점을 찍어 직선을 맞춰 보는 회귀분석 실험판'], ['metrics.html', 'MAE·MSE·RMSE·R² 한눈에 보는 실험판']], g: 3, day: '29일차', t: 'MAE vs RMSE: 큰 실수 한 번에 RMSE만 커진다',
+EX.push({id: '2026-12-08-ml-29-regression-metrics', free: [['regression.html', '점을 찍어 직선을 맞춰 보는 회귀분석 실험판'], ['linreg.html', '가동시간으로 생산비용 예측하는 선형회귀 실험판'], ['metrics.html', 'MAE·MSE·RMSE·R² 한눈에 보는 실험판']], g: 3, day: '29일차', t: 'MAE vs RMSE: 큰 실수 한 번에 RMSE만 커진다',
   q: '틀린 분의 합이 같아도, 나눠서 틀리는 것과 한 번에 몰아서 틀리는 것은 같은 점수일까?', hint: '앞 세 배달의 오차와 마지막 배달의 오차를 바꿔 보세요. 앞 2분·마지막 2분(고르게)과 앞 0분·마지막 8분(몰아서)은 틀린 합이 둘 다 8분입니다.',
   controls: [{k: 'small', type: 'range', label: '앞 세 배달의 오차 (분)', min: 0, max: 4, def: 2},
              {k: 'big', type: 'range', label: '마지막 배달의 오차 (분)', min: 0, max: 12, def: 2}],
@@ -854,6 +854,14 @@ EX.push({id: '2026-12-08-ml-29-regression-metrics', free: [['regression.html', '
 /* ======================================================================
    화면
    ====================================================================== */
+// 독립 실험실: 노트와 따로 사는 단독 실험 페이지 묶음 (index.html의 SOLO와 같은 목록)
+const SOLO = [
+  {href: 'knn.html', day: '27일차', t: 'KNN 실험실: 점을 직접 찍어 보는 최근접 이웃 분류', q: '점을 찍고 지우며 k·거리 척도·투표 방식에 따라 결정 경계가 어떻게 바뀌는지 봅니다.'},
+  {href: 'regression.html', day: '29일차', t: '회귀분석 실험실: 점들 사이에 가장 잘 맞는 직선 찾기', q: '점을 찍고 끌며 내가 그은 직선과 최소제곱 최적선을 비교합니다.'},
+  {href: 'linreg.html', day: '29일차', t: '선형회귀 실험실: 가동시간으로 생산비용 예측하기', q: '그래프·조작판·오차 표를 한 화면에서 보며 기울기와 절편을 직접 맞춰 봅니다.'},
+  {href: 'metrics.html', day: '29일차', t: '회귀 평가 지표 실험실: MAE · MSE · RMSE · R²', q: '예측 점수를 바꾸며 네 지표가 어떻게 움직이는지 봅니다.'},
+  {href: 'quartile.html', day: '통계 기초', t: '사분위수 실험실: 줄 세우고 칸막이 3개 꽂기', q: '박스플롯을 보며 Q1·중앙값·Q3·IQR과 이상치가 어떻게 바뀌는지 봅니다.'},
+];
 const ORDER = EX.slice().sort((a, b) => a.id.localeCompare(b.id));
 const byId = Object.fromEntries(EX.map(e => [e.id, e]));
 const app = $('app');
@@ -866,10 +874,13 @@ function hl(line) {
 }
 function renderList() {
   cur = null; document.title = '실험실 · AI 공부 노트';
-  app.innerHTML = `<div><h1>손으로 굴려 보는 실험 ${EX.length}개</h1><p class="q">복습 노트마다 하나씩, 값을 움직이면 그림·Python 코드·실행 결과가 함께 바뀝니다. 코드와 결과는 실제 Python으로 돌려 본 값과 같아요.</p></div>` +
+  app.innerHTML = `<div><h1>손으로 굴려 보는 실험 ${EX.length}개</h1><p class="q">복습 노트마다 하나씩, 값을 움직이면 그림·Python 코드·실행 결과가 함께 바뀝니다. 코드와 결과는 실제 Python으로 돌려 본 값과 같아요. 따로 만든 큰 실험판은 맨 아래 <a href="#solo">독립 실험실</a>에 모아 뒀어요.</p></div>` +
     GROUPS.map((gname, gi) => `<div class="group"><h2>// ${gname}</h2><div class="cards">` + ORDER.filter(e => e.g === gi).map(e =>
-      `<a class="card" href="#x-${e.id}"><small>${e.day}</small><b>${esc(e.t)}</b><span>${esc(e.q)}</span></a>`).join('') + '</div></div>').join('');
-  window.scrollTo(0, 0);
+      `<a class="card" href="#x-${e.id}"><small>${e.day}</small><b>${esc(e.t)}</b><span>${esc(e.q)}</span></a>`).join('') + '</div></div>').join('') +
+    `<div class="group" id="solo"><h2>// 독립 실험실</h2><div class="cards">` + SOLO.map(s =>
+      `<a class="card" href="${esc(s.href)}"><small>${esc(s.day)}</small><b>${esc(s.t)}</b><span>${esc(s.q)}</span></a>`).join('') + '</div></div>';
+  const so = location.hash === '#solo' && document.getElementById('solo');
+  if (so) so.scrollIntoView(); else window.scrollTo(0, 0);
 }
 function ctlHtml(c) {
   const v = state[c.k];

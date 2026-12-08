@@ -177,12 +177,15 @@ a.tile:active,.tabs a:active,.btn:active{transform:scale(.94);transition:transfo
 @media(max-width:600px){.brand{font-size:15px}nav a{padding:0 9px;font-size:14px}}
 /* 오른쪽 바로가기: 본문(1080px) 오른쪽 빈 공간이 있을 때만 보인다 */
 .jump{display:none}#app h2,#app [id]{scroll-margin-top:12px}
-@media(min-width:1360px){.jump:not(:empty){display:block;position:fixed;top:92px;left:calc(50% + 556px);width:min(210px,calc(50% - 576px));max-height:calc(100vh - 116px);overflow:auto;font:13px/1.4 var(--mono);border-left:1.5px solid var(--line);padding:2px 0 2px 12px}}
-.jump>b{display:block;color:var(--c);margin:0 0 6px}.jump>i{display:block;font-style:normal;margin:6px 0 2px}
+@media(min-width:1360px){.jump:not(:empty){display:block;position:fixed;top:92px;left:calc(50% + 530px);width:min(220px,calc(50% - 548px));max-height:calc(100vh - 116px);overflow:auto;font:13px/1.4 var(--mono);border-left:1.5px solid var(--line);padding:2px 0 2px 12px}}
+.jump>b{display:block;color:var(--c);margin:0 0 6px}
 .jump button{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:3px 0;color:#fff;overflow-wrap:anywhere}.jump>button{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.jump button.l2{padding-left:12px}
 .jump button:hover,.jump button.on{color:var(--y)}.jump button:focus-visible{outline:2px solid var(--y);color:var(--y)}
 .jc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin-bottom:4px}.jc em{font-style:normal;text-align:center;font-size:11px;opacity:.6}
 .jc button,.jc span{text-align:center;padding:2px 0;border-radius:3px}.jc span{opacity:.35}.jc button{border:1px solid var(--line)}.jc button.on{border-color:var(--y)}
+.jump details.jcal{margin:14px 0 0;padding:10px 0 0;border:0;border-top:1.5px solid var(--line);border-radius:0;background:none}.jump details.jcal:first-child{margin-top:0;padding-top:0;border-top:0}.jump .jcal>summary{display:block;min-height:0;padding:0;margin-bottom:6px;cursor:pointer;color:var(--c);font:700 13px var(--mono)}.jump .jcal>summary::before{content:none}.jump .jcal>summary::-webkit-details-marker{display:none}.jump .jcal>summary::after{content:" ▸"}.jump .jcal[open]>summary::after{content:" ▾"}.jump .jcal>summary:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.jmh{display:flex;align-items:center;justify-content:space-between;margin:2px 0 4px}.jump .jmh button{padding:0 8px;font-size:15px}.jump .jmh button:disabled{opacity:.25;cursor:default;color:#fff}.jc[hidden]{display:none}
+.jp{margin:8px 0 0;font-size:12px;line-height:1.45;white-space:pre-line;min-height:4.4em;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
@@ -193,7 +196,7 @@ a.tile:active,.tabs a:active,.btn:active{transform:scale(.94);transition:transfo
     <a href="#home" data-r="home">home</a>
     <a href="#notes" data-r="notes">notes</a>
     <a href="#daily" data-r="daily">daily</a>
-    <a href="lab.html?v=d6d1b2ae">lab</a>
+    <a href="lab.html?v=21b3ecaa">lab</a>
   </nav>
 </div></header>
 <nav class="jump" id="jump" aria-label="이 페이지 바로가기"></nav>
@@ -394,7 +397,7 @@ function notesList() {
   const extra = D.notes.filter(n => n.kind !== 'lesson');
   return `<h1>수업 노트</h1>
     ${D.words.length ? `<div class="row"><a class="btn" href="#words">단어장 ${D.words.length}개 →</a><span class="mut">프로그래밍하며 꼭 외울 단어</span></div>` : ''}
-    ${D.days.length ? `<div class="scroll" data-jump="수업 일차"><table class="stack"><thead><tr><th>일차</th><th>다룬 영역</th><th>복습 노트</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+    ${D.days.length ? `<div class="scroll" data-jump="수업 노트"><table class="stack"><thead><tr><th>일차</th><th>다룬 영역</th><th>복습 노트</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
     ${extra.length ? `<h2>독립 예제</h2><div class="list">${extra.map(n =>
       `<a class="card" href="#note-${esc(n.id)}"><div class="kick">${kindTag(n.kind)} ${esc(n.topic)}</div><h3>${esc(n.title)}</h3></a>`).join('')}</div>` : ''}
     <h2>독립 실험실</h2><div class="list">${SOLO.length ? SOLO.map(t =>
@@ -437,7 +440,7 @@ function noteView(id) {
     <details><summary>계산 펼치기</summary><ol>${(c.steps||[]).map(s => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(c.takeaway)}</p></details></section>
   ${cd.snippet ? `<section class="sec"><h2><i>코드</i>배운 문법으로 읽기</h2><pre><code>${hl(cd.snippet)}</code></pre>
     <ol>${(cd.walk||[]).map(w => `<li>${hlInline(w)}</li>`).join('')}</ol></section>` : ''}
-  ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=d6d1b2ae#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
+  ${LAB_IDS.has(n.id) ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p>값을 바꾸면 그림·코드·실행 결과가 함께 바뀌는 실험이 있습니다.</p><a class="btn" href="lab.html?v=21b3ecaa#x-${esc(n.id)}">이 예제 실험하기 →</a></section>` : ''}
   <section class="sec"><h2><i>5</i>내가 다시 만들 수 있나?</h2><p>${esc(x.prompt)}</p>
     ${(x.hints||[]).map((h, i) => `<details><summary>힌트 ${i + 1}</summary><p>${esc(h)}</p></details>`).join('')}
     <details><summary>정답 펼치기</summary><pre><code>${hl(x.answer)}</code></pre><p>${esc(x.answer_explain)}</p></details>
@@ -556,29 +559,50 @@ function side(label, s) {
   return `<div class="side"><b>${label}</b> <span class="mut">발표일 ${esc(s.date)}</span><p>${esc(s.what)}</p>${u ? `<a href="${u}" target="_blank" rel="noopener">공식 원문: ${esc(s.source_name)}</a>` : ''}</div>`;
 }
 
-// 바로가기 달력: 날짜마다 그 줄(id=pre+날짜)로 내려간다. 월~금만, 최근 달이 위
-function jumpCal(dates, pre) {
-  const has = new Set(dates.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d || '')));
-  return [...new Set([...has].map(d => d.slice(0, 7)))].sort().reverse().map(m => {
-    const y = +m.slice(0, 4), mo = +m.slice(5, 7), n = new Date(Date.UTC(y, mo, 0)).getUTCDate();
-    let c = '', first = true;
-    for (let d = 1; d <= n; d++) {
-      const wd = new Date(Date.UTC(y, mo - 1, d)).getUTCDay(); if (wd === 0 || wd === 6) continue;
-      if (first) { c += '<span></span>'.repeat(wd - 1); first = false; }
-      const k = `${m}-${String(d).padStart(2, '0')}`;
-      c += has.has(k) ? `<button type="button" data-id="${pre}${k}" title="${k}">${d}</button>` : `<span>${d}</span>`;
-    }
-    return `<i>${y}년 ${mo}월</i><div class="jc">${[...'월화수목금'].map(w => `<em>${w}</em>`).join('')}${c}</div>`;
-  }).join('');
+// 바로가기 달력: info = {날짜: 미리보기 글}. 날짜를 누르면 그 줄(id=pre+날짜)로 내려간다. 월~금만, 한 달씩(‹ ›로 넘김)
+function jumpCal(info, pre) {
+  const ds = Object.keys(info).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  if (!ds.length) return '';
+  return `<div class="jmh"><button type="button" data-mv="1" aria-label="이전 달">‹</button><span></span><button type="button" data-mv="-1" aria-label="다음 달">›</button></div>`
+    + [...new Set(ds.map(d => d.slice(0, 7)))].sort().reverse().map(m => {
+      const y = +m.slice(0, 4), mo = +m.slice(5, 7), n = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+      let c = '', first = true;
+      for (let d = 1; d <= n; d++) {
+        const wd = new Date(Date.UTC(y, mo - 1, d)).getUTCDay(); if (wd === 0 || wd === 6) continue;
+        if (first) { c += '<span></span>'.repeat(wd - 1); first = false; }
+        const k = `${m}-${String(d).padStart(2, '0')}`;
+        c += Object.hasOwn(info, k) ? `<button type="button" data-id="${pre}${k}" data-p="${esc(info[k])}" aria-label="${esc(info[k])}">${d}</button>` : `<span>${d}</span>`;
+      }
+      return `<div class="jc" data-ym="${y}년 ${mo}월" hidden>${[...'월화수목금'].map(w => `<em>${w}</em>`).join('')}${c}</div>`;
+    }).join('');
 }
-// 오른쪽 바로가기: 그린 화면의 h2·[data-jump] 요소(와 달력)로 매번 새로 만든다 — 노트·마감판·실험이 늘면 저절로 반영된다
-function buildJump(root, top = '') {
+// 달력 미리보기 글: 그날 무엇이 있는지 대략
+const calDaily = () => Object.fromEntries(D.editions.map(e => { const c = countOf(e), top = (facesOf(e).gov?.items || [])[0];
+  return [e.date, e.status === 'failed' ? `${e.date}\n수집 실패` : `${e.date} · 소식 ${c.reduce((a, b) => a + b, 0)}건\n${facesFor(e).map(([, , l], i) => `${l} ${c[i]}`).join(' · ')}${top ? `\n· ${top.title}` : ''}`]; }));
+const calNotes = () => Object.fromEntries(D.days.map(d => { const ts = D.notes.filter(n => n.kind === 'lesson' && n.date === d.date).map(n => `· ${n.title}`);
+  return [d.date, `${d.date} · ${d.day}일차${(d.areas || []).length ? ` · ${d.areas.join(', ')}` : ''}\n${ts.join('\n') || d.files_note || '노트 없음'}`]; }));
+// 오른쪽 바로가기: 그린 화면의 h2·[data-jump]로 매번 새로 만든다 — 노트·마감판·실험이 늘면 저절로 반영된다. cal은 jumpCal()이 만든 달력
+const JV = {key: '', m: 0, open: true};   // 달력 상태: 화면을 다시 그려도 접힘·보던 달을 유지(다른 화면으로 가면 최근 달부터)
+function buildJump(root, cal = '', key = '') {
   const nav = document.getElementById('jump'); if (!nav) return;
   const T = [...root.querySelectorAll('h2, [data-jump]')];
   const label = el => el.dataset.jump || [...el.childNodes].map(n => n.textContent.trim()).filter(Boolean).join(' ').replace(/^\/\/\s*/, '');
-  if (T.length < 2 && !top) { nav.innerHTML = ''; nav._t = []; return; }
-  nav.innerHTML = `<b>// 바로가기</b>${top}` + T.map((el, i) => `<button type="button" data-to="${i}"${el.dataset.jl ? ' class="l2"' : ''}>${esc(label(el))}</button>`).join('');
-  nav._t = T; markJump();
+  if (T.length < 2 && !cal) { nav.innerHTML = ''; nav._t = []; return; }
+  if (key !== JV.key) { JV.key = key; JV.m = 0; }
+  nav.innerHTML = (T.length >= 2 ? `<b>// 바로가기</b>` + T.map((el, i) => `<button type="button" data-to="${i}"${el.dataset.jl ? ' class="l2"' : ''}>${esc(label(el))}</button>`).join('') : '')
+    + (cal ? `<details class="jcal"${JV.open ? ' open' : ''}><summary>// 달력</summary>${cal}<p class="jp" aria-live="polite"></p></details>` : '');
+  nav._t = T; nav._on = undefined; showMonth(JV.m); markJump();
+}
+function showMonth(m) {   // 달력은 한 달씩: 0 = 가장 최근 달
+  const ms = [...document.querySelectorAll('#jump .jc')]; if (!ms.length) return;
+  JV.m = m = Math.max(0, Math.min(ms.length - 1, m));
+  ms.forEach((x, i) => { x.hidden = i !== m; });
+  const h = document.querySelector('#jump .jmh');
+  h.querySelector('span').textContent = ms[m].dataset.ym;
+  h.querySelector('[data-mv="1"]').disabled = m === ms.length - 1; h.querySelector('[data-mv="-1"]').disabled = m === 0;
+}
+function jumpPreview(b) {
+  const p = document.querySelector('#jump .jp'); if (p) p.textContent = b?.dataset.p || '날짜에 마우스를 올리면 그날 내용이 보여요.';
 }
 function markJump() {
   const nav = document.getElementById('jump'); if (!nav?._t) return;
@@ -586,12 +610,20 @@ function markJump() {
   nav.querySelectorAll('button').forEach(b => { const el = b.dataset.id ? document.getElementById(b.dataset.id) : nav._t[+b.dataset.to];
     b.classList.remove('on'); const t = el ? el.getBoundingClientRect().top : Infinity; if (t <= 120 && t > best) { best = t; on = b; } });
   on?.classList.add('on');
+  if (on === nav._on) return;
+  nav._on = on;   // 지금 보는 날짜가 바뀔 때만 그 달로 넘기고 미리보기를 바꾼다(손으로 넘긴 달을 스크롤마다 되돌리지 않게)
+  const jc = on?.closest('.jc'); if (jc) showMonth([...nav.querySelectorAll('.jc')].indexOf(jc));
+  jumpPreview(on?.dataset.p ? on : null);
 }
 document.addEventListener('click', ev => {
   const b = ev.target.closest('#jump button'); if (!b) return;
+  if (b.dataset.mv) { showMonth(JV.m + +b.dataset.mv); return; }
   const nav = document.getElementById('jump'), el = b.dataset.id ? document.getElementById(b.dataset.id) : nav._t[+b.dataset.to];
   el?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 });
+document.addEventListener('toggle', ev => { if (ev.target.classList?.contains('jcal')) JV.open = ev.target.open; }, true);
+['mouseover', 'focusin'].forEach(t => document.addEventListener(t, ev => { const b = ev.target.closest?.('#jump .jc button'); if (b) jumpPreview(b); }));
+document.addEventListener('mouseout', ev => { if (ev.target.closest?.('#jump .jc') && !ev.relatedTarget?.closest?.('#jump .jc')) { const on = document.getElementById('jump')._on; jumpPreview(on?.dataset.p ? on : null); } });
 addEventListener('scroll', markJump, {passive: true});
 let lastHash = null;
 function route(fromDb) {
@@ -608,7 +640,7 @@ function route(fromDb) {
   else if (h.startsWith('daily-')) { top = 'daily'; html = dailyView(h.slice(6)); }
   else html = home();
   app.innerHTML = html;
-  buildJump(app, h === 'daily' ? jumpCal(D.editions.map(e => e.date), 'ed-') : h === 'notes' ? jumpCal(D.days.map(d => d.date), 'nd-') : '');
+  buildJump(app, h === 'daily' ? jumpCal(calDaily(), 'ed-') : h === 'notes' ? jumpCal(calNotes(), 'nd-') : '', h);
   document.querySelectorAll('header nav a').forEach(a => { if (a.dataset.r === top) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (!fromDb && lastHash !== h) window.scrollTo(0, 0);
   lastHash = h;

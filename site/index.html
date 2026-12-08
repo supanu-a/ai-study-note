@@ -209,6 +209,7 @@ const KIND = {lesson:['수업 노트',''], standalone:['독립 예제','hot'], l
 const SOLO = [
   {href:'knn.html', topic:'27일차 · 머신러닝', title:'KNN 실험실: 점을 직접 찍어 보는 최근접 이웃 분류', desc:'점을 찍고 지우며 k·거리 척도·투표 방식·특성 스케일에 따라 결정 경계와 k별 정확도가 어떻게 바뀌는지 봅니다.'},
   {href:'regression.html', topic:'통계 · 머신러닝', title:'회귀분석 실험실: 점들 사이에 가장 잘 맞는 직선 찾기', desc:'점을 찍고 끌며 내가 그은 직선과 최소제곱 최적선을 비교하고, 잔차 제곱·R²·예측값이 어떻게 바뀌는지 봅니다.'},
+  {href:'metrics.html', topic:'29일차 · 머신러닝', title:'회귀 평가 지표 실험실: MAE · MSE · RMSE · R²', desc:'예측 점수를 슬라이더로 바꾸며 네 지표가 어떻게 움직이는지 보고, 큰 오차 하나에 RMSE만 커지고 R²가 음수까지 떨어지는 장면을 확인합니다.'},
   {href:'quartile.html', topic:'통계 · 기초', title:'사분위수 실험실: 줄 세우고 칸막이 3개 꽂기', desc:'키 순으로 선 사람들과 박스플롯을 나란히 보며 Q1·중앙값·Q3·IQR과 이상치가 인원 추가·삭제에 따라 어떻게 바뀌는지 봅니다.'},
 ];
 const fmtKST = iso => { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return esc(iso);

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAE · MSE · RMSE · R² 한눈에</title>
+<meta name="claude:search" content="회귀 모델의 평가 지표 MAE, MSE, RMSE, R²(결정계수)를 초보자용으로 설명하는 학습 페이지. 예측 점수 슬라이더를 움직이면 네 지표가 실시간으로 계산되고, 비교표, 계산 예시, 시험 포인트, 간단한 퀴즈가 이어진다. 흰 바탕에 채점용 빨간 펜 색을 쓴 시험지 같은 모양.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Archivo:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분한 시험 대비 노트, 군더더기 없이 정확하게
+   IDEA: 빨간 펜으로 채점하는 시험지 — 오차는 채점 표시
+   PICTURE: 예측 슬라이더와 크게 뜨는 세 지표, 오차 막대
+   COLOUR and TYPE: 흰 종이, 검정 잉크, 채점 빨강 #e4002b, 회색 하나 / IBM Plex Sans KR + Archivo 숫자
+   LAYOUT: 왼쪽 정렬, 굵은 상단 선, 조작판을 첫 화면에 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f1f1f1);--sub:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdcdc,#2c2c2c);--soft:light-dark(#f4f4f2,#181818);--red:light-dark(#e4002b,#ff4d6a);--teal:light-dark(#0f6e56,#5dcaa5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2{font-weight:700;line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);border-top:4px solid var(--ink);padding-top:14px;margin-bottom:18px}
+.num{font-family:Archivo,"IBM Plex Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+.sub{color:var(--sub)}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+button:hover{background:var(--soft)}button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:7em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--sub);white-space:normal}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{border-top:10px solid var(--ink);padding-bottom:8px}
+.top h1{font-size:clamp(32px,5vw,48px);margin-top:10px}
+.home{display:inline-block;margin-top:16px;font-size:14px;font-weight:700;color:var(--ink);text-decoration-color:var(--red);text-underline-offset:4px}
+.top p{max-width:640px;margin:12px 0 0;font-size:17px}
+.nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:15px}
+.nav a{color:var(--ink);text-decoration-color:var(--red);text-underline-offset:4px}
+</style>
+<header class="band top">
+<a class="home" href="index.html#notes">← AI 공부 노트 · 독립 실험실</a>
+<h1>회귀 모델 채점표: MAE · MSE · RMSE · R²</h1>
+<p class="sub">MAE, MSE, RMSE는 "예측이 얼마나 틀렸나"를 재요. 0에 가까울수록 좋아요. R²는 반대로 "얼마나 잘 설명하나"를 재요. 1에 가까울수록 좋아요. 아래 슬라이더로 직접 틀려 보면 차이가 바로 보입니다.</p>
+<nav class="nav scroll"><a href="#lab">조작판</a><a href="#table">비교표</a><a href="#example">계산 예시</a><a href="#exam">시험 포인트</a><a href="#quiz">퀴즈</a></nav>
+</header>
+
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:820px){.lab{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1.5px solid var(--ink);border-radius:10px;padding:18px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.btns button.on{background:var(--ink);color:var(--bg)}
+.srow{display:grid;grid-template-columns:64px 56px minmax(0,1fr) 44px;gap:10px;align-items:center;min-height:48px}
+.srow.h{min-height:auto;font-size:13px;color:var(--sub)}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.m.r2{background:light-dark(#e1f5ee,#0c2a22)}.m.r2 .v{color:var(--teal)}
+.m{background:var(--soft);border-radius:8px;padding:14px}
+.m b{display:block;font-size:14px}
+.m .v{font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.1;margin:6px 0 2px}
+.m small{font-size:13px;color:var(--sub)}
+.m.rm .v{color:var(--red)}
+.bars{margin-top:16px;font-size:14px}
+.bars .r{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.bars .hd{color:var(--sub);font-size:13px}
+.track{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.fill{height:12px;border-radius:2px;transition:width .25s}
+.msg{margin:14px 0 0;padding:12px 14px;border-left:4px solid var(--red);background:var(--soft);font-size:15px}
+</style>
+<section class="band" id="lab">
+<h2>조작판: 예측을 바꿔 보세요</h2>
+<div class="lab">
+<div class="panel">
+<div class="btns" role="group" aria-label="예시 상황">
+<button data-p="perfect">완벽한 예측</button>
+<button data-p="small">작은 오차 고르게</button>
+<button data-p="outlier">큰 오차 하나</button>
+<button data-p="reset">처음으로</button>
+</div>
+<div class="srow h"><span>학생</span><span>실제 점수</span><span>예측 점수 조절</span><span>예측</span></div>
+<div id="sliders"></div>
+<p class="sub" style="font-size:13px;margin:10px 0 0">예시용 가상 점수예요.</p>
+</div>
+<div>
+<div class="metrics">
+<div class="m"><b>MAE</b><div class="v num" id="mae">0</div><small>|오차|의 평균</small></div>
+<div class="m"><b>MSE</b><div class="v num" id="mse">0</div><small>오차²의 평균 (점²)</small></div>
+<div class="m rm"><b>RMSE</b><div class="v num" id="rmse">0</div><small>√MSE (점)</small></div>
+<div class="m r2"><b>R²</b><div class="v num" id="r2">0</div><small>설명력, 1이 최고</small></div>
+</div>
+<div class="bars">
+<div class="r hd"><span>학생</span><span>|오차| → MAE에 쓰임</span><span>오차² → MSE에 쓰임</span></div>
+<div id="bars"></div>
+</div>
+<p class="msg" id="msg"></p>
+</div>
+</div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--sub);font-size:14px;border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:700;white-space:nowrap}
+code{font-family:Archivo,monospace;background:var(--soft);padding:2px 6px;border-radius:4px;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:4px;background:var(--soft)}
+</style>
+<section class="band" id="table">
+<h2>비교표</h2>
+<table class="stack">
+<thead><tr><th>지표</th><th>말로 풀면</th><th>공식</th><th>특징</th><th>단위</th><th>좋은 값</th></tr></thead>
+<tbody>
+<tr><td>MAE<br><span class="sub" style="font-weight:400;font-size:13px">평균 절대 오차</span></td><td>틀린 만큼을 부호 없이 더해서 평균</td><td><code>평균(|실제−예측|)</code></td><td>모든 오차를 같은 무게로 봐요. 튀는 값에 덜 흔들려요.</td><td>원래 단위 (점)</td><td>0에 가까울수록</td></tr>
+<tr><td>MSE<br><span class="sub" style="font-weight:400;font-size:13px">평균 제곱 오차</span></td><td>틀린 만큼을 제곱해서 평균</td><td><code>평균((실제−예측)²)</code></td><td>큰 오차에 훨씬 큰 벌점을 줘요. 오차가 2배면 벌점은 4배.</td><td>원래 단위의 제곱 (점²)</td><td>0에 가까울수록</td></tr>
+<tr><td>RMSE<br><span class="sub" style="font-weight:400;font-size:13px">평균 제곱근 오차</span></td><td>MSE에 루트를 씌움</td><td><code>√MSE</code></td><td>MSE처럼 큰 오차에 민감하지만 읽기 쉬워요.</td><td>원래 단위 (점), MAE와 같음</td><td>0에 가까울수록</td></tr>
+<tr><td>R²<br><span class="sub" style="font-weight:400;font-size:13px">결정계수</span></td><td>"그냥 평균으로 찍는 것"보다 얼마나 더 잘 맞히나</td><td><code>1 − 예측 오차² 합 ÷ 평균 대비 오차² 합</code></td><td>모델의 설명력. 0이면 평균으로 찍은 것과 같고, 평균보다 못하면 음수도 나와요.</td><td>단위 없음 (비율)</td><td><b style="color:var(--teal)">1에 가까울수록</b></td></tr>
+</tbody>
+</table>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.step{border-top:3px solid var(--ink);padding-top:10px}
+.step .big{font-size:34px;font-weight:800;margin:4px 0}
+.step p{margin:0;font-size:15px}
+</style>
+<section class="band" id="example">
+<h2>계산 예시: 학생 4명</h2>
+<p class="sub" style="margin-top:0">실제 점수 80, 65, 90, 70 / 예측 점수 76, 68, 86, 73 이라면 오차는 <span class="num">+4, −3, +4, −3</span> 이에요.</p>
+<div class="steps">
+<div class="step"><b>MAE</b><div class="big num">3.5</div><p>절대값 4, 3, 4, 3 → 합 14 → 14 ÷ 4</p></div>
+<div class="step"><b>MSE</b><div class="big num">12.5</div><p>제곱 16, 9, 16, 9 → 합 50 → 50 ÷ 4</p></div>
+<div class="step"><b>RMSE</b><div class="big num" style="color:var(--red)">3.54</div><p>√12.5 ≈ 3.54 → 다시 "점" 단위</p></div>
+<div class="step"><b>R²</b><div class="big num" style="color:var(--teal)">0.86</div><p>실제 평균 76.25 → 평균 대비 오차² 합 368.75 → 1 − 50 ÷ 368.75 ≈ 0.86. 점수 차이의 약 86%를 설명한다는 뜻이에요.</p></div>
+</div>
+</section>
+
+<style>
+.exam{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:e}
+.exam li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start;font-size:17px}
+.exam li::before{counter-increment:e;content:counter(e);font-family:Archivo;font-weight:800;font-size:22px;color:var(--red);border:2px solid var(--red);border-radius:50%;width:36px;height:36px;display:grid;place-items:center}
+</style>
+<section class="band" id="exam">
+<h2>시험에 잘 나오는 포인트</h2>
+<ol class="exam">
+<li><span><b>RMSE ≥ MAE</b>는 항상 성립해요. 둘이 같아지는 건 모든 오차의 크기가 똑같을 때뿐이에요.</span></li>
+<li><span>이상치(튀는 값)에 덜 휘둘리는 지표는 <b>MAE</b>예요. 큰 오차를 꼭 피해야 하면 <b>MSE·RMSE</b>를 봐요.</span></li>
+<li><span>MSE는 단위가 제곱이라 해석이 어려워서, 루트를 씌워 원래 단위로 돌린 게 <b>RMSE</b>예요.</span></li>
+<li><span>MAE·MSE·RMSE는 <b>0이 최고</b>, 클수록 나빠요. <b>R²는 반대로 1이 최고</b>예요. 방향을 헷갈리지 마세요.</span></li>
+<li><span><b>R² = 0</b>이면 그냥 평균으로 찍은 것과 같은 수준이고, <b>R²가 음수</b>면 평균으로 찍는 것보다도 못한 모델이에요.</span></li>
+<li><span>R²는 단위가 없는 <b>비율</b>이라, 단위가 다른 데이터끼리 모델을 비교할 때 편해요.</span></li>
+</ol>
+</section>
+
+<style>
+.q{border:1.5px solid var(--ink);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.q p{margin:0 0 10px;font-weight:500}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button.ok{background:var(--teal);border-color:var(--teal);color:#fff}
+.opts button.no{border-color:var(--red);color:var(--red)}
+.fb{margin:10px 0 0;font-size:15px;min-height:1.6em}
+</style>
+<section class="band" id="quiz">
+<h2>5문제 퀴즈</h2>
+<div id="quizbox"></div>
+<button id="qreset">퀴즈 다시 풀기</button>
+</section>
+
+<script>
+{
+const actual=[80,65,90,70],names=['A','B','C','D'],init=[76,68,86,73];
+const presets={perfect:actual,small:actual.map((a,i)=>a+(i%2?5:-5)),outlier:[80,65,70,70],reset:init};
+let pred=[...init];
+const sl=document.getElementById('sliders');
+sl.innerHTML=names.map((n,i)=>`<div class="srow"><label for="s${i}">학생 ${n}</label><span class="num">${actual[i]}</span><input type="range" min="40" max="100" step="1" id="s${i}" aria-label="학생 ${n} 예측 점수"><span class="num" id="v${i}" style="font-weight:800"></span></div>`).join('');
+names.forEach((n,i)=>document.getElementById('s'+i).addEventListener('input',e=>{pred[i]=+e.target.value;mark(null);draw()}));
+const btns=document.querySelectorAll('.btns button');
+function mark(k){btns.forEach(b=>b.classList.toggle('on',b.dataset.p===k))}
+btns.forEach(b=>b.addEventListener('click',()=>{pred=[...presets[b.dataset.p]];mark(b.dataset.p);draw()}));
+function draw(){
+ const e=actual.map((a,i)=>a-pred[i]),ab=e.map(Math.abs),sq=e.map(x=>x*x);
+ const mae=ab.reduce((s,x)=>s+x,0)/4,mse=sq.reduce((s,x)=>s+x,0)/4,rmse=Math.sqrt(mse);
+ document.getElementById('mae').textContent=mae.toFixed(2);
+ document.getElementById('mse').textContent=mse.toFixed(2);
+ document.getElementById('rmse').textContent=rmse.toFixed(2);
+ const mean=actual.reduce((s,x)=>s+x,0)/4,sst=actual.reduce((s,x)=>s+(x-mean)**2,0),sse=sq.reduce((s,x)=>s+x,0),r2=1-sse/sst;
+ document.getElementById('r2').textContent=r2.toFixed(2);
+ const mA=Math.max(1,...ab),mS=Math.max(1,...sq);
+ names.forEach((n,i)=>{document.getElementById('s'+i).value=pred[i];document.getElementById('v'+i).textContent=pred[i]});
+ document.getElementById('bars').innerHTML=names.map((n,i)=>`<div class="r"><span>${n} <span class="sub num">${e[i]>0?'+':''}${e[i]}</span></span>
+ <span class="track"><span class="fill" style="width:${ab[i]/mA*70}%;background:var(--teal)"></span><span class="num">${ab[i]}</span></span>
+ <span class="track"><span class="fill" style="width:${sq[i]/mS*70}%;background:var(--red)"></span><span class="num">${sq[i]}</span></span></div>`).join('');
+ let m;
+ if(mse===0)m='오차가 하나도 없어요. MAE·MSE·RMSE는 0, R²는 1로 모두 최고 점수예요.';
+ else if(r2<0)m='R²가 음수가 됐어요! 이 예측은 "그냥 평균 점수로 찍기"보다도 못하다는 뜻이에요.';
+ else if(rmse>mae*1.3)m='큰 오차가 끼어 있어요. RMSE가 MAE보다 눈에 띄게 커졌죠? 제곱 때문에 큰 오차가 훨씬 무겁게 계산돼서 그래요.';
+ else m='오차가 고르게 퍼져 있으면 RMSE와 MAE가 비슷해요. RMSE는 항상 MAE보다 크거나 같아요.';
+ document.getElementById('msg').textContent=m;
+}
+draw();
+
+const Q=[
+ {q:'이상치(튀는 값) 하나에 가장 덜 흔들리는 지표는?',o:['MAE','MSE','RMSE'],a:0,ex:'MAE는 오차를 제곱하지 않아서 큰 오차도 그 크기만큼만 반영돼요.'},
+ {q:'오차가 모두 +2, −2, +2, −2일 때 MSE는?',o:['2','4','16'],a:1,ex:'제곱하면 모두 4 → 평균도 4. RMSE는 √4 = 2로 MAE와 같아요.'},
+ {q:'MSE에 루트를 씌우는 가장 큰 이유는?',o:['값을 작게 만들려고','단위를 원래대로 맞추려고','음수를 없애려고'],a:1,ex:'MSE는 점² 단위라 해석이 어려워요. 루트를 씌우면 다시 "점" 단위가 돼요.'},
+ {q:'다음 중 1에 가까울수록 좋은 지표는?',o:['MAE','RMSE','R²'],a:2,ex:'R²(결정계수)는 모델의 설명력이라 1이 최고예요. 나머지 오차 지표는 0이 최고예요.'},
+ {q:'R²가 음수로 나왔다면 무슨 뜻일까요?',o:['계산 실수다','평균으로 찍는 것보다 못한 모델이다','아주 좋은 모델이다'],a:1,ex:'R²는 음수가 나올 수 있어요. 예측이 "평균값 하나로 찍기"보다 더 틀렸다는 신호예요.'}
+];
+const box=document.getElementById('quizbox');
+function quiz(){
+ box.innerHTML=Q.map((x,i)=>`<div class="q"><p>${i+1}. ${x.q}</p><div class="opts">${x.o.map((o,j)=>`<button data-q="${i}" data-o="${j}">${o}</button>`).join('')}</div><p class="fb" id="fb${i}"></p></div>`).join('');
+ box.querySelectorAll('.opts button').forEach(b=>b.addEventListener('click',()=>{
+  const i=+b.dataset.q,j=+b.dataset.o,x=Q[i];
+  b.parentElement.querySelectorAll('button').forEach(t=>t.classList.remove('ok','no'));
+  b.classList.add(j===x.a?'ok':'no');
+  document.getElementById('fb'+i).textContent=(j===x.a?'정답! ':'아쉬워요. 정답은 '+x.o[x.a]+'. ')+x.ex;
+ }));
+}
+quiz();
+document.getElementById('qreset').addEventListener('click',quiz);
+}
+</script>
+</body>
+</html>

@@ -830,7 +830,7 @@ function rmet(s) { const pred = [15 + s.small, 20 - s.small, 25 + s.small, 30 + 
   const ab = errs.reduce((t, e) => t + Math.abs(e), 0), sq = errs.reduce((t, e) => t + e ** 2, 0);
   return {pred, errs, ab, mae: ab / 4, mse: sq / 4, rmse: Math.sqrt(sq / 4)}; }
 const r2f = v => pyF(pyRound(v, 2));
-EX.push({id: '2026-12-08-ml-29-regression-metrics', g: 3, day: '29일차', t: 'MAE vs RMSE: 큰 실수 한 번에 RMSE만 커진다',
+EX.push({id: '2026-12-08-ml-29-regression-metrics', free: 'regression.html', g: 3, day: '29일차', t: 'MAE vs RMSE: 큰 실수 한 번에 RMSE만 커진다',
   q: '틀린 분의 합이 같아도, 나눠서 틀리는 것과 한 번에 몰아서 틀리는 것은 같은 점수일까?', hint: '앞 세 배달의 오차와 마지막 배달의 오차를 바꿔 보세요. 앞 2분·마지막 2분(고르게)과 앞 0분·마지막 8분(몰아서)은 틀린 합이 둘 다 8분입니다.',
   controls: [{k: 'small', type: 'range', label: '앞 세 배달의 오차 (분)', min: 0, max: 4, def: 2},
              {k: 'big', type: 'range', label: '마지막 배달의 오차 (분)', min: 0, max: 12, def: 2}],

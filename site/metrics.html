@@ -35,13 +35,14 @@ button:hover{background:var(--soft)}button:focus-visible,input:focus-visible{out
 <style>
 .top{border-top:10px solid var(--ink);padding-bottom:8px}
 .top h1{font-size:clamp(32px,5vw,48px);margin-top:10px}
-.home{display:inline-block;margin-top:16px;font-size:14px;font-weight:700;color:var(--ink);text-decoration-color:var(--red);text-underline-offset:4px}
+.homes{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:16px}
+.home{display:inline-block;font-size:14px;font-weight:700;color:var(--ink);text-decoration-color:var(--red);text-underline-offset:4px}
 .top p{max-width:640px;margin:12px 0 0;font-size:17px}
 .nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:15px}
 .nav a{color:var(--ink);text-decoration-color:var(--red);text-underline-offset:4px}
 </style>
 <header class="band top">
-<a class="home" href="index.html#notes">← AI 공부 노트 · 독립 실험실</a>
+<nav class="homes"><a class="home" href="index.html#notes">← AI 공부 노트 · 독립 실험실</a><a class="home" href="lab.html#x-2026-12-08-ml-29-regression-metrics">29일차 실험: MAE vs RMSE →</a><a class="home" href="index.html#note-2026-12-08-ml-29-regression-metrics">29일차 복습 노트 →</a></nav>
 <h1>회귀 모델 채점표: MAE · MSE · RMSE · R²</h1>
 <p class="sub">MAE, MSE, RMSE는 "예측이 얼마나 틀렸나"를 재요. 0에 가까울수록 좋아요. R²는 반대로 "얼마나 잘 설명하나"를 재요. 1에 가까울수록 좋아요. 아래 슬라이더로 직접 틀려 보면 차이가 바로 보입니다.</p>
 <nav class="nav scroll"><a href="#lab">조작판</a><a href="#table">비교표</a><a href="#example">계산 예시</a><a href="#exam">시험 포인트</a><a href="#quiz">퀴즈</a></nav>

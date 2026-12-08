@@ -830,7 +830,7 @@ function rmet(s) { const pred = [15 + s.small, 20 - s.small, 25 + s.small, 30 + 
   const ab = errs.reduce((t, e) => t + Math.abs(e), 0), sq = errs.reduce((t, e) => t + e ** 2, 0);
   return {pred, errs, ab, mae: ab / 4, mse: sq / 4, rmse: Math.sqrt(sq / 4)}; }
 const r2f = v => pyF(pyRound(v, 2));
-EX.push({id: '2026-12-08-ml-29-regression-metrics', free: 'regression.html', g: 3, day: '29일차', t: 'MAE vs RMSE: 큰 실수 한 번에 RMSE만 커진다',
+EX.push({id: '2026-12-08-ml-29-regression-metrics', free: [['regression.html', '점을 찍어 직선을 맞춰 보는 회귀분석 실험판'], ['metrics.html', 'MAE·MSE·RMSE·R² 한눈에 보는 실험판']], g: 3, day: '29일차', t: 'MAE vs RMSE: 큰 실수 한 번에 RMSE만 커진다',
   q: '틀린 분의 합이 같아도, 나눠서 틀리는 것과 한 번에 몰아서 틀리는 것은 같은 점수일까?', hint: '앞 세 배달의 오차와 마지막 배달의 오차를 바꿔 보세요. 앞 2분·마지막 2분(고르게)과 앞 0분·마지막 8분(몰아서)은 틀린 합이 둘 다 8분입니다.',
   controls: [{k: 'small', type: 'range', label: '앞 세 배달의 오차 (분)', min: 0, max: 4, def: 2},
              {k: 'big', type: 'range', label: '마지막 배달의 오차 (분)', min: 0, max: 12, def: 2}],
@@ -886,7 +886,7 @@ function renderEx(id) {
   cur = e; state = Object.fromEntries(e.controls.map(c => [c.k, Array.isArray(c.def) ? [...c.def] : c.def]));
   document.title = e.t + ' · 실험실';
   const idx = ORDER.indexOf(e), prev = ORDER[idx - 1], next = ORDER[idx + 1];
-  app.innerHTML = `<div><div class="crumb"><a href="#">← 실험 목록</a><span>${e.day}</span>${e.note === false ? '' : `<a href="index.html#note-${e.id}">복습 노트 열기</a>`}${e.free ? `<a href="${e.free}">점을 직접 찍는 자유 실험판 →</a>` : ''}</div>
+  app.innerHTML = `<div><div class="crumb"><a href="#">← 실험 목록</a><span>${e.day}</span>${e.note === false ? '' : `<a href="index.html#note-${e.id}">복습 노트 열기</a>`}${(Array.isArray(e.free) ? e.free : e.free ? [[e.free, e.freeT || '점을 직접 찍는 자유 실험판']] : []).map(([h, t]) => `<a href="${h}">${t} →</a>`).join('')}</div>
       <h1>${esc(e.q)}</h1><p class="q">${esc(e.hint)}</p></div>
     ${e.side ? '<div class="duo">' : ''}<section aria-labelledby="h-fig"><h2 id="h-fig">// 그림</h2><div class="fig" id="fig"></div><div class="stats" id="stats"></div></section>
     <section aria-labelledby="h-ctl"><h2 id="h-ctl">// 조작</h2><div class="ctl" id="ctl">${e.controls.map(ctlHtml).join('')}</div>

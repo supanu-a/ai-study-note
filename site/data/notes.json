@@ -1,6 +1,124 @@
 {
   "notes": [
     {
+      "id": "2026-12-08-ml-29-regression-metrics",
+      "date": "2026-12-08",
+      "topic": "머신러닝 · 선형회귀와 회귀 평가지표",
+      "title": "숫자를 맞히는 모델은 ‘맞다/틀리다’가 아니라 ‘얼마나 가깝나’로 잰다: 선형회귀와 MAE·RMSE·R²",
+      "day_label": 29,
+      "kind": "lesson",
+      "basis": "2026-12-08(29일차) 수업 변경분 — 타이타닉 데이터 전처리 파이프라인 실습과 추가 문제 풀이, 회귀분석 소개와 회귀선 시각화, 선형회귀 실습, 회귀 평가지표(MAE·MSE·RMSE·R²)의 종류와 특징, 지표 실습과 추가 문제 — 에 근거해 다시 쓴 복습입니다. 배달 데이터와 모든 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "지금까지는 ‘건강/시듦’처럼 종류를 맞혔다. 배달 시간처럼 정답이 숫자라면 예측이 정답과 딱 같을 일은 거의 없다. 그럼 모델은 무엇을 배우고, 잘했는지는 어떻게 잴까?",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "배달 거리(km) 1~8과 실제 걸린 시간(분) 12, 15, 19, 21, 26, 28, 33, 35."
+        },
+        {
+          "label": "출력",
+          "text": "직선 하나: 시간 ≈ 3.37 × 거리 + 8.46. 2.5km면 16.9분, 10km면 42.2분."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "정답 [15, 20, 25, 30]에 예측 [17, 18, 27, 28]이면 오차는 2·2·2·2 → MAE 2.0. 오차를 제곱해 평균 내면 MSE 4.0, 루트를 씌우면 RMSE 2.0(다시 ‘분’ 단위)."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "fit → predict, train_test_split, 분류의 정확도(맞힌 개수 ÷ 전체). 회귀는 정확도 대신 ‘오차의 크기’를 본다."
+        }
+      ],
+      "predict": {
+        "question": "정답 [15, 20, 25, 30]에 대해 예측 A는 네 번 모두 2분씩 틀렸고([17, 18, 27, 28]), 예측 B는 한 번만 8분 틀렸다([15, 20, 25, 38]). MAE와 RMSE는?",
+        "options": [
+          "MAE도 RMSE도 둘이 같다",
+          "MAE는 같고, RMSE는 B가 더 크다",
+          "MAE는 B가 더 크고, RMSE는 같다",
+          "둘 다 A가 더 크다"
+        ],
+        "answer": 1,
+        "why": "틀린 분을 모두 더하면 둘 다 8분이라 MAE(평균 절대 오차)는 둘 다 2.0이다. RMSE는 오차를 제곱해서 더하므로 8분 한 번(64)이 2분 네 번(4×4=16)보다 훨씬 무겁다. 그래서 A는 2.0, B는 4.0.",
+        "table": [
+          [
+            "예측",
+            "MAE",
+            "MSE",
+            "RMSE"
+          ],
+          [
+            "A (고르게 2분씩)",
+            "2.0",
+            "4.0",
+            "2.0"
+          ],
+          [
+            "B (한 번 8분)",
+            "2.0",
+            "16.0",
+            "4.0"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 틀린 양의 합(8분)은 그대로 두고, 나눠서 틀리던 것을 한 번에 몰아서 틀리게 한다.",
+        "steps": [
+          "MAE: 2.0 → 2.0 — 오차를 그냥 더하니 몰렸는지 모른다",
+          "MSE: 4.0 → 16.0 — 8² = 64가 합을 키운다",
+          "RMSE: 2.0 → 4.0 — 큰 실수 한 번에 벌점이 크다"
+        ],
+        "takeaway": "‘가끔 크게 틀리면 곤란한’ 문제(배달 약속 시간, 전력 한도)는 RMSE를 함께 본다. MAE와 RMSE의 차이가 크면 어딘가에 크게 틀린 점이 있다는 신호다."
+      },
+      "code": {
+        "snippet": "# 배달 거리(km)로 배달 시간(분)을 예측한다 — 정답이 '종류'가 아니라 '숫자'\nx = [1, 2, 3, 4, 5, 6, 7, 8]\ny = [12, 15, 19, 21, 26, 28, 33, 35]\n\n# 1) 점들에 가장 잘 맞는 직선 y = w*x + b 구하기 (최소제곱)\nmx = sum(x) / len(x)\nmy = sum(y) / len(y)\ntop = 0\nbottom = 0\nfor i in range(len(x)):\n    top += (x[i] - mx) * (y[i] - my)\n    bottom += (x[i] - mx) ** 2\nw = top / bottom\nb = my - w * mx\nprint(round(w, 2), round(b, 2))   # 3.37 8.46  → 1km마다 약 3.37분, 기본 8.46분\n\n# 2) 얼마나 비슷하게 맞혔나: MAE·MSE·RMSE·R²\ndef scores(real, pred):\n    n = len(real)\n    abs_sum = 0\n    sq_sum = 0\n    for i in range(n):\n        err = real[i] - pred[i]\n        abs_sum += abs(err)\n        sq_sum += err ** 2\n    mae = abs_sum / n\n    mse = sq_sum / n\n    rmse = mse ** 0.5\n    return round(mae, 2), round(mse, 2), round(rmse, 2)\n\ndef r2(real, pred):\n    avg = sum(real) / len(real)\n    sq_model = 0\n    sq_avg = 0\n    for i in range(len(real)):\n        sq_model += (real[i] - pred[i]) ** 2\n        sq_avg += (real[i] - avg) ** 2\n    return round(1 - sq_model / sq_avg, 4)\n\npred = []\nfor v in x:\n    pred.append(w * v + b)\nprint(scores(y, pred), r2(y, pred))   # (0.56, 0.39, 0.63) 0.9934\n\n# 3) 조건 하나 바꾸기: 틀린 양의 합은 같고, 나눠 틀렸나 몰아 틀렸나만 다르다\nreal = [15, 20, 25, 30]\neven = [17, 18, 27, 28]     # 네 번 모두 2분씩 틀림\nspike = [15, 20, 25, 38]    # 한 번만 8분 틀림\nprint(scores(real, even))   # (2.0, 4.0, 2.0)\nprint(scores(real, spike))  # (2.0, 16.0, 4.0)  ← MAE는 같은데 RMSE는 두 배\n\n# 4) 실제 도구로 같은 값 확인\nimport numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score\n\nX = np.array(x).reshape(-1, 1)        # 특징은 2차원(행 = 데이터 하나)\nmodel = LinearRegression()\nmodel.fit(X, y)\nprint(round(model.coef_[0], 2), round(model.intercept_, 2))   # 3.37 8.46\np = model.predict(X)\nprint(round(mean_absolute_error(y, p), 2), round(mean_squared_error(y, p), 2), round(r2_score(y, p), 4))   # 0.56 0.39 0.9934\nprint(model.predict([[2.5], [10], [30]]).round(1))   # [ 16.9  42.2 109.5]\n",
+        "walk": [
+          "선형회귀는 점들 사이를 지나는 직선 y = w*x + b를 찾는다. w(기울기·가중치)는 거리 1km가 늘 때 늘어나는 시간, b(절편·편향)는 거리가 0일 때의 기본 시간.",
+          "최소제곱: 평균점(mx, my)을 기준으로 ‘x가 평균보다 클 때 y도 큰가’를 모아(top) x 자체의 퍼짐(bottom)으로 나누면 w가 된다. 이 직선이 오차 제곱의 합을 가장 작게 만든다.",
+          "scores: 오차 = 정답 − 예측. 절댓값 평균이 MAE, 제곱 평균이 MSE, MSE의 제곱근(** 0.5)이 RMSE. MSE는 단위가 ‘분²’이라 읽기 어려워 RMSE로 단위를 되돌린다.",
+          "r2: ‘늘 평균만 말하는 모델’의 오차 제곱합(sq_avg)과 비교한다. 1 − 모델 오차 ÷ 평균 오차. 1에 가까울수록 좋고, 평균만 말하면 0, 그보다 못하면 음수.",
+          "LinearRegression(): fit(X, y)가 w·b를 찾아 coef_(기울기 목록)와 intercept_(절편)에 저장한다. X는 2차원이어야 해서 reshape(-1, 1)로 [[1], [2], ...] 모양을 만든다.",
+          "mean_absolute_error(정답, 예측) → MAE 숫자 하나, mean_squared_error → MSE, r2_score → R². 손으로 계산한 값과 같은지 확인한다."
+        ]
+      },
+      "exercise": {
+        "prompt": "w = 3.369, b = 8.464를 그대로 써서 (1) 실제값과 예측값의 차이(절대 오차)가 가장 큰 배달을 찾아 거리·실제 시간·오차를 출력하고, (2) 40분이 걸리는 거리를 구하라. 결과: 7 33 0.95 / 9.4",
+        "hints": [
+          "예측값은 w * x[i] + b.",
+          "가장 큰 값 찾기: worst = 0으로 시작해 for로 돌며 더 큰 오차가 나오면 worst와 그 위치 i를 바꾼다.",
+          "abs(음수)는 양수로 바꿔 준다.",
+          "거리 구하기는 식을 거꾸로: 40 = w * km + b → km = (40 − b) / w."
+        ],
+        "answer": "x = [1, 2, 3, 4, 5, 6, 7, 8]\ny = [12, 15, 19, 21, 26, 28, 33, 35]\nw = 3.369\nb = 8.464\n\nworst = 0\nworst_i = 0\nfor i in range(len(x)):\n    err = abs(y[i] - (w * x[i] + b))\n    if err > worst:\n        worst = err\n        worst_i = i\nprint(x[worst_i], y[worst_i], round(worst, 2))   # 7 33 0.95\n\nkm = (40 - b) / w\nprint(round(km, 1))   # 9.4\n",
+        "answer_explain": "오차가 가장 큰 점을 직접 보면 모델이 어디서 약한지 알 수 있다. 거꾸로 푸는 식은 직선이라서 가능한 계산이다."
+      },
+      "deep": [
+        "외삽 주의: 학습한 거리는 1~8km뿐인데 30km를 넣으면 109.5분이라고 자신 있게 답한다. 범위 밖에서는 직선이 계속 이어진다는 보장이 없다(교통·쉬는 시간 등). 학습 범위를 벗어난 입력은 따로 표시해 두는 습관이 좋다.",
+        "학습 데이터 R²와 테스트 데이터 R²를 함께 본다. 학습 R²만 높고 테스트 R²가 크게 낮으면 학습 데이터에만 맞춘(과대적합) 것이다.",
+        "R²는 늘 평균만 말하는 모델과의 비교다. 이 예에서 평균(23.625분)만 말하면 MAE는 6.875분인데 직선은 0.56분 — 그 차이를 비율로 나타낸 것이 R² 0.9934.",
+        "같은 날 다룬 타이타닉 실습은 지난 시간의 파이프라인(빈칸 채우기 → 원-핫·표준화 → 모델)을 실제 승객 표에 그대로 적용하는 연습이었다. 모델 자리에 LinearRegression을 넣으면 회귀 파이프라인이 된다."
+      ],
+      "fig": {
+        "type": "bars",
+        "title": "틀린 양의 합은 같아도(8분): MAE는 같고 RMSE는 두 배",
+        "items": [
+          [
+            "A 고르게 · MAE",
+            2.0
+          ],
+          [
+            "A 고르게 · RMSE",
+            2.0
+          ],
+          [
+            "B 한 번 크게 · MAE",
+            2.0
+          ],
+          [
+            "B 한 번 크게 · RMSE",
+            4.0
+          ]
+        ]
+      }
+    },
+    {
       "id": "2026-12-07-ml-28-preprocess-pipeline",
       "date": "2026-12-07",
       "topic": "머신러닝 · 데이터 전처리와 파이프라인",

@@ -740,7 +740,7 @@
    "g": "머신러닝",
    "w": "standardization",
    "say": "스탠더다이제이션 · 표준화",
-   "mean": "열마다 평균 0, 표준편차 1로 맞춰 단위 차이를 없앤다. 거리로 비교하는 KNN에 필요하다.",
+   "mean": "열마다 평균 0, 표준편차 1로 맞춰 단위 차이를 없앤다. 거리로 비교하는 KNN에 필요하다. 단, 회귀의 가중치를 ‘원래 단위 1칸당’으로 읽고 싶으면 숫자 칸을 스케일링(표준화)하지 않는다 — 표준화하면 ‘표준편차 1칸당’ 변화가 된다.",
    "code": "from sklearn.preprocessing import StandardScaler\nprint(StandardScaler().fit_transform([[1], [3]]).ravel())",
    "out": "[-1.  1.]",
    "day": 27
@@ -861,6 +861,8 @@
    "w": "ColumnTransformer",
    "say": "칼럼 트랜스포머 · 칸별 전처리기",
    "mean": "표의 칸마다 다른 전처리를 맡기는 도구. 숫자 칸은 그대로(passthrough), 글자 칸은 원-핫처럼 나눠 처리해 하나로 합친다.",
+   "code": "import pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import OneHotEncoder\ndf = pd.DataFrame({\"무게\": [1, 2, 3], \"방식\": [\"일반\", \"급행\", \"일반\"]})\nct = ColumnTransformer([(\"num\", \"passthrough\", [\"무게\"]), (\"cat\", OneHotEncoder(), [\"방식\"])])\nprint(ct.fit_transform(df).tolist())",
+   "out": "[[1.0, 0.0, 1.0], [2.0, 1.0, 0.0], [3.0, 0.0, 1.0]]",
    "day": 30
   },
   {
@@ -888,7 +890,7 @@
    "g": "머신러닝",
    "w": "correlation coefficient",
    "say": "코릴레이션 코이피션트 · 상관계수",
-   "mean": "두 숫자가 직선으로 함께 움직이는 정도(-1~1). pandas에서는 df.corr()로 모든 칸 쌍의 상관계수 표를 얻는다.",
+   "mean": "두 숫자가 직선으로 함께 움직이는 정도(-1~1). 1에 가까우면 같이 커지고, -1에 가까우면 하나가 클 때 다른 하나는 작고, 0 근처면 직선 관계가 약하다. pandas df.corr()의 기본값은 피어슨(Pearson) 상관계수. 특징 하나만 놓고 본 값이라 가중치와는 다르다.",
    "code": "import pandas as pd\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [2, 4, 6, 8], \"c\": [4, 3, 2, 1]})\nprint(df.corr()[\"a\"].round(2).to_dict())",
    "out": "{'a': 1.0, 'b': 1.0, 'c': -1.0}",
    "day": 30
@@ -898,6 +900,195 @@
    "w": "outlier",
    "say": "아웃라이어 · 이상치",
    "mean": "다른 기록과 동떨어진 값. 고장 대기 시간처럼 정상 상황이 아닌 기록이면 이유를 적고 빼서 학습한 모델과 비교해 본다.",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "coef_ (weight)",
+   "say": "코에프 · 가중치 · 회귀계수",
+   "mean": "학습이 끝난 선형회귀 모델이 특징마다 붙인 숫자 목록. ‘다른 특징은 그대로 두고 이 특징만 1 늘리면 예측이 얼마나 변하나’로 읽는다. 특징이 3개면 3개가 나온다.",
+   "code": "from sklearn.linear_model import LinearRegression\nX = [[1, 10], [2, 10], [1, 20], [3, 30]]   # [무게, 거리]\ny = [5.5, 7.0, 6.5, 10.5]                 # 요금 = 1.5×무게 + 0.1×거리 + 3.0\nm = LinearRegression().fit(X, y)\nprint(m.coef_.round(2))",
+   "out": "[1.5 0.1]",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "intercept_ (bias)",
+   "say": "인터셉트 · 절편 · 편향",
+   "mean": "모든 특징이 0일 때의 예측값, 즉 가중치 × 값을 다 더한 뒤 마지막에 더하는 기본값. 결과가 하나라서 특징 수와 상관없이 하나만 있다.",
+   "code": "from sklearn.linear_model import LinearRegression\nX = [[1, 10], [2, 10], [1, 20], [3, 30]]\ny = [5.5, 7.0, 6.5, 10.5]\nm = LinearRegression().fit(X, y)\nw = m.coef_\nb = m.intercept_\nprint(round(b, 2))\nprint(round(w[0] * 2 + w[1] * 10 + b, 2), m.predict([[2, 10]]).round(2))",
+   "out": "3.0\n7.0 [7.]",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "OneHotEncoder",
+   "say": "원핫 인코더",
+   "mean": "글자 칸을 0/1 칸 여러 개로 바꾸는 sklearn 도구. Pipeline·ColumnTransformer 안에 넣어 쓴다. drop=[\"일반\"]처럼 기준 범주 칸을 빼면 남은 칸의 가중치가 ‘기준보다 얼마나 더’가 되고, handle_unknown=\"ignore\"면 학습 때 못 본 범주가 와도 오류 없이 전부 0으로 둔다.",
+   "code": "import pandas as pd\nfrom sklearn.preprocessing import OneHotEncoder\nX = pd.DataFrame({\"방식\": [\"일반\", \"급행\", \"일반\"]})\nenc = OneHotEncoder(drop=[\"일반\"]).fit(X)\nprint(enc.get_feature_names_out(), enc.transform(X).toarray().ravel())\nenc2 = OneHotEncoder(handle_unknown=\"ignore\").fit(X)\nnew = pd.DataFrame({\"방식\": [\"새벽\"]})   # 학습 때 없던 범주\nprint(enc2.transform(new).toarray())",
+   "out": "['방식_급행'] [0. 1. 0.]\n[[0. 0.]]",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "get_dummies",
+   "say": "겟 더미즈",
+   "mean": "pandas로 글자 칸을 원-핫 칸(칸이름_범주)으로 바로 바꾼다. 간단하지만 새 데이터에 범주가 하나만 있으면 칸 수가 달라져서, 학습 때 칸에 맞춰 reindex 해야 한다.",
+   "code": "import pandas as pd\ndf = pd.DataFrame({\"무게\": [1, 2], \"방식\": [\"일반\", \"급행\"]})\nprint(pd.get_dummies(df, columns=[\"방식\"], dtype=int).columns.tolist())",
+   "out": "['무게', '방식_급행', '방식_일반']",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "reindex",
+   "say": "리인덱스 · 칸 맞추기",
+   "mean": "표의 칸(또는 행) 순서를 주어진 목록대로 맞춘다. 없는 칸은 fill_value로 채운다. get_dummies로 만든 새 데이터의 칸을 학습 데이터 칸과 똑같이 맞출 때 쓴다.",
+   "code": "import pandas as pd\nnew = pd.get_dummies(pd.DataFrame({\"방식\": [\"급행\"]}), dtype=int)\nprint(new.columns.tolist())\nfixed = new.reindex(columns=[\"방식_급행\", \"방식_일반\"], fill_value=0)\nprint(fixed.values.tolist())",
+   "out": "['방식_급행']\n[[1, 0]]",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "categorical data",
+   "say": "카테고리컬 데이터 · 범주형 데이터",
+   "mean": "‘일반/급행’, ‘신형/구형’처럼 종류를 나타내는 값. 크기를 더하거나 곱할 수 없으니 회귀에 넣기 전에 원-핫으로 바꾼다. 반대로 무게·거리처럼 크기가 뜻이 있는 값은 수치형(숫자형) 데이터.",
+   "code": "import pandas as pd\ndf = pd.DataFrame({\"무게\": [1, 2], \"방식\": [\"일반\", \"급행\"]})\nnum_cols = []\ncat_cols = []\nfor col in df.columns:\n    if type(df[col][0]) == str:     # 첫 값이 글자면 범주형\n        cat_cols.append(col)\n    else:\n        num_cols.append(col)\nprint(num_cols, cat_cols)",
+   "out": "['무게'] ['방식']",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "verbose_feature_names_out",
+   "say": "버보스 피처 네임스 아웃",
+   "mean": "ColumnTransformer의 옵션. 기본값 True면 칸 이름 앞에 단계 이름이 붙고(num__무게, cat__방식_급행), False면 접두사 없이 원래 이름(무게, 방식_급행)만 남는다.",
+   "code": "import pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import OneHotEncoder\ndf = pd.DataFrame({\"무게\": [1, 2], \"방식\": [\"일반\", \"급행\"]})\nfor v in [True, False]:\n    ct = ColumnTransformer([(\"num\", \"passthrough\", [\"무게\"]), (\"cat\", OneHotEncoder(), [\"방식\"])], verbose_feature_names_out=v)\n    print(list(ct.fit(df).get_feature_names_out()))",
+   "out": "['num__무게', 'cat__방식_급행', 'cat__방식_일반']\n['무게', '방식_급행', '방식_일반']",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "transform / fit_transform",
+   "say": "트랜스폼 · 핏 트랜스폼",
+   "mean": "fit은 전처리 규칙(채울 값·범주 목록 등)을 배우고, transform은 배운 규칙을 데이터에 적용해 바뀐 표를 돌려준다. fit_transform은 둘을 한 번에. 새 데이터·테스트 데이터에는 transform만 쓴다.",
+   "code": "from sklearn.preprocessing import OneHotEncoder\nenc = OneHotEncoder()\nprint(enc.fit_transform([[\"일반\"], [\"급행\"]]).toarray().tolist())\nprint(enc.transform([[\"급행\"]]).toarray().tolist())",
+   "out": "[[0.0, 1.0], [1.0, 0.0]]\n[[1.0, 0.0]]",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "zip",
+   "say": "집 · 짝짓기",
+   "mean": "목록 두 개를 같은 위치끼리 짝지어 준다. for name, w in zip(이름들, 가중치들):로 ‘칸 이름 – 가중치’를 함께 꺼낸다. 길이가 다르면 짧은 쪽에서 멈춘다.",
+   "code": "names = [\"무게\", \"거리\", \"방식_급행\"]\nweights = [1.5, 0.1, 2.0]\nfor name, w in zip(names, weights):\n    print(name, w)",
+   "out": "무게 1.5\n거리 0.1\n방식_급행 2.0",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "astype",
+   "say": "애즈타입 · 자료형 바꾸기",
+   "mean": "Series·배열의 자료형을 바꾼 새 값을 돌려준다. True/False 열에 astype(int)를 하면 1/0이 되어 상관계수 계산에 넣을 수 있다.",
+   "code": "import pandas as pd\ns = pd.Series([\"일반\", \"급행\", \"급행\"])\nprint((s == \"급행\").astype(int).tolist())",
+   "out": "[0, 1, 1]",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "drop",
+   "say": "드롭 · 빼기",
+   "mean": "Series·DataFrame에서 이름으로 행이나 칸을 뺀 새 값을 돌려준다(원본은 그대로). corr[\"요금\"].drop(\"요금\")은 자기 자신과의 상관계수 1.0을 뺀다. 칸을 빼려면 df.drop(columns=[...]).",
+   "code": "import pandas as pd\ns = pd.Series({\"무게\": 0.85, \"거리\": 0.72, \"요금\": 1.0})\nprint(s.drop(\"요금\").to_dict())\ndf = pd.DataFrame({\"a\": [1], \"b\": [2]})\nprint(df.drop(columns=[\"b\"]).columns.tolist())",
+   "out": "{'무게': 0.85, '거리': 0.72}\n['a']",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "abs",
+   "say": "앱스 · 절댓값",
+   "mean": "부호를 떼고 크기만 남긴다. -0.9와 0.9는 방향만 다르고 세기는 같으니, 상관계수를 ‘얼마나 강한가’로 줄 세울 때 abs()를 씌운 뒤 정렬한다. 오차의 절댓값을 구할 때도 쓴다(np.abs).",
+   "code": "import pandas as pd\ns = pd.Series({\"무게\": 0.85, \"연식\": -0.9, \"색\": 0.1})\nprint(s.abs().sort_values(ascending=False).index.tolist())",
+   "out": "['연식', '무게', '색']",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "argmax",
+   "say": "아그맥스 · 가장 큰 값의 자리",
+   "mean": "배열에서 가장 큰 값이 있는 자리 번호(인덱스)를 돌려준다. 값 자체가 아니라 위치라서, 오차가 가장 큰 사례를 찾아 그 행을 꺼낼 때 쓴다.",
+   "code": "import numpy as np\nerr = np.abs(np.array([10, 12, 15]) - np.array([11, 12, 9]))\nprint(err, np.argmax(err))",
+   "out": "[1 0 6] 2",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "to_numpy / to_dict",
+   "say": "투 넘파이 · 투 딕트",
+   "mean": "pandas 값을 다른 모양으로 바꿔 돌려준다. to_numpy()는 NumPy 배열(이름표 없이 값만), to_dict()는 {이름: 값} 사전.",
+   "code": "import pandas as pd\ns = pd.Series({\"무게\": 0.85, \"거리\": 0.72})\nprint(s.to_numpy(), s.to_dict())",
+   "out": "[0.85 0.72] {'무게': 0.85, '거리': 0.72}",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "round",
+   "say": "라운드 · 반올림",
+   "mean": "소수 자리를 정해 반올림한다. 파이썬 round(값, 2), pandas·NumPy는 .round(2). 0.1처럼 소수가 섞인 계산은 끝자리가 지저분하게 나오니 출력 전에 쓴다.",
+   "code": "import pandas as pd\nprint(0.1 * 3, round(0.1 * 3, 2))\nprint(pd.Series([0.8466, 0.7231]).round(2).tolist())",
+   "out": "0.30000000000000004 0.3\n[0.85, 0.72]",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "correlation matrix",
+   "say": "코릴레이션 매트릭스 · 상관행렬",
+   "mean": "모든 칸 쌍의 상관계수를 모은 표. df.corr()가 돌려준다. 가로·세로에 같은 칸 이름이 오고, 대각선(자기 자신)은 항상 1.0, 위아래가 대칭이다.",
+   "code": "import pandas as pd\ndf = pd.DataFrame({\"무게\": [1, 2, 3, 4], \"요금\": [5, 7, 8, 11]})\nprint(df.corr().round(2))",
+   "out": "      무게    요금\n무게  1.00  0.98\n요금  0.98  1.00",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "heatmap",
+   "say": "히트맵",
+   "mean": "표의 숫자를 색 칸으로 그린 그림. 상관행렬을 seaborn의 sns.heatmap으로 그리면 강한 양의 관계·음의 관계가 색으로 한눈에 보인다. annot=True면 칸에 숫자도 적고, vmin=-1·vmax=1로 색 범위를 상관계수 범위에 맞춘다.",
+   "code": "import pandas as pd\nimport seaborn as sns\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [2, 4, 6, 8], \"c\": [4, 3, 2, 1]})\nax = sns.heatmap(df.corr(), annot=True, fmt=\".1f\", vmin=-1, vmax=1, cmap=\"RdBu\")\nprint([t.get_text() for t in ax.texts])",
+   "out": "['1.0', '1.0', '-1.0', '1.0', '1.0', '-1.0', '-1.0', '-1.0', '1.0']",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "scatter plot",
+   "say": "스캐터 플롯 · 산점도",
+   "mean": "점 하나에 (x, y) 한 쌍을 찍는 그림. 두 숫자의 관계(직선 모양인지, 동떨어진 점이 있는지)를 볼 때 쓴다. 회귀선을 같이 그리면 오차가 눈에 보인다. matplotlib에서는 ax.scatter(x 목록, y 목록).",
+   "code": "import matplotlib.pyplot as plt\nfig, ax = plt.subplots()\ndots = ax.scatter([1, 2, 3, 4], [5, 7, 8, 11])\nprint(len(dots.get_offsets()))\nplt.close(fig)",
+   "out": "4",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "residual",
+   "say": "레지듀얼 · 잔차",
+   "mean": "실제값 − 예측값. 점 하나가 직선에서 위아래로 얼마나 떨어졌나이다. MAE·MSE·RMSE는 모두 이 잔차들을 모아 만든 숫자다.",
+   "code": "real = [10, 12, 15]\npred = [11, 12, 13]\nres = []\nfor i in range(len(real)):\n    res.append(real[i] - pred[i])\nprint(res)",
+   "out": "[-1, 0, 2]",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "multicollinearity",
+   "say": "멀티콜리니어리티 · 다중공선성",
+   "mean": "특징끼리 상관이 아주 높은 상태(예: 연식과 주행거리). 예측은 잘 되어도 가중치를 두 특징이 나눠 가져서 ‘이 특징 1칸당 얼마’라는 해석이 흔들린다. 그래서 특징끼리의 상관계수도 함께 본다.",
+   "code": "from sklearn.linear_model import LinearRegression\nX = [[1, 2], [2, 4], [3, 6], [4, 8]]   # 둘째 칸 = 첫째 칸 × 2\ny = [10, 20, 30, 40]\nm = LinearRegression().fit(X, y)\nprint(m.coef_.round(2), m.predict([[5, 10]]).round(1))",
+   "out": "[2. 4.] [50.]",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "dimensionality reduction",
+   "say": "디멘셔널리티 리덕션 · 차원 축소",
+   "mean": "특징(차원)의 수를 줄이는 것. 가장 쉬운 방법은 정답과 관계가 약하거나 다른 특징과 겹치는 칸을 빼는 것이다. 상관관계 분석이 그 밑거름이 된다.",
+   "code": "import pandas as pd\ndf = pd.DataFrame({\"무게\": [1, 2, 3, 4], \"색번호\": [3, 1, 1, 3], \"요금\": [5, 7, 8, 11]})\nc = df.corr()[\"요금\"].drop(\"요금\").abs()\nkeep = []\nfor name in c.index:\n    if c[name] >= 0.5:\n        keep.append(name)\nprint(keep)",
+   "out": "['무게']",
    "day": 30
   }
  ]

@@ -846,6 +846,59 @@
    "say": "엑스트라폴레이션 · 외삽",
    "mean": "학습한 범위 밖 입력에 대한 예측. 1~8km로 배운 직선에 30km를 넣어도 답은 나오지만, 실제도 직선대로라는 보장은 없다.",
    "day": 29
+  },
+  {
+   "g": "머신러닝",
+   "w": "multiple linear regression",
+   "say": "멀티플 리니어 리그레션 · 다중선형회귀",
+   "mean": "특징이 여러 개인 선형회귀. y = w1×x1 + w2×x2 + … + b 처럼 특징마다 가중치가 하나씩 붙는다.",
+   "code": "w = [1.5, 0.1, 2.0]\nx = [3, 20, 1]\ntotal = 3.0\nfor i in range(3):\n    total += w[i] * x[i]\nprint(round(total, 2))",
+   "out": "11.5",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "ColumnTransformer",
+   "say": "칼럼 트랜스포머 · 칸별 전처리기",
+   "mean": "표의 칸마다 다른 전처리를 맡기는 도구. 숫자 칸은 그대로(passthrough), 글자 칸은 원-핫처럼 나눠 처리해 하나로 합친다.",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "passthrough",
+   "say": "패스스루 · 그대로 통과",
+   "mean": "ColumnTransformer에서 ‘이 칸은 아무 처리 없이 그대로 넘긴다’는 표시.",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "named_steps",
+   "say": "네임드 스텝스 · 단계 이름으로 꺼내기",
+   "mean": "Pipeline 안의 단계를 이름으로 꺼낸다. pipe.named_steps[\"model\"]로 모델을 꺼내 coef_·intercept_를 본다.",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "get_feature_names_out",
+   "say": "겟 피처 네임스 아웃 · 전처리 뒤 칸 이름",
+   "mean": "전처리를 거친 뒤의 칸 이름 목록을 돌려준다(예: 방식 → 방식_급행). coef_와 같은 순서라 zip으로 짝지어 읽는다.",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "correlation coefficient",
+   "say": "코릴레이션 코이피션트 · 상관계수",
+   "mean": "두 숫자가 직선으로 함께 움직이는 정도(-1~1). pandas에서는 df.corr()로 모든 칸 쌍의 상관계수 표를 얻는다.",
+   "code": "import pandas as pd\ndf = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [2, 4, 6, 8], \"c\": [4, 3, 2, 1]})\nprint(df.corr()[\"a\"].round(2).to_dict())",
+   "out": "{'a': 1.0, 'b': 1.0, 'c': -1.0}",
+   "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "outlier",
+   "say": "아웃라이어 · 이상치",
+   "mean": "다른 기록과 동떨어진 값. 고장 대기 시간처럼 정상 상황이 아닌 기록이면 이유를 적고 빼서 학습한 모델과 비교해 본다.",
+   "day": 30
   }
  ]
 }

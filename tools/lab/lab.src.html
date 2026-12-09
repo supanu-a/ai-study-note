@@ -864,6 +864,66 @@ EX.push({id: '2026-12-08-ml-29-regression-metrics', free: [['regression.html', '
        : `<p>RMSE가 MAE보다 <b>${pyF(gap)}</b> 큽니다. MAE는 오차를 그냥 더해서 몰렸는지 모르지만, RMSE는 제곱해서 더하니 큰 오차 하나(${Math.max(s.big, s.small)}² = ${Math.max(s.big, s.small) ** 2})가 합을 크게 키워요.${s.big > s.small ? ` 마지막도 ${s.small}분이었다면 RMSE는 ${r2f(even.rmse)}였을 거예요.` : ''}</p>`) +
       '<p>그래서 ‘가끔 크게 틀리면 곤란한’ 문제(배달 약속 시간, 전력 한도)는 RMSE를 함께 봅니다. MAE와 RMSE의 차이가 크면 어딘가에 크게 틀린 점이 있다는 신호예요. 사이킷런에서는 mean_absolute_error, mean_squared_error가 같은 값을 줍니다.</p>'; }});
 
+/* 30 다중선형회귀 — 특징마다 ‘가중치 × 값’을 쌓으면 예측 요금 */
+const MROWS = [[1, 10, 0, 5.5], [2, 40, 0, 10.0], [3, 20, 0, 9.5], [4, 50, 0, 14.0], [5, 30, 0, 13.5],
+               [1, 30, 1, 9.5], [2, 10, 1, 9.0], [3, 50, 1, 14.5], [4, 20, 1, 13.0], [5, 40, 1, 16.5]];   // 무게, 거리, 급행, 요금(천 원)
+const MW = [1.5, 0.1, 2.0], MB = 3.0, MNAME = ['무게', '거리', '급행'], MCOL = ['#00e5ff', '#ff4fd8', '#7cff6b'];
+const m2 = v => pyF(pyRound(v, 2));
+function mparts(box) { return MW.map((w, i) => w * box[i]); }
+function mpred(box) { let t = MB; for (let i = 0; i < MW.length; i++) t += MW[i] * box[i]; return pyRound(t, 2); }
+function mcorr(j) { const a = MROWS.map(r => r[j]), b = MROWS.map(r => r[3]), n = a.length;
+  const ma = a.reduce((x, y) => x + y, 0) / n, mb = b.reduce((x, y) => x + y, 0) / n; let up = 0, da = 0, db = 0;
+  for (let i = 0; i < n; i++) { up += (a[i] - ma) * (b[i] - mb); da += (a[i] - ma) ** 2; db += (b[i] - mb) ** 2; }
+  return up / (da * db) ** 0.5; }
+const mbox = (s, e = s.e) => [s.kg, s.km, e];
+EX.push({id: '2026-12-09-ml-30-multi-regression', g: 3, day: '30일차', t: '다중선형회귀: 특징마다 ‘가중치 × 값’을 쌓으면 예측',
+  q: '택배비 = 1.5×무게 + 0.1×거리 + 2.0×급행 + 3.0. 하나만 바꾸면 요금은 얼마나 움직일까?', hint: '무게·거리·방식 중 하나만 바꿔 보세요. 그 특징의 막대 조각만 늘거나 줄고, 나머지 조각은 그대로입니다. (단위: 천 원)',
+  controls: [{k: 'kg', type: 'range', label: '무게 (kg)', min: 1, max: 5, def: 3},
+             {k: 'km', type: 'range', label: '거리 (km)', min: 10, max: 50, step: 10, def: 20},
+             {k: 'e', type: 'choice', label: '배송 방식', def: 0, options: [[0, '일반 (급행=0)'], [1, '급행 (급행=1)']]}],
+  viz(s) { const H = 196, L = 64, R = 70, max = 18, sx = v => L + v / max * (W - L - R);
+    let g = '';
+    [['1.5×무게', MCOL[0]], ['0.1×거리', MCOL[1]], ['2.0×급행', MCOL[2]], ['편향 3.0', '#fff']].forEach(([t, c], i) =>
+      g += `<rect x="${L + i * 128}" y="4" width="14" height="14" fill="${c}"/><text x="${L + i * 128 + 20}" y="16" fill="#fff" font-size="13">${t}</text>`);
+    [0, 1].forEach(e => { const y = 34 + e * 62, on = e === s.e, segs = [...mparts(mbox(s, e)), MB]; let x0 = 0;
+      g += `<g opacity="${on ? 1 : .45}">`;
+      segs.forEach((v, i) => { if (v <= 0) return; const x = sx(x0), w = sx(x0 + v) - x;
+        g += `<rect x="${x}" y="${y}" width="${w}" height="44" fill="${i < 3 ? MCOL[i] : '#fff'}" stroke="#000" stroke-width="1.5"/>`;
+        if (w > 24) g += `<text x="${x + w / 2}" y="${y + 27}" fill="#000" font-size="13" font-weight="700" text-anchor="middle">${m2(v)}</text>`;
+        x0 += v; });
+      g += `<text x="${L - 8}" y="${y + 27}" fill="${on ? '#ffe600' : '#fff'}" font-size="14" font-weight="700" text-anchor="end">${on ? '▶ ' : ''}${e ? '급행' : '일반'}</text>`;
+      g += `<text x="${sx(x0) + 8}" y="${y + 27}" fill="#fff" font-size="15" font-weight="700">= ${m2(mpred(mbox(s, e)))}</text></g>`;
+      if (on) g += `<rect x="${L - 3}" y="${y - 3}" width="${sx(x0) - L + 6}" height="50" fill="none" stroke="#ffe600" stroke-width="3"/>`; });
+    g += `<line x1="${L}" y1="164" x2="${sx(max)}" y2="164" stroke="#fff"/>`;
+    for (let v = 0; v <= max; v += 3) g += `<line x1="${sx(v)}" y1="164" x2="${sx(v)}" y2="169" stroke="#fff"/><text x="${sx(v)}" y="186" fill="#fff" font-size="12" text-anchor="middle">${v}</text>`;
+    return svg(H, g, '일반과 급행으로 보낼 때 특징별 기여와 편향을 쌓은 예측 요금, 지금 고른 방식 표시') +
+      `<p class="q" style="margin:4px 0 14px">막대 = 기여를 차례로 쌓은 예측 요금(천 원) · 노랑 테두리 = 지금 고른 방식 · 두 막대의 차이는 연두 조각 2.0뿐</p>` +
+      bars(MNAME.map((nm, j) => [nm, pyRound(mcorr(j), 2), MCOL[j]]), {max: 1, h: 200, fmt: v => v.toFixed(2), label: '요금과의 상관계수'}) +
+      '<p class="q" style="margin:4px 0 0">막대 = 요금과의 상관계수(−1~1) · 고정 데이터 10줄로 직접 계산 · 조작과 상관없이 그대로</p>'; },
+  stats(s) { const p = mparts(mbox(s)), y = mpred(mbox(s)), d = pyRound(mpred(mbox(s, 1)) - mpred(mbox(s, 0)), 2);
+    return [[`무게 1.5×${s.kg}`, m2(p[0])], [`거리 0.1×${s.km}`, m2(p[1])], [`급행 2.0×${s.e}`, m2(p[2])], ['편향', m2(MB)], ['예측 요금 (천 원)', m2(y), 1], ['방식만 급행으로', '+' + m2(d)]]; },
+  code: s => ['rows = [   # 무게(kg), 거리(km), 급행(1)/일반(0), 요금(천 원)',
+    '    [1, 10, 0, 5.5], [2, 40, 0, 10.0], [3, 20, 0, 9.5], [4, 50, 0, 14.0], [5, 30, 0, 13.5],',
+    '    [1, 30, 1, 9.5], [2, 10, 1, 9.0], [3, 50, 1, 14.5], [4, 20, 1, 13.0], [5, 40, 1, 16.5],', ']',
+    'names = ["무게", "거리", "급행"]', 'w = [1.5, 0.1, 2.0]    # 가중치: 특징마다 하나', 'b = 3.0                # 편향: 모든 값이 0일 때의 요금', '',
+    'def predict(box):', '    total = b', '    for i in range(len(w)):', '        total += w[i] * box[i]   # 가중치 × 값을 하나씩 쌓는다', '    return round(total, 2)', '',
+    `»box = [${s.kg}, ${s.km}, ${s.e}]    # 무게 ${s.kg}kg, 거리 ${s.km}km, ${s.e ? '급행' : '일반'}`,
+    'for i in range(len(w)):', '    print(names[i], round(w[i] * box[i], 2))', 'print("편향", b)', 'print("예측", predict(box))', '',
+    `»normal = [${s.kg}, ${s.km}, 0]   # 방식만 일반`, `»fast = [${s.kg}, ${s.km}, 1]     # 방식만 급행, 나머지는 그대로`,
+    'print("급행으로 바꾸면 +", round(predict(fast) - predict(normal), 2))', '',
+    'def corr(a, c):   # 상관계수: 같이 움직이는 정도(-1 ~ 1)', '    n = len(a)', '    ma = sum(a) / n', '    mc = sum(c) / n', '    up = 0', '    da = 0', '    dc = 0',
+    '    for i in range(n):', '        up += (a[i] - ma) * (c[i] - mc)', '        da += (a[i] - ma) ** 2', '        dc += (c[i] - mc) ** 2', '    return up / (da * dc) ** 0.5', '',
+    'fee = []', 'for r in rows:', '    fee.append(r[3])', 'for j in range(3):', '    col = []', '    for r in rows:', '        col.append(r[j])', '    print("상관계수", names[j], round(corr(col, fee), 2))'],
+  out(s) { const p = mparts(mbox(s));
+    return MNAME.map((nm, i) => `${nm} ${m2(p[i])}`).join('\n') + `\n편향 ${m2(MB)}\n예측 ${m2(mpred(mbox(s)))}\n급행으로 바꾸면 + ${m2(pyRound(mpred(mbox(s, 1)) - mpred(mbox(s, 0)), 2))}\n` +
+      MNAME.map((nm, j) => `상관계수 ${nm} ${m2(pyRound(mcorr(j), 2))}`).join('\n'); },
+  why(s) { const p = mparts(mbox(s)), y = mpred(mbox(s)), other = mpred(mbox(s, 1 - s.e));
+    return `<p><b>무게 ${s.kg}kg · 거리 ${s.km}km · ${s.e ? '급행' : '일반'}:</b> ${m2(p[0])} + ${m2(p[1])} + ${m2(p[2])} + 3.0 = <b>${m2(y)}</b>(천 원), 즉 ${won(Math.round(y * 1000))}원입니다. ${s.e ? `일반으로 보냈다면 ${m2(other)}` : `급행으로 바꾸면 ${m2(other)}`}이에요.</p>` +
+      '<p><b>가중치 = 다른 특징은 그대로 두고, 그 특징만 1칸 바꿀 때 요금이 변하는 양</b>입니다. 무게만 1kg 늘리면 +1.5, 거리만 1km 늘리면 +0.1(슬라이더 한 칸 10km면 +1.0), 방식만 일반 → 급행으로 바꾸면 +2.0. 슬라이더 하나를 움직여 보면 그 특징의 막대 조각만 바뀌고 나머지 조각은 그대로예요. 특징이 여러 개여도 ‘가중치 × 값’을 하나씩 더하는 것뿐입니다.</p>' +
+      '<p><b>가중치 숫자가 크다고 더 중요한 건 아니에요.</b> 거리 가중치 0.1은 작아 보이지만 거리는 10~50km로 넓어서 기여가 1.0~5.0까지 움직입니다. 반대로 급행은 0 아니면 1이라 가중치 2.0이어도 기여는 0이나 2.0뿐이죠. 거리를 km 대신 m로 적으면 가중치는 0.0001로 줄지만 요금은 똑같아요. 가중치는 <b>단위와 값의 범위</b>를 함께 보고 읽어야 합니다.</p>' +
+      '<p><b>상관계수는 두 값이 얼마나 같이 움직이는지를 −1~1로 잰 숫자</b>예요. 1에 가까우면 하나가 클 때 다른 것도 크고, −1에 가까우면 반대로 움직이고, 0 근처면 직선 관계가 거의 없어요. 이 데이터에서 무게 0.85, 거리 0.72, 급행 0.32입니다. 급행은 상관계수가 가장 작지만 가중치로는 ‘급행이면 +2.0’이 확실해요. 상관계수는 특징 하나만 놓고 본 값이고, 가중치는 다른 특징을 그대로 둔 채 본 값이라 서로 다를 수 있습니다.</p>' +
+      '<p>사이킷런의 LinearRegression으로 이 10줄을 학습하면 coef_ = [1.5, 0.1, 2.0], intercept_ = 3.0이 나옵니다. predict도 결국 위 for 문처럼 ‘가중치 × 값’을 더하고 편향을 더할 뿐이에요.</p>'; }});
+
 /* ======================================================================
    화면
    ====================================================================== */

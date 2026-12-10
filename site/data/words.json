@@ -1090,6 +1090,51 @@
    "code": "import pandas as pd\ndf = pd.DataFrame({\"무게\": [1, 2, 3, 4], \"색번호\": [3, 1, 1, 3], \"요금\": [5, 7, 8, 11]})\nc = df.corr()[\"요금\"].drop(\"요금\").abs()\nkeep = []\nfor name in c.index:\n    if c[name] >= 0.5:\n        keep.append(name)\nprint(keep)",
    "out": "['무게']",
    "day": 30
+  },
+  {
+   "g": "머신러닝",
+   "w": "cross validation (K-Fold)",
+   "say": "크로스 밸리데이션 · 교차검증",
+   "mean": "데이터를 K조각으로 나눠 조각마다 한 번씩 시험지로 쓰고 나머지로 학습하는 것을 K번 반복하는 평가 방법. 한 번 나눌 때 생기는 운을 줄인다.",
+   "code": "from sklearn.model_selection import KFold\ndata = [10, 20, 30, 40, 50, 60]\nfor train_idx, test_idx in KFold(n_splits=3).split(data):\n    print(\"학습\", train_idx.tolist(), \"시험\", test_idx.tolist())",
+   "out": "학습 [2, 3, 4, 5] 시험 [0, 1]\n학습 [0, 1, 4, 5] 시험 [2, 3]\n학습 [0, 1, 2, 3] 시험 [4, 5]",
+   "day": 31
+  },
+  {
+   "g": "머신러닝",
+   "w": "cross_val_score",
+   "say": "크로스 밸 스코어 · 교차검증 점수",
+   "mean": "cross_val_score(모델, X, y, cv=5)처럼 쓰면 안에서 학습·시험을 cv번 반복하고 점수 cv개가 든 배열을 돌려준다. fit을 따로 부르지 않는다.",
+   "code": "from sklearn.model_selection import cross_val_score\nfrom sklearn.neighbors import KNeighborsClassifier\nX = [[1], [2], [3], [4], [10], [11], [12], [13]]\ny = [0, 0, 0, 0, 1, 1, 1, 1]\ns = cross_val_score(KNeighborsClassifier(n_neighbors=1), X, y, cv=4)\nprint(s)",
+   "out": "[1. 1. 1. 1.]",
+   "day": 31
+  },
+  {
+   "g": "머신러닝",
+   "w": "standard deviation (np.std)",
+   "say": "스탠더드 디비에이션 · 표준편차",
+   "mean": "값들이 평균에서 얼마나 흩어져 있는지 나타내는 숫자. 교차검증 점수의 표준편차가 0에 가까울수록 모델 점수가 덜 출렁인다.",
+   "code": "import numpy as np\na = [0.8, 0.8, 0.8]\nb = [1.0, 0.6, 0.8]\nprint(round(float(np.mean(a)), 2), round(float(np.std(a)), 2))\nprint(round(float(np.mean(b)), 2), round(float(np.std(b)), 2))",
+   "out": "0.8 0.0\n0.8 0.16",
+   "day": 31
+  },
+  {
+   "g": "머신러닝",
+   "w": "hyperparameter",
+   "say": "하이퍼파라미터 · 사람이 정하는 설정값",
+   "mean": "모델이 학습으로 배우는 값(가중치)이 아니라 학습 전에 사람이 정하는 설정. KNN의 n_neighbors(K), 랜덤 포레스트의 n_estimators 등. 교차검증으로 비교해 고른다.",
+   "code": "from sklearn.neighbors import KNeighborsClassifier\nm = KNeighborsClassifier(n_neighbors=3)\nprint(m.n_neighbors)\nm.set_params(n_neighbors=7)\nprint(m.n_neighbors)",
+   "out": "3\n7",
+   "day": 31
+  },
+  {
+   "g": "머신러닝",
+   "w": "joblib (dump / load)",
+   "say": "잡립 · 모델 저장·불러오기",
+   "mean": "joblib.dump(모델, 경로)는 학습이 끝난 모델을 파일로 저장하고, joblib.load(경로)는 그 모델을 돌려준다. 불러온 모델은 다시 학습하지 않고 바로 predict할 수 있다.",
+   "code": "import os\nimport joblib\nfrom sklearn.neighbors import KNeighborsClassifier\nm = KNeighborsClassifier(n_neighbors=1).fit([[1], [9]], [\"작다\", \"크다\"])\njoblib.dump(m, \"m.joblib\")\nback = joblib.load(\"m.joblib\")\nprint(back.predict([[2], [8]]))\nos.remove(\"m.joblib\")",
+   "out": "['작다' '크다']",
+   "day": 31
   }
  ]
 }

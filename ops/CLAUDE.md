@@ -12,7 +12,7 @@
 
 ## 화면 규칙
 - 고대비 코딩 테마: 순검정 바탕, 흰 글자, 강조는 노랑 #ffe600·시안 #00e5ff·연두 #7cff6b·마젠타 #ff4fd8. 제목·라벨은 IBM Plex Mono. 회색 글자 쓰지 않음.
-- 실험실(lab.html)은 별도 차콜 테마의 단일 파일. 노트 하나당 실험 하나, 코드와 실행 결과는 실제 Python 결과와 같아야 함. 자동 실행은 lab.html을 고치지 않는다 — 새 노트의 실험은 사람이 요청할 때 추가하고, index.html의 LAB_IDS에 id를 넣는다.
+- 실험실(lab.html)은 별도 차콜 테마의 단일 파일. 노트 하나당 실험 하나, 코드와 실행 결과는 실제 Python 결과와 같아야 함. 새 수업 노트가 추가된 실행(note_written)은 그 일차 실험을 tools/lab/lab.src.html에 추가하고 `python tools/lab/build.py`로 site/lab.html을 다시 만들며, site/index.html은 LAB_IDS에 id를 넣는 등 필요한 부분만 고친다 — 테스트(run_tests.sh·lab 검증)를 통과하면 같은 커밋에 넣어 푸시하고, 테마·레이아웃(색·머리글·본문 폭·타이포)은 바꾸지 않는다. 새 노트가 없는 실행(no_change 등)은 lab 파일을 건드리지 않는다.
 
 ## AI 데일리
 - 마감판 하나 = 네 면: 1면 정부 지침(24시간), 2면 LLM 기업 프로젝트(회사별 최신 현황), 3면 한국 테크 기업(최근 3일), 4면 해외 규제(최근 3일, 공식 원문 + 주요 매체 보도 링크). 모든 항목에 왜 중요한가, 4면에는 한국 기업·사회 영향 해설을 붙인다. 형식은 `ops/skills/official-daily/SKILL.md`.

@@ -21,7 +21,7 @@
 
 ## 3. 커밋과 배포
 1. `PRIVATE_TERMS=<지시문의 비공개 단어 목록> python3 -I ops/scripts/check_public.py --site site --mirror ../W/course.git --rev HEAD` — 실패하면 커밋하지 않는다.
-2. 바뀐 `site/data/*.json`만 커밋한다(필요할 때만 site/index.html). `lab.html`·`index.html`의 테마·레이아웃은 바꾸지 않는다.
+2. 커밋 대상은 바뀐 `site/data/*.json`. 새 노트가 있는 실행(`note_written`)은 `tools/lab/lab.src.html`·`site/lab.html`(build.py 결과)·`site/index.html`(`LAB_IDS` 등 필요한 부분)도 같은 커밋에 넣는다 — `bash ops/tests/run_tests.sh`와 lab 검증(harness·runpy·exhaust·ui)을 통과한 경우에만. 새 노트가 없는 실행(`no_change` 등)은 lab 파일을 건드리지 않는다. `lab.html`·`index.html`의 테마·레이아웃(색·머리글·본문 폭·타이포)은 바꾸지 않는다.
 3. `record-deploy --at <now UTC>`로 state.json의 deploy 시각을 갱신해 같은 커밋에 넣는다.
 4. main에 푸시. 거부되면 `git pull --rebase`로 최신을 받아 같은 merge 명령을 다시 적용(멱등)하고 재시도.
 5. state.json에 실행 기록(runs)·오류 상세·저장소 이름을 쓰지 않는다(공개 파일).

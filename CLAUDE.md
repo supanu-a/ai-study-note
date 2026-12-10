@@ -47,7 +47,9 @@ tools/           노트·그림 생성기, 실험실 원본(tools/lab/lab.src.ht
 ## 실험실
 - 원본은 `tools/lab/lab.src.html`, 빌드는 `python tools/lab/build.py`.
 - `code(s)`는 그대로 실행되는 Python, `out(s)`는 실제 실행 결과와 글자 하나까지 같아야 한다.
-- 자동 실행은 lab.html을 고치지 않는다. 새 노트의 실험은 사람이 요청할 때 추가하고 index.html의 `LAB_IDS`에 id를 넣는다.
+- 새 수업 노트가 추가된 실행(`note_written`)은 그 일차 실험을 `tools/lab/lab.src.html`에 추가하고 `python tools/lab/build.py`로 `site/lab.html`을 다시 만든다. `site/index.html`은 `LAB_IDS`에 id를 넣는 등 필요한 부분만 고친다.
+- 테스트(`run_tests.sh`·lab 검증)를 통과하면 이 변경을 그날 커밋에 함께 넣어 푸시한다. 테마·레이아웃(색·머리글·본문 폭·타이포)은 바꾸지 않는다.
+- 새 노트가 없는 실행(`no_change` 등)은 lab 파일을 건드리지 않는다.
 
 ## AI 데일리
 - 마감판 하나 = 네 면: 1면 정부 지침(최대 3), 2면 대형 LLM 기업 프로젝트(최대 6), 3면 한국 테크 기업(최대 5), 4면 해외 규제(최대 4, 2026-12-03판부터). 공식 원문 링크와 발표일 필수, 주요 매체 보도는 `press` 보충 링크로. 모든 항목에 `why`(왜 중요한가), 4면은 `korea_impact`(한국 기업·사회 영향)도 필수 — 공식 원문 사실에서 추론한 편집 해설만. 형식은 `ops/skills/official-daily/SKILL.md`.

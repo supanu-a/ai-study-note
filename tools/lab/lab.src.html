@@ -924,6 +924,89 @@ EX.push({id: '2026-12-09-ml-30-multi-regression', g: 3, day: '30일차', t: '다
       '<p><b>상관계수는 두 값이 얼마나 같이 움직이는지를 −1~1로 잰 숫자</b>예요. 1에 가까우면 하나가 클 때 다른 것도 크고, −1에 가까우면 반대로 움직이고, 0 근처면 직선 관계가 거의 없어요. 이 데이터에서 무게 0.85, 거리 0.72, 급행 0.32입니다. 급행은 상관계수가 가장 작지만 가중치로는 ‘급행이면 +2.0’이 확실해요. 상관계수는 특징 하나만 놓고 본 값이고, 가중치는 다른 특징을 그대로 둔 채 본 값이라 서로 다를 수 있습니다.</p>' +
       '<p>사이킷런의 LinearRegression으로 이 10줄을 학습하면 coef_ = [1.5, 0.1, 2.0], intercept_ = 3.0이 나옵니다. predict도 결국 위 for 문처럼 ‘가중치 × 값’을 더하고 편향을 더할 뿐이에요.</p>'; }});
 
+/* 31 교차검증 — 한 번 나눈 점수는 운, K겹으로 여러 번 재서 ‘평균 − λ×표준편차’로 K 고르기
+   맞힌 개수는 노트와 같은 과일 60개(RandomState(26))에 sklearn cross_val_score(KNeighborsClassifier(n_neighbors=K), X, y, cv=5/10)를 실제로 돌려 얻은 값 */
+const CVH = {5: {1: [11, 9, 8, 8, 8], 3: [11, 11, 8, 9, 9], 5: [11, 11, 9, 11, 8], 7: [11, 11, 9, 11, 8], 9: [11, 11, 9, 10, 9], 11: [11, 11, 8, 10, 9], 13: [11, 11, 8, 9, 9], 15: [11, 11, 8, 10, 8]},
+             10: {1: [5, 5, 6, 4, 3, 5, 3, 5, 5, 4], 3: [6, 5, 6, 5, 4, 4, 4, 5, 5, 4], 5: [6, 5, 6, 5, 5, 4, 5, 6, 5, 4], 7: [6, 5, 6, 5, 5, 4, 5, 6, 5, 4],
+                  9: [6, 5, 6, 5, 5, 4, 4, 6, 5, 5], 11: [6, 5, 6, 5, 4, 4, 5, 6, 5, 5], 13: [6, 5, 6, 5, 4, 4, 4, 6, 5, 5], 15: [6, 5, 6, 5, 4, 4, 4, 6, 5, 5]}};   // 겹마다 맞힌 개수
+const CVK = [1, 3, 5, 7, 9, 11, 13, 15];
+const c3 = v => pyF(pyRound(v, 3)), c2 = v => pyF(pyRound(v, 2));
+function cvm(f, k, lam) { const n = 60 / f, s = CVH[f][k].map(h => h / n); let t = 0; for (const v of s) t += v;
+  const mean = t / f; let va = 0; for (const v of s) va += (v - mean) ** 2;
+  const std = (va / f) ** 0.5; return {s, mean, std, low: mean - lam * std}; }
+function cvBest(f, lam) { let bk = 0, bl = -1, mk = 0, bm = -1;
+  for (const k of CVK) { const r = cvm(f, k, lam);
+    if (pyRound(r.low, 3) > bl) { bl = pyRound(r.low, 3); bk = k; }
+    if (pyRound(r.mean, 3) > bm) { bm = pyRound(r.mean, 3); mk = k; } }
+  return {bk, mk}; }
+const cvLam = l => l === 0 ? '평균' : `평균 − ${pyF(l)}×표준편차`;
+EX.push({id: '2026-12-10-ml-31-cross-validation', g: 3, day: '31일차', t: '교차검증: 점수를 여러 번 재서 ‘평균 − λ×표준편차’로 K 고르기',
+  q: '한 번 나눠 잰 점수는 운이다. 여러 번 재서 평균과 흩어짐(표준편차)까지 보면 어떤 K가 뽑힐까?', hint: 'λ를 0 → 0.5 → 1로 올려 보세요. 평균만 보면(λ=0) 평균이 같은 K 5·7·9 중 맨 앞인 5가, 흩어짐에 벌점을 주면 점수가 고른 9가 뽑힙니다. 10겹으로도 바꿔 보세요.',
+  controls: [{k: 'k', type: 'range', label: '이웃 수 K', min: 1, max: 15, step: 2, def: 5},
+             {k: 'f', type: 'choice', label: '겹 수 (cv)', def: 5, options: [[5, '5겹'], [10, '10겹']]},
+             {k: 'lam', type: 'range', label: '표준편차 벌점 λ (0 = 평균만, 1 = 나쁜 날 점수)', min: 0, max: 2, step: 0.5, def: 1}],
+  viz(s) { const r = cvm(s.f, s.k, s.lam), {bk} = cvBest(s.f, s.lam);
+    // (a) 지금 K·겹 수의 겹별 점수와 평균선·기준선
+    const H = 250, L = 44, R = 132, T = 24, B = 40, PW = W - L - R, sy = v => T + (1 - v) * (H - T - B), slot = PW / s.f, bw = Math.min(46, slot * .62);
+    let g = `<line x1="${L}" y1="${H - B}" x2="${L + PW}" y2="${H - B}" stroke="#fff"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="#fff"/>`;
+    [0, .5, 1].forEach(v => g += `<text x="${L - 6}" y="${sy(v) + 4}" fill="#fff" font-size="12" text-anchor="end">${v.toFixed(1)}</text>`);
+    r.s.forEach((v, i) => { const cx = L + slot * (i + .5), y = sy(v);
+      g += `<rect x="${cx - bw / 2}" y="${y}" width="${bw}" height="${H - B - y}" rx="3" fill="#00e5ff"/>` +
+        `<text x="${cx}" y="${y + 18}" fill="#000" font-size="${s.f > 5 ? 12 : 14}" font-weight="700" text-anchor="middle">${c2(v)}</text>` +
+        `<text x="${cx}" y="${H - B + 18}" fill="#fff" font-size="12" text-anchor="middle">${i + 1}</text>`; });
+    g += `<text x="${L + PW}" y="${H - 4}" fill="#fff" font-size="12" text-anchor="end">시험 조각 번호</text>`;
+    const ym = sy(r.mean), yl = sy(r.low);
+    g += `<line x1="${L}" y1="${ym}" x2="${L + PW + 6}" y2="${ym}" stroke="#ffe600" stroke-width="2.5" stroke-dasharray="7 5"/>`;
+    if (s.lam === 0) g += `<text x="${L + PW + 10}" y="${ym + 5}" fill="#ffe600" font-size="13" font-weight="700">평균=기준 ${c3(r.mean)}</text>`;
+    else g += `<line x1="${L}" y1="${yl}" x2="${L + PW + 6}" y2="${yl}" stroke="#ff4fd8" stroke-width="2.5"/>` +
+      `<text x="${L + PW + 10}" y="${ym - 4}" fill="#ffe600" font-size="13" font-weight="700">평균 ${c3(r.mean)}</text>` +
+      `<text x="${L + PW + 10}" y="${Math.max(yl, ym) + 15}" fill="#ff4fd8" font-size="13" font-weight="700">기준 ${c3(r.low)}</text>`;
+    // (b) K마다 평균선과 기준선, 지금 기준으로 고른 최적 K
+    const all = CVK.map(k => cvm(s.f, k, s.lam)), y0 = Math.min(.6, Math.floor(Math.min(...all.map(a => a.low)) * 10) / 10), yt = [];
+    for (let v = y0; v <= 1.0001; v += .1) yt.push(+v.toFixed(1));
+    const A = axes(0, 16, y0, 1, {h: 300, L: 44, xt: CVK, yt, yf: v => v.toFixed(1), xl: '이웃 수 K'});
+    let g2 = A.g;
+    g2 += `<line x1="${A.sx(s.k)}" y1="${A.T}" x2="${A.sx(s.k)}" y2="${A.H - A.B}" stroke="#fff" stroke-dasharray="4 4"/>`;
+    const line = (key, col, dash) => `<polyline points="${all.map((a, i) => `${A.sx(CVK[i])},${A.sy(a[key])}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5"${dash ? ' stroke-dasharray="7 5"' : ''}/>` +
+      all.map((a, i) => `<circle cx="${A.sx(CVK[i])}" cy="${A.sy(a[key])}" r="4.5" fill="${col}"/>`).join('');
+    g2 += line('mean', '#00e5ff', s.lam === 0) + (s.lam === 0 ? '' : line('low', '#ff4fd8'));
+    const bi = CVK.indexOf(bk), bx = A.sx(bk), by = A.sy(all[bi].low);
+    g2 += `<circle cx="${bx}" cy="${by}" r="10" fill="none" stroke="#ffe600" stroke-width="3"/>` +
+      `<text x="${bx}" y="${by + 30}" fill="#ffe600" font-size="14" font-weight="700" text-anchor="middle" stroke="#000" stroke-width="5" paint-order="stroke">최적 K=${bk}</text>`;
+    [['평균', '#00e5ff'], [cvLam(s.lam), '#ff4fd8']].slice(0, s.lam === 0 ? 1 : 2).forEach(([t, c], i) =>
+      g2 += `<rect x="${A.L + 12 + i * 120}" y="${A.T + 2}" width="14" height="14" fill="${c}"/><text x="${A.L + 32 + i * 120}" y="${A.T + 14}" fill="#fff" font-size="13">${esc(t)}</text>`);
+    return svg(H, g, `${s.f}겹 교차검증에서 K=${s.k}의 겹별 점수와 평균선, 기준선`) +
+      `<p class="q" style="margin:4px 0 14px">막대 = K=${s.k}로 ${s.f}겹 교차검증한 조각별 정확도 · 노랑 점선 = 평균 · ${s.lam === 0 ? 'λ=0이라 기준 = 평균' : `마젠타 = 기준(${cvLam(s.lam)})`}</p>` +
+      svg(A.H, g2, `K 1~15의 평균과 ${cvLam(s.lam)}, 최적 K ${bk} 표시`) +
+      `<p class="q" style="margin:4px 0 0">시안 = K마다 평균${s.lam === 0 ? '(λ=0이라 기준선과 겹침)' : ' · 마젠타 = 평균 − λ×표준편차'} · 노랑 고리 = 지금 기준으로 고른 최적 K · 흰 점선 = 지금 K</p>`; },
+  stats(s) { const r = cvm(s.f, s.k, s.lam), {bk, mk} = cvBest(s.f, s.lam);
+    return [['평균', c3(r.mean)], ['표준편차', c3(r.std)], [`기준 점수 (${cvLam(s.lam)})`, c3(r.low)], ['지금 기준 최적 K', String(bk), 1], ['평균만 볼 때 최적 K', String(mk)], [`K=${s.k} 겹별 점수`, pyList(r.s, c2)]]; },
+  code: s => [`# 과일 60개, KNN, cross_val_score(..., cv=${s.f})로 실제로 잰 겹별 정확도`, `»# 한 겹의 시험 조각은 ${60 / s.f}개 → 점수 = 맞힌 개수 / ${60 / s.f}`,
+    `»folds = ${s.f}`, 'scores = {', ...CVK.map(k => `»    ${k}: [${CVH[s.f][k].map(h => `${h}/${60 / s.f}`).join(', ')}],`), '}',
+    `»lam = ${pyF(s.lam)}     # 표준편차 벌점 λ: 0이면 평균만, 1이면 '나쁜 날 점수'`, `»k_now = ${s.k}     # 지금 보고 있는 이웃 수 K`, '',
+    'best_k = 0', 'best_low = -1', 'mean_k = 0', 'best_mean = -1', 'print("K 평균 표준편차 기준")', 'for k in scores:', '    s = scores[k]',
+    '    total = 0', '    for v in s:', '        total += v', '    mean = total / folds',
+    '    var = 0', '    for v in s:', '        var += (v - mean) ** 2', '    std = (var / folds) ** 0.5   # 표준편차: 점수가 평균에서 흩어진 정도',
+    '    low = mean - lam * std            # 기준 = 평균 − λ×표준편차', '    print(k, round(mean, 3), round(std, 3), round(low, 3))',
+    '    if round(low, 3) > best_low:      # 같으면 앞의 K를 그대로 둔다', '        best_low = round(low, 3)', '        best_k = k',
+    '    if round(mean, 3) > best_mean:', '        best_mean = round(mean, 3)', '        mean_k = k', '',
+    'now = []', 'for v in scores[k_now]:', '    now.append(round(v, 2))', 'print("K", k_now, "겹별 점수", now)',
+    'print("기준 최고 K", best_k)', 'print("평균만 볼 때 최고 K", mean_k)'],
+  out(s) { const {bk, mk} = cvBest(s.f, s.lam);
+    return 'K 평균 표준편차 기준\n' + CVK.map(k => { const r = cvm(s.f, k, s.lam); return `${k} ${c3(r.mean)} ${c3(r.std)} ${c3(r.low)}`; }).join('\n') +
+      `\nK ${s.k} 겹별 점수 ${pyList(cvm(s.f, s.k, s.lam).s, c2)}\n기준 최고 K ${bk}\n평균만 볼 때 최고 K ${mk}`; },
+  why(s) { const r = cvm(s.f, s.k, s.lam), {bk, mk} = cvBest(s.f, s.lam), b = cvm(s.f, bk, s.lam), m = cvm(s.f, mk, s.lam);
+    const top = CVK.filter(k => pyRound(cvm(s.f, k, 0).mean, 3) === pyRound(m.mean, 3));
+    const same = CVK.filter(k => pyRound(cvm(s.f, k, s.lam).low, 3) === pyRound(b.low, 3));
+    return `<p><b>${s.f}겹 · λ=${pyF(s.lam)}:</b> K마다 ${s.f}번 시험 본 점수로 ‘${cvLam(s.lam)}’를 계산하면 K=${bk}가 <b>${c3(b.low)}</b>로 가장 높아요(평균 ${c3(b.mean)}, 표준편차 ${c3(b.std)}).` +
+        (same.length > 1 ? ` K ${same.join('·')}가 기준 점수까지 똑같아서, 같으면 앞의 K를 두는 규칙대로 ${bk}가 남았어요.` : '') +
+        ` 지금 K=${s.k}는 평균 ${c3(r.mean)}, 표준편차 ${c3(r.std)}, 기준 ${c3(r.low)}입니다.</p>` +
+      `<p><b>평균만 보면 K=${mk}가 뽑히는 이유:</b> 평균 ${c3(m.mean)}이 가장 높은 K가 ${top.join('·')}로 여럿인데, 코드의 <code>if round(mean, 3) &gt; best_mean</code>은 ‘더 클 때만’ 바꾸니 같은 값이면 먼저 나온 앞쪽 K가 그대로 남아요. np.argmax도 최고값이 여럿이면 맨 앞 위치를 돌려줍니다. 평균이 같다는 건 ‘평균만으로는 승부가 안 났다’는 뜻이에요.</p>` +
+      (s.f === 5 ? '<p><b>평균이 같으면 표준편차가 승부를 가른다:</b> 5겹에서 K=5·7·9의 평균은 모두 0.833이지만 표준편차는 0.105·0.105·0.075예요. K=5·7은 0.92와 0.67을 오가고, K=9는 0.75~0.92로 고르게 나왔죠. λ를 0에서 0.5만 올려도 기준이 0.781·0.781·0.796이 되어 K=9로 옮겨 가요. λ를 키울수록 표준편차에 주는 벌점이 커지니, 점수가 고른 K가 더 유리해집니다.</p>'
+        : '<p><b>평균이 같으면 표준편차가 승부를 가른다:</b> 다만 10겹에서는 K=5·7·9·11의 평균(0.85)과 표준편차(0.117)가 둘 다 같아서 λ를 아무리 키워도 가를 수 없어요. 그래서 앞의 K=5가 남습니다. 5겹으로 돌아가 보면 K=9의 표준편차만 작아 λ를 올리는 순간 9로 옮겨 가요. 조각을 어떻게 나누느냐에 따라서도 결과가 조금 달라지니, 비슷한 K들이 모두 괜찮은 후보라는 뜻으로 읽으면 됩니다.</p>') +
+      '<p><b>λ는 ‘나쁜 날을 얼마나 걱정하나’예요.</b> λ=0이면 평균만 보고, λ=1이면 평균 − 표준편차, 즉 ‘운 나쁜 날에도 이 정도는 나온다’는 보수적인 점수로 고릅니다. λ를 키우면 평균이 조금 낮더라도 점수가 덜 출렁이는 K로 선택이 옮겨 가요.</p>' +
+      `<p><b>K를 고른 다음에는</b> 교차검증에 쓴 ${s.f}개의 모델을 버리고, 고른 K로 전체 데이터에 다시 fit합니다: <code style="overflow-wrap:anywhere">best = KNeighborsClassifier(n_neighbors=${bk}).fit(X, y)</code>. 그 모델을 <code style="overflow-wrap:anywhere">joblib.dump(best, "fruit_knn.joblib")</code>로 파일에 저장해 두면, 나중에 <code style="overflow-wrap:anywhere">joblib.load</code>로 불러와 fit 없이 바로 predict할 수 있어요. 교차검증은 ‘어떤 설정이 나은가’를 고르는 도구이고, 실제로 쓰는 모델은 전체 데이터로 다시 만든 하나예요.</p>`; }});
+
 /* ======================================================================
    화면
    ====================================================================== */

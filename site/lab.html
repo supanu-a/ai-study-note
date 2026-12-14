@@ -1012,6 +1012,78 @@ EX.push({id: '2026-12-10-ml-31-cross-validation', g: 3, day: '31일차', t: '교
       '<p><b>λ는 ‘나쁜 날을 얼마나 걱정하나’예요.</b> λ=0이면 평균만 보고, λ=1이면 평균 − 표준편차, 즉 ‘운 나쁜 날에도 이 정도는 나온다’는 보수적인 점수로 고릅니다. λ를 키우면 평균이 조금 낮더라도 점수가 덜 출렁이는 K로 선택이 옮겨 가요.</p>' +
       `<p><b>K를 고른 다음에는</b> 교차검증에 쓴 ${s.f}개의 모델을 버리고, 고른 K로 전체 데이터에 다시 fit합니다: <code style="overflow-wrap:anywhere">best = KNeighborsClassifier(n_neighbors=${bk}).fit(X, y)</code>. 그 모델을 <code style="overflow-wrap:anywhere">joblib.dump(best, "fruit_knn.joblib")</code>로 파일에 저장해 두면, 나중에 <code style="overflow-wrap:anywhere">joblib.load</code>로 불러와 fit 없이 바로 predict할 수 있어요. 교차검증은 ‘어떤 설정이 나은가’를 고르는 도구이고, 실제로 쓰는 모델은 전체 데이터로 다시 만든 하나예요.</p>`; }});
 
+/* 32 K-means: 가장 가까운 중심에 줄 서기 → 중심을 평균으로 옮기기 */
+const KMP = [[1, 2], [2, 1], [2, 3], [3, 2], [7, 8], [8, 7], [8, 9], [9, 8], [7, 2], [8, 1], [9, 2], [8, 3]];
+const KMC = ['#ffe600', '#00e5ff', '#7cff6b', '#ff4fd8'], KMBEST = {2: 84, 3: 12, 4: 10};   // KMBEST: sklearn KMeans(n_init=10, random_state=0)의 inertia_
+const KMS = {front: '앞에서', back: '뒤에서', spread: '골고루'};
+// Python round(x, 2)와 같게: 2진수로 정확히 .xx5인 값은 짝수 쪽으로
+const r2 = v => { const t = v * 100; if (!Number.isInteger(t) && Number.isInteger(t * 2)) { const f = Math.floor(t); return (f % 2 === 0 ? f : f + 1) / 100; } return Number(v.toFixed(2)); };
+function kmStart(k, how) { return how === 'front' ? KMP.slice(0, k) : how === 'back' ? KMP.slice(KMP.length - k) : Array.from({length: k}, (_, i) => KMP[Math.floor(i * KMP.length / k)]); }
+function kmRun(k, how, steps) {
+  let centers = kmStart(k, how).map(c => [c[0], c[1]]), prev = null, stop = 0, groups = [];
+  const hist = [centers.map(c => [...c])], log = [];
+  for (let step = 1; step <= steps; step++) {
+    groups = KMP.map(([x, y]) => { let best = 0, bd = -1;
+      centers.forEach(([cx, cy], i) => { const dx = x - cx, dy = y - cy, d = dx * dx + dy * dy; if (bd === -1 || d < bd) { bd = d; best = i; } }); return best; });
+    if (prev && groups.every((g, i) => g === prev[i])) { stop = step; break; }
+    centers = centers.map((c, i) => { const m = KMP.filter((_, j) => groups[j] === i); if (!m.length) return c;
+      let sx = 0, sy = 0; m.forEach(p => { sx += p[0]; sy += p[1]; }); return [sx / m.length, sy / m.length]; });
+    let inertia = 0; KMP.forEach(([x, y], j) => { const dx = x - centers[groups[j]][0], dy = y - centers[groups[j]][1]; inertia += dx * dx + dy * dy; });
+    log.push({step, groups: [...groups], centers: centers.map(c => [...c]), inertia}); hist.push(centers.map(c => [...c])); prev = groups;
+  }
+  const last = log[log.length - 1];
+  return {log, hist, stop, groups: last.groups, centers: last.centers, inertia: last.inertia, sizes: Array.from({length: k}, (_, i) => last.groups.filter(g => g === i).length)};
+}
+const kmC = c => pyList(c, p => pyList(p, v => pyF(r2(v))));
+EX.push({id: '2026-12-14-ml-32-kmeans', g: 3, day: '32일차', t: 'K-means: 가장 가까운 중심에 줄 서고, 중심을 평균으로 옮기기',
+  q: '정답 칸 없이 점 12개만 주면, 중심 k개는 어디로 움직여 어디서 멈출까? 시작 자리를 바꾸면 답도 바뀔까?', hint: '반복 횟수를 1부터 하나씩 올리며 ✕(중심)가 움직이는 길을 보세요. 그다음 k=2에서 시작 중심을 ‘앞에서’로 바꿔 보면, 붙어서 출발한 두 중심이 나쁜 자리(거리² 합 156)에 갇힙니다.',
+  controls: [{k: 'k', type: 'range', label: '묶음 수 k', min: 2, max: 4, def: 3},
+             {k: 'how', type: 'choice', label: '시작 중심 고르기', def: 'front', options: [['front', '앞에서 k개'], ['back', '뒤에서 k개'], ['spread', '골고루 k개']]},
+             {k: 'steps', type: 'range', label: '최대 반복 횟수', min: 1, max: 5, def: 1}],
+  viz(s) { const r = kmRun(s.k, s.how, s.steps), A = axes(0, 10, 0, 10, {h: 360, L: 40, xt: [0, 2, 4, 6, 8, 10], yt: [0, 2, 4, 6, 8, 10], xl: '가로 cm', yl: '세로 cm'});
+    let g = A.g;
+    r.groups.forEach((gi, j) => { const [x, y] = KMP[j], cx = r.centers[gi];
+      g += `<line x1="${A.sx(x)}" y1="${A.sy(y)}" x2="${A.sx(cx[0])}" y2="${A.sy(cx[1])}" stroke="${KMC[gi]}" stroke-opacity=".45" stroke-width="1.5"/>`; });
+    KMP.forEach(([x, y], j) => g += `<circle cx="${A.sx(x)}" cy="${A.sy(y)}" r="8" fill="${KMC[r.groups[j]]}" stroke="#000" stroke-width="2"/>`);
+    for (let i = 0; i < s.k; i++) {
+      const path = r.hist.map(h => `${A.sx(h[i][0])},${A.sy(h[i][1])}`).join(' ');
+      g += `<polyline points="${path}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 4"/>`;
+      const [sx0, sy0] = r.hist[0][i]; g += `<circle cx="${A.sx(sx0)}" cy="${A.sy(sy0)}" r="13" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/>`;
+      const [cx, cy] = r.centers[i], X = A.sx(cx), Y = A.sy(cy), d = 10;
+      g += `<path d="M${X - d},${Y - d}L${X + d},${Y + d}M${X - d},${Y + d}L${X + d},${Y - d}" stroke="#000" stroke-width="8" stroke-linecap="round"/>` +
+        `<path d="M${X - d},${Y - d}L${X + d},${Y + d}M${X - d},${Y + d}L${X + d},${Y - d}" stroke="${KMC[i]}" stroke-width="4" stroke-linecap="round"/>` +
+        `<text x="${X + 14}" y="${Y - 10}" fill="${KMC[i]}" font-size="13" font-weight="700" stroke="#000" stroke-width="4" paint-order="stroke">${i}번 중심</text>`;
+    }
+    return svg(A.H, g, `점 12개를 ${s.k}묶음으로 나눈 K-means ${r.log.length}단계 결과`) +
+      `<p class="q" style="margin:4px 0 0">점 색 = 들어간 묶음 · ✕ = 지금 중심 · 흰 점선 고리 = 시작 중심 · 흰 점선 = 중심이 움직인 길${r.stop ? ` · ${r.stop}단계에서 아무도 자리를 안 바꿔 멈춤` : ''}</p>`; },
+  stats(s) { const r = kmRun(s.k, s.how, s.steps);
+    return [['거리² 합', pyF(r2(r.inertia)), 1], [`여러 번 시작(n_init=10)의 최선`, pyF(KMBEST[s.k])], ['진행한 단계', r.stop ? `${r.log.length}단계 후 멈춤` : `${r.log.length}단계(아직 움직이는 중일 수 있음)`], ['묶음별 점 수', pyList(r.sizes)]]; },
+  code: s => ['# 상자 12개의 [가로, 세로] — 정답 칸이 없다', 'pts = [[1, 2], [2, 1], [2, 3], [3, 2], [7, 8], [8, 7],', '       [8, 9], [9, 8], [7, 2], [8, 1], [9, 2], [8, 3]]',
+    `»k = ${s.k}          # 묶음 수`, `»steps = ${s.steps}      # 최대 반복 횟수`,
+    s.how === 'front' ? '»centers = pts[:k]                     # 시작 중심: 앞에서 k개' : s.how === 'back' ? '»centers = pts[len(pts) - k:]          # 시작 중심: 뒤에서 k개'
+      : '»centers = []                          # 시작 중심: 골고루 k개', ...(s.how === 'spread' ? ['»for i in range(k):', '»    centers.append(pts[i * len(pts) // k])'] : []),
+    'prev = []', 'for step in range(1, steps + 1):', '    groups = []', '    for p in pts:                     # 1) 줄 서기: 가장 가까운 중심 번호',
+    '        best = 0', '        best_d = -1', '        for i in range(k):', '            dx = p[0] - centers[i][0]', '            dy = p[1] - centers[i][1]', '            d = dx * dx + dy * dy',
+    '            if best_d == -1 or d < best_d:', '                best_d = d', '                best = i', '        groups.append(best)',
+    '    if groups == prev:', '        print(step, "아무도 자리를 안 바꿨다 → 멈춤")', '        break',
+    '    new = []', '    for i in range(k):                # 2) 중심 옮기기: 내 묶음 점들의 평균', '        xs = []', '        ys = []', '        for j in range(len(pts)):',
+    '            if groups[j] == i:', '                xs.append(pts[j][0])', '                ys.append(pts[j][1])',
+    '        if len(xs) > 0:', '            new.append([sum(xs) / len(xs), sum(ys) / len(ys)])', '        else:', '            new.append(centers[i])   # 빈 묶음은 중심을 그대로',
+    '    centers = new', '    total = 0                         # 거리² 합 (inertia)', '    for j in range(len(pts)):', '        dx = pts[j][0] - centers[groups[j]][0]', '        dy = pts[j][1] - centers[groups[j]][1]', '        total += dx * dx + dy * dy',
+    '    show = []', '    for c in centers:', '        show.append([round(c[0], 2), round(c[1], 2)])', '    print(step, groups, show, round(total, 2))', '    prev = groups'],
+  out(s) { const r = kmRun(s.k, s.how, s.steps);
+    return r.log.map(l => `${l.step} ${pyList(l.groups)} ${kmC(l.centers)} ${pyF(r2(l.inertia))}`).join('\n') + (r.stop ? `\n${r.stop} 아무도 자리를 안 바꿨다 → 멈춤` : ''); },
+  why(s) { const r = kmRun(s.k, s.how, s.steps), best = KMBEST[s.k], ri = r2(r.inertia), st = kmStart(s.k, s.how);
+    const done = r.stop > 0, stuck = done && ri > best;
+    return `<p><b>한 단계 = 두 동작:</b> ① 점마다 중심 ${s.k}개까지 거리²을 재서 가장 가까운 중심 번호로 줄을 세우고(groups), ② 중심마다 자기 줄에 선 점들의 평균 자리로 옮겨요. 중심이 옮겨 가면 어떤 점은 다른 중심이 더 가까워져 줄을 바꾸고, 그러면 중심이 또 움직여요. <b>아무도 줄을 안 바꾸면</b> 중심도 더는 안 움직이니 멈춥니다.</p>` +
+      `<p><b>지금:</b> 시작 중심을 ${KMS[s.how]} 고른 ${pyList(st.map(p => pyList(p)))}에서 출발해 ${r.log.length}단계 뒤 거리² 합이 <b>${pyF(ri)}</b>예요.` +
+      (done ? (stuck ? ` 멈췄지만 시작을 여러 번 바꿔 본 최선(${pyF(best)})보다 커요. <b>나쁜 자리에 갇힌 것</b>이에요. ${s.how === 'front' ? '앞의 점들은 모두 왼쪽 아래 무리라 중심들이 한곳에 붙어서 출발했거든요.' : '시작 자리가 무리들에 고르게 퍼져 있지 않았어요.'} 시작 중심을 바꿔 보세요.</p>`
+        : ` 멈춘 자리가 시작을 여러 번 바꿔 본 최선(${pyF(best)})과 같아요.</p>`)
+        : ` 아직 ‘멈춤’이 안 나왔으니 반복 횟수를 올려 보세요.</p>`) +
+      `<p><b>그래서 n_init:</b> K-means는 매 단계 거리² 합을 줄이기만 하고, 멈춘 자리가 최선이라는 보장은 없어요. sklearn의 <code>KMeans(n_clusters=${s.k}, n_init=10)</code>은 시작 중심을 10번 다르게 뽑아 각각 끝까지 돌린 뒤 거리² 합(<code>inertia_</code>)이 가장 작은 결과를 남깁니다.</p>` +
+      `<p><b>묶음 번호에는 뜻이 없어요.</b> 0번·1번은 시작 순서일 뿐이라, 시작을 바꾸면 같은 무리가 다른 번호를 받기도 해요. ‘왼쪽 아래 = 작은 상자’ 같은 이름은 결과를 보고 사람이 붙입니다. 정답(y) 없이 X만으로 묶으니 <b>비지도학습</b>이에요.</p>` +
+      `<p><b>k를 바꾸면:</b> k=2·3·4의 최선은 84 → 12 → 10. 3까지는 크게 줄다가 4부터는 조금만 줄어요. 그 꺾이는 곳(팔꿈치)이 이 데이터의 자연스러운 묶음 수 3이에요.</p>`; }});
+
 /* ======================================================================
    화면
    ====================================================================== */

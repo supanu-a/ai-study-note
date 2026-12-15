@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로지스틱 회귀 실험실 · AI 공부 노트</title>
+<meta name="claude:search" content="AI 공부 노트 사이트와 같은 검정 바탕 터미널 테마. 공부 시간으로 합격 여부를 예측하는 로지스틱 회귀를 한 화면에서 보여주는 인터랙티브 실험판. 가중치·절편·임계값 슬라이더를 움직이면 시그모이드 곡선, 데이터 점, 결정 경계, 점별 합격 확률, 평균 로그 손실이 함께 바뀐다. 학습률을 정하고 경사하강법을 한 걸음씩 또는 자동으로 돌리며 손실이 줄어드는 그래프를 볼 수 있고, 같은 결과를 내는 순수 파이썬 코드와 실행 결과가 있다. 분류, 시그모이드, 로그 손실, 경사하강법 학습 도구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 초급자 옆에서 같이 손으로 굴려 보는 실험 노트 (실험실과 같은 목소리)
+   IDEA: 직선 대신 S자 곡선 — 슬라이더를 움직이면 곡선·경계·확률·손실·표가 한 화면에서 같이 바뀐다
+   PICTURE: 위(합격)·아래(불합격) 두 줄로 선 점들, 노랑 시그모이드, 시안 결정 경계, 예측 쪽 바탕색
+   COLOUR/TYPE: 메인 사이트·실험실과 같은 순검정·흰 글자, 노랑·시안·연두·마젠타 / 제목·라벨 IBM Plex Mono
+   LAYOUT: 실험실과 같은 머리글, 넓으면 100vh 한 화면 그리드, 좁으면 그래프→조작판→표 */
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--y:#ffe600;--c:#00e5ff;--g:#7cff6b;--m:#ff4fd8;--mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+input[type=range]{width:100%;height:26px;margin:0;accent-color:var(--y);font-size:16px}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;view-transition-name:hdr;background:#000;border-bottom:2px solid #fff}
+.bar{max-width:1080px;margin:0 auto;padding:8px max(4vw,14px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar nav{display:flex;gap:4px;flex-wrap:wrap}
+.bar a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:4px;text-decoration:none;color:#fff;font-family:var(--mono);font-weight:600}
+.bar a::before{content:"~/";color:var(--c)}.bar a:hover,.bar a[aria-current=page]{background:var(--y);color:#000}.bar a:hover::before,.bar a[aria-current=page]::before{color:#000}
+.bar a.logo{margin-right:auto;padding:0;min-height:0;background:none}.bar a.logo::before{content:none}
+.bar strong{font-family:var(--mono);font-size:17px;font-weight:700;color:#fff}.bar strong::before{content:"ai";color:var(--y)}.bar strong::after{content:"_";color:var(--y);animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+@media(max-width:600px){.bar strong{font-size:15px}.bar a{padding:0 9px;font-size:14px}}
+@view-transition{navigation:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="logo" href="index.html#home" aria-label="홈으로"><strong>_study.py</strong></a><nav aria-label="주 메뉴"><a href="index.html#home">home</a><a href="index.html#notes">notes</a><a href="index.html#words">words</a><a href="index.html#daily">daily</a><a href="lab.html#solo" aria-current="page">lab</a></nav></div></header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 310px;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:14px max(4vw,14px);max-width:1080px;margin:0 auto;height:calc(100vh - 62px);min-height:820px}
+.hd{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
+h1{font-family:var(--mono);font-size:clamp(19px,2.2vw,26px);line-height:1.25;margin:0;font-weight:600;text-wrap:balance;letter-spacing:-.01em}h1::before{content:"> ";color:var(--y)}
+h1 b{color:var(--y)}
+.back{flex-basis:100%;font:600 13px var(--mono)}.back a{color:var(--c);text-decoration:none}.back a:hover{color:var(--y)}
+.hrow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;flex-basis:100%}
+.kpis{display:flex;flex-wrap:wrap;gap:6px}.kpis span{border:1.5px solid #fff;border-radius:4px;padding:5px 10px;font:600 13px var(--mono)}.kpis b{color:var(--y);margin-left:6px}.kpis .best b{color:#fff}
+.eq{border:1.5px solid var(--y);border-radius:6px;padding:6px 14px;font:600 14px var(--mono)}.eq b{color:var(--y)}.eq i{color:var(--c);font-style:normal}
+.box{background:#000;border:1.5px solid #fff;border-radius:6px}
+#chart{padding:8px}
+.side{padding:10px 14px;display:flex;flex-direction:column;gap:8px;overflow:auto;grid-row:2/4;grid-column:2}
+.sec{border-top:1.5px dashed #fff;padding-top:8px}.sec:first-child{border:0;padding:0}
+.sec h3{margin:0 0 4px;font:600 13px var(--mono);color:var(--y)}.sec h3::before{content:"// ";color:var(--g)}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.row .num{font-family:var(--mono);font-weight:600}
+.tog{display:flex;flex-wrap:wrap;gap:6px}
+.tog label{display:flex;align-items:center;gap:5px;min-height:34px;padding:0 7px;border:1.5px solid #fff;border-radius:4px;cursor:pointer;font:600 12px var(--mono)}.tog label:has(input:checked){border-color:var(--y);color:var(--y)}
+.tog input{width:16px;height:16px;accent-color:var(--y)}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:36px;padding:0 11px;border-radius:4px;border:1.5px solid var(--y);background:var(--y);color:#000;font:600 13px var(--mono);cursor:pointer}
+.btn.ghost{background:#000;color:#fff;border-color:#fff}.btn:hover{box-shadow:3px 3px 0 var(--c)}
+.btn[aria-pressed=true]{background:var(--m);border-color:var(--m);color:#000}
+.note{font-size:12.5px;margin:2px 0 0;line-height:1.5}
+#hist{display:block;width:100%;height:66px;margin-top:4px}
+.tbl{grid-column:1;padding:6px 8px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:4px 4px;text-align:right;border-bottom:1px solid #fff}
+tr:last-child td,tr:last-child th{border-bottom:0}
+th{font:600 12px var(--mono);color:var(--y);text-align:left;white-space:nowrap;position:sticky;left:0;background:#000}
+thead td{font-weight:700}
+td.on{background:var(--y);color:#000!important}
+.p1{color:var(--g)}.p0{color:var(--m)}.bad{text-decoration:underline wavy var(--m);text-underline-offset:3px}
+td.sum{font-weight:700;border-left:1.5px solid #fff;color:var(--y)}
+@media(max-width:600px){.eq{font-size:13px;padding:6px 10px}}
+@media(max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:auto;height:auto;min-height:0}.side{grid-row:auto;grid-column:auto;overflow:visible}#chart{min-height:340px}}
+</style>
+<div class="app">
+  <div class="hd">
+    <nav class="back"><a href="lab.html#solo">← 실험실 · 독립 실험실</a> · <a href="linreg.html">선형회귀 실험실</a> · <a href="knn.html">KNN 실험실</a></nav>
+    <h1 id="title"></h1>
+    <div class="hrow"><div class="eq num" id="eq"></div><div class="kpis num" id="kpi"></div></div>
+  </div>
+
+  <div class="box fig" id="chart" style="touch-action:pan-y;cursor:crosshair"><svg id="svg" role="img" aria-label="공부 시간별 합격 여부 점과 시그모이드 곡선, 결정 경계"></svg></div>
+
+  <aside class="box side">
+    <div class="sec">
+      <h3>곡선 움직이기 <span style="color:var(--y)">(노랑 곡선)</span></h3>
+      <div class="row"><span>가중치 w · 가파름</span><span class="num" id="wVal"></span></div>
+      <input type="range" id="ws" min="-1" max="3" step="0.01" value="1" aria-label="가중치 w">
+      <div class="row"><span>절편 b · 좌우 이동</span><span class="num" id="bVal"></span></div>
+      <input type="range" id="bs" min="-12" max="4" step="0.05" value="-3" aria-label="절편 b">
+      <div class="row"><span>임계값 · 이 확률 넘으면 합격</span><span class="num" id="tVal"></span></div>
+      <input type="range" id="ts" min="0.05" max="0.95" step="0.01" value="0.5" aria-label="임계값">
+      <div class="row"><span>예측해 보기 · 공부 <span class="num" id="xLab"></span></span><span class="num" id="pred"></span></div>
+      <input type="range" id="xs" min="0" max="10" step="0.1" value="3.5" aria-label="예측할 공부 시간">
+    </div>
+    <div class="sec">
+      <h3>경사하강법으로 학습시키기</h3>
+      <div class="row"><span>학습률 (한 걸음 크기)</span><span class="num" id="lrVal"></span></div>
+      <input type="range" id="lrs" min="0.01" max="1.5" step="0.01" value="0.3" aria-label="학습률">
+      <div class="btns"><button class="btn" id="step1">1걸음</button><button class="btn" id="step100">100걸음</button><button class="btn ghost" id="play" aria-pressed="false">▶ 자동</button><span class="num" id="steps" style="margin-left:auto;align-self:center;font:600 13px var(--mono)"></span></div>
+      <svg id="hist" role="img" aria-label="걸음마다 평균 로그 손실이 줄어드는 그래프"></svg>
+      <p class="note" id="gdNote"></p>
+    </div>
+    <div class="sec">
+      <h3>보기 옵션</h3>
+      <div class="tog">
+        <label><input type="checkbox" id="tGap" checked>확률 거리</label>
+        <label><input type="checkbox" id="tBg" checked>예측 바탕</label>
+        <label><input type="checkbox" id="tBest">최적 곡선</label>
+      </div>
+      <div class="btns" style="margin-top:6px"><button class="btn" id="snap">정답으로 맞추기</button><button class="btn ghost" id="reset">처음 값</button></div>
+    </div>
+  </aside>
+
+  <div class="box tbl scroll">
+    <table>
+      <thead><tr id="thr"></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+.more{max-width:1080px;margin:0 auto;padding:4px max(4vw,14px) 80px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+details.box{padding:12px 16px}summary{cursor:pointer;font:600 15px var(--mono);min-height:32px;display:flex;align-items:center}summary::before{content:"$ ";color:var(--g);margin-right:4px}details[open] summary{color:var(--y)}
+.full{grid-column:1/-1}
+.deriv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:8px}
+.step{display:flex;gap:10px;border:1.5px solid #fff;border-radius:6px;padding:12px}
+.step p{margin:4px 0 0;line-height:1.7;font-variant-numeric:tabular-nums}
+.no{flex:none;width:26px;height:26px;border-radius:4px;background:var(--y);color:#000;font-family:var(--mono);display:grid;place-items:center;font-size:13px;font-weight:700}
+.step .a{color:var(--y)}.step .c{color:var(--c)}.step .g{color:var(--g)}.step .m{color:var(--m)}
+table.mini{font-size:12px;margin-top:6px;width:auto}table.mini th,table.mini td{position:static;text-align:right;padding:3px 8px}
+pre{background:#000;color:#fff;border:1.5px solid #fff;border-radius:6px;padding:14px;font:13px/1.6 ui-monospace,Menlo,monospace;margin:8px 0 0}
+pre .k{color:var(--y);font-weight:700}pre .f{color:var(--c)}pre .n{color:var(--m)}pre .s{color:var(--g)}pre .c{color:var(--c);font-style:italic}
+pre.out{border-color:var(--g)}
+.lbl{font:600 12px var(--mono);color:var(--g);margin-top:10px}
+@media(max-width:900px){.more{grid-template-columns:1fr}}
+</style>
+<div class="more">
+  <details class="box full" open><summary>로지스틱 회귀는 이렇게 움직여요 · 5단계</summary>
+    <div class="deriv" id="deriv"></div>
+  </details>
+  <details class="box full"><summary>파이썬으로 같은 결과 얻기</summary>
+    <p class="note">리스트·for·함수만으로 경사하강법을 1000번 돌리는 코드예요. 아래 실행 결과는 이 코드를 실제로 돌린 출력 그대로입니다. 위 실험판에서 같은 조건(시작 w=0·b=0, 학습률 0.5, 1000걸음)으로 돌리면 같은 숫자가 나와요.</p>
+<pre id="code"></pre>
+    <div class="lbl">실행 결과</div>
+<pre class="out" id="out"></pre>
+    <div class="btns" style="margin-top:8px"><button class="btn" id="same">실험판에서 같은 조건으로 돌리기</button><button class="btn ghost" id="copy">코드 복사</button></div>
+  </details>
+</div>
+
+<script type="text/plain" id="pysrc">import math
+
+hours  = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8, 9]  # 공부 시간
+passed = [0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1]            # 1 = 합격, 0 = 불합격
+n = len(hours)
+
+def sigmoid(z):
+    return 1 / (1 + math.exp(-z))   # 어떤 수든 0~1 사이로
+
+w, b = 0.0, 0.0   # 처음엔 기울기·절편 모두 0
+lr = 0.5          # 학습률: 한 걸음의 크기
+for step in range(1000):
+    gw, gb = 0.0, 0.0
+    for x, y in zip(hours, passed):   # 두 리스트를 한 쌍씩 꺼냄
+        p = sigmoid(w * x + b)
+        gw += (p - y) * x
+        gb += p - y
+    w -= lr * gw / n
+    b -= lr * gb / n
+
+loss, correct = 0.0, 0
+for x, y in zip(hours, passed):
+    p = sigmoid(w * x + b)
+    loss += -(y * math.log(p) + (1 - y) * math.log(1 - p))
+    if (p >= 0.5) == (y == 1):
+        correct += 1
+
+print(f"w = {w:.3f}, b = {b:.3f}")
+print(f"평균 로그 손실 = {loss / n:.3f}")
+print(f"정확도 = {correct}/{n}")
+print(f"결정 경계 = {-b / w:.2f}시간")
+print(f"3.5시간 합격 확률 = {sigmoid(w * 3.5 + b):.3f}")</script>
+<script type="text/plain" id="pyout">w = 1.172, b = -5.027
+평균 로그 손실 = 0.357
+정확도 = 12/14
+결정 경계 = 4.29시간
+3.5시간 합격 확률 = 0.284</script>
+
+<script>
+{
+const X=[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,7,8,9],Y=[0,0,0,0,1,0,0,1,0,1,1,1,1,1],n=X.length;
+const $=id=>document.getElementById(id);
+const sig=z=>1/(1+Math.exp(-z));
+// 정답 쪽 확률의 -log. 아주 큰 z에서도 Infinity가 나오지 않도록 log(1+e^-z) 꼴로 계산
+const sp=z=>z>0?z+Math.log1p(Math.exp(-z)):Math.log1p(Math.exp(z));
+const lossOf=(w,b)=>X.reduce((a,x,i)=>{const z=w*x+b;return a+(Y[i]?sp(-z):sp(z))},0)/n;
+// 파이썬 코드와 같은 순서로 더한다(합계를 구한 뒤 lr×합계÷n)
+const gsum=(w,b)=>{let gw=0,gb=0;for(let i=0;i<n;i++){const p=sig(w*X[i]+b);gw+=(p-Y[i])*X[i];gb+=p-Y[i]}return[gw,gb]};
+const grad=(w,b)=>{const[gw,gb]=gsum(w,b);return[gw/n,gb/n]};
+const gdStep=(w,b,r)=>{const[gw,gb]=gsum(w,b);return[w-r*gw/n,b-r*gb/n]};
+const logit=t=>Math.log(t/(1-t));
+// 최적 w·b: 뉴턴법으로 미리 구해 둔다(화면의 '정답')
+const best=(()=>{let w=0,b=0;for(let k=0;k<60;k++){let gw=0,gb=0,a=0,c=0,d=0;for(let i=0;i<n;i++){const p=sig(w*X[i]+b),s=p*(1-p);gw+=(p-Y[i])*X[i];gb+=p-Y[i];a+=s*X[i]*X[i];c+=s*X[i];d+=s}const det=a*d-c*c;w-=(d*gw-c*gb)/det;b-=(a*gb-c*gw)/det}return{w,b,L:lossOf(w,b)}})();
+const fx=(v,k)=>{const s=v.toFixed(k);return /^-0\.?0*$/.test(s)?s.slice(1):s};
+const sgn=(v,k)=>(v<0?'− ':'+ ')+fx(Math.abs(v),k);
+
+let w=1,b=-3,t=.5,xv=3.5,lr=.3,steps=0,hist=[lossOf(w,b)],hi=-1,raf=0;
+const START={w:1,b:-3};
+const s=$('svg'),hs=$('hist');
+
+// 결정 경계: p = t 가 되는 공부 시간. w가 0이면 경계가 없다
+const edge=()=>Math.abs(w)<1e-9?null:(logit(t)-b)/w;
+const P=()=>X.map(x=>sig(w*x+b));
+
+$('thr').innerHTML='<th>시간</th>'+X.map((x,i)=>`<td data-i="${i}">${x}h</td>`).join('')+'<td class="sum">평균</td>';
+const table=()=>{
+  const p=P(),pr=p.map(v=>v>=t?1:0),L=X.map((x,i)=>Y[i]?sp(-(w*x+b)):sp(w*x+b));
+  const c=(i,cls='')=>`<td data-i="${i}" class="num${i===hi?' on':''}${cls?' '+cls:''}">`;
+  const rows=[
+    ['실제',X.map((_,i)=>c(i,Y[i]?'p1':'p0')+Y[i]+'</td>').join('')+`<td class="num sum">${Y.filter(v=>v).length}명</td>`],
+    ['합격 확률',X.map((_,i)=>c(i)+fx(p[i],2)+'</td>').join('')+'<td class="sum"></td>'],
+    ['예측',X.map((_,i)=>c(i,(pr[i]?'p1':'p0')+(pr[i]!==Y[i]?' bad':''))+pr[i]+'</td>').join('')+`<td class="num sum">${pr.filter((v,i)=>v===Y[i]).length}/${n}</td>`],
+    ['손실',X.map((_,i)=>c(i)+fx(L[i],2)+'</td>').join('')+`<td class="num sum">${fx(L.reduce((a,v)=>a+v,0)/n,3)}</td>`]
+  ];
+  $('tb').innerHTML=rows.map(([k,v])=>`<tr><th>${k}</th>${v}</tr>`).join('');
+  document.querySelectorAll('thead td[data-i]').forEach(e=>e.classList.toggle('on',+e.dataset.i===hi));
+};
+
+const draw=()=>{
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const sm=W<520,L=sm?34:46,Rm=sm?10:16,T=26,B=30,x1=10;
+  const sx=v=>L+v/x1*(W-L-Rm),sy=v=>T+(1-v)*(H-T-B);
+  const Y1='#ffe600',C='#00e5ff',G='#7cff6b',M='#ff4fd8',Wt='#fff',grid='#333';
+  let g='';
+  if($('tBg').checked){const k=sm?3:4;for(let px=L;px<W-Rm;px+=k){const v=(px+k/2-L)/(W-L-Rm)*x1;g+=`<rect x="${px}" y="${T}" width="${k+.5}" height="${H-T-B}" fill="${sig(w*v+b)>=t?G:M}" opacity=".1"/>`}}
+  for(const v of [0,.25,.5,.75,1])g+=`<line x1="${L}" x2="${W-Rm}" y1="${sy(v)}" y2="${sy(v)}" stroke="${grid}"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end" font-size="12" fill="${Wt}">${v}</text>`;
+  for(let v=0;v<=x1;v+=sm?2:1)g+=`<text x="${sx(v)}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="${Wt}">${v}h</text>`;
+  g+=`<text x="${W-Rm}" y="${T-10}" text-anchor="end" font-size="${sm?11:12}" font-weight="600"><tspan fill="${G}">● 합격(1)</tspan><tspan fill="${M}" dx="${sm?6:10}">● 불합격(0)</tspan><tspan fill="${Wt}" dx="${sm?6:10}">○ 틀림</tspan></text><text x="${L}" y="${T-10}" font-size="12" font-weight="600" fill="${Wt}">${sm?'p':'합격 확률 p <tspan font-weight="400">· 그래프를 눌러 시간 고르기</tspan>'}</text>`;
+  g+=`<line x1="${L}" x2="${W-Rm}" y1="${sy(t)}" y2="${sy(t)}" stroke="${C}" stroke-dasharray="4 5"/><text x="${L+6}" y="${sy(t)-6}" font-size="12" fill="${C}">임계값 ${t.toFixed(2)}</text>`;
+  const e=edge();
+  if(e!==null&&e>=0&&e<=x1)g+=`<line x1="${sx(e)}" x2="${sx(e)}" y1="${T}" y2="${H-B}" stroke="${C}" stroke-width="2.5"/><text x="${sx(e)+(sx(e)>W*.7?-6:6)}" y="${sy(t>.5?.18:.82)}" text-anchor="${sx(e)>W*.7?'end':'start'}" font-size="13" font-weight="600" font-family="IBM Plex Mono,monospace" fill="${C}" stroke="#000" stroke-width="4" paint-order="stroke">경계 ${e.toFixed(2)}h</text>`;
+  const curve=(cw,cb)=>{let d='';for(let i=0;i<=200;i++){const v=i/200*x1;d+=(i?'L':'M')+sx(v).toFixed(1)+' '+sy(sig(cw*v+cb)).toFixed(1)}return d};
+  if($('tBest').checked)g+=`<path d="${curve(best.w,best.b)}" fill="none" stroke="${Wt}" stroke-width="2" stroke-dasharray="7 5"/>`;
+  g+=`<path d="${curve(w,b)}" fill="none" stroke="${Y1}" stroke-width="3.5"/>`;
+  const p=P();
+  if($('tGap').checked)X.forEach((x,i)=>g+=`<line x1="${sx(x)}" x2="${sx(x)}" y1="${sy(Y[i])}" y2="${sy(p[i])}" stroke="${Y[i]?G:M}" stroke-width="${hi===i?3.5:2}" opacity=".85"/><circle cx="${sx(x)}" cy="${sy(p[i])}" r="3" fill="${Y1}"/>`);
+  X.forEach((x,i)=>{const ok=(p[i]>=t?1:0)===Y[i],cx=sx(x),cy=sy(Y[i]),r=hi===i?9:6.5;
+    g+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${Y[i]?G:M}" stroke="#000" stroke-width="2"/>`;
+    if(!ok)g+=`<circle cx="${cx}" cy="${cy}" r="${r+4}" fill="none" stroke="${Wt}" stroke-width="2.5"/>`});
+  const pv=sig(w*xv+b),px=sx(xv),lx=px>W*.6?px-10:px+10,an=px>W*.6?'end':'start';
+  g+=`<line x1="${px}" x2="${px}" y1="${T}" y2="${H-B}" stroke="${Wt}" stroke-width="1.2" stroke-dasharray="2 4"/><circle cx="${px}" cy="${sy(pv)}" r="7" fill="${Wt}" stroke="#000" stroke-width="2"/><text x="${lx}" y="${sy(pv)+(pv>.85?22:-12)}" text-anchor="${an}" font-size="14" font-weight="600" font-family="IBM Plex Mono,monospace" fill="${Wt}" stroke="#000" stroke-width="4" paint-order="stroke">${xv.toFixed(1)}h → p=${pv.toFixed(2)}</text>`;
+  s.innerHTML=g;
+};
+
+const drawHist=()=>{
+  const W=hs.clientWidth,H=hs.clientHeight;if(!W||!H)return;
+  const h=hist.length>400?hist.filter((_,i)=>i%Math.ceil(hist.length/400)===0||i===hist.length-1):hist;
+  const top=Math.max(...h.filter(Number.isFinite),best.L+.05),lo=0,sx=i=>4+i/Math.max(h.length-1,1)*(W-8),sy=v=>4+(1-(Math.min(v,top)-lo)/(top-lo))*(H-20);
+  let g=`<line x1="4" x2="${W-4}" y1="${sy(best.L)}" y2="${sy(best.L)}" stroke="#fff" stroke-dasharray="5 4"/><text x="${W-4}" y="${sy(best.L)-4}" text-anchor="end" font-size="11" fill="#fff">최소 ${best.L.toFixed(3)}</text>`;
+  g+=`<polyline points="${h.map((v,i)=>sx(i).toFixed(1)+','+sy(v).toFixed(1)).join(' ')}" fill="none" stroke="#ffe600" stroke-width="2"/><circle cx="${sx(h.length-1)}" cy="${sy(h[h.length-1])}" r="3.5" fill="#ffe600"/>`;
+  g+=`<text x="4" y="${H-3}" font-size="11" fill="#fff">손실: 걸음마다</text><text x="${W-4}" y="${H-3}" text-anchor="end" font-size="11" fill="#ffe600">지금 ${hist[hist.length-1].toFixed(3)}</text>`;
+  hs.innerHTML=g;
+};
+
+const show=()=>{
+  const p=P(),e=edge(),Lw=lossOf(w,b),acc=p.filter((v,i)=>(v>=t?1:0)===Y[i]).length;
+  $('wVal').textContent=fx(w,2);$('bVal').textContent=fx(b,2);$('tVal').textContent=t.toFixed(2);
+  $('lrVal').textContent=lr.toFixed(2);$('xLab').textContent=xv.toFixed(1)+'시간';$('steps').textContent=steps+'걸음';
+  const pv=sig(w*xv+b);$('pred').innerHTML=`${(pv*100).toFixed(0)}% <span style="color:${pv>=t?'var(--g)':'var(--m)'}">${pv>=t?'합격':'불합격'}</span>`;
+  $('eq').innerHTML=`p = 1 / (1 + e<sup>−z</sup>) &nbsp; z = <b>${fx(w,2)}</b> × 시간 ${sgn(b,2)}`;
+  $('title').innerHTML=e===null?'w = 0이면 곡선이 평평해서 누구나 같은 확률이에요'
+    :w>0?(e<0?'모든 시간을 <b>합격</b>으로 예측해요':e>10?'모든 시간을 <b>불합격</b>으로 예측해요':`공부 <b>${e.toFixed(1)}시간</b>을 넘으면 합격으로 예측 · ${acc}/${n} 맞힘`)
+    :'w가 음수라 오래 공부할수록 불합격 쪽이에요';
+  $('kpi').innerHTML=[['로그 손실',fx(Lw,3)],['정확도',`${acc}/${n}`],['경계',e===null||e<0||e>10?'화면 밖':e.toFixed(2)+'h']].map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join('')+`<span class="best">최소 손실<b>${fx(best.L,3)}</b></span>`;
+  const [gw,gb]=grad(w,b);
+  $('gdNote').innerHTML=`손실 기울기 w쪽 <b class="num">${fx(gw,3)}</b> · b쪽 <b class="num">${fx(gb,3)}</b>, 반대쪽으로 한 걸음씩`+
+    (hist.slice(-6).some((v,i,a)=>i&&v>a[i-1]+1e-12)?'<br><b style="color:var(--m)">손실이 다시 커졌어요. 학습률이 너무 커서 골짜기를 넘어 튀는 중이에요.</b>':'');
+  table();draw();drawHist();renderDeriv();
+};
+const setSliders=()=>{$('ws').value=w;$('bs').value=b};
+const manual=()=>{w=+$('ws').value;b=+$('bs').value;steps=0;hist=[lossOf(w,b)];stop();show()};
+const step=k=>{for(let j=0;j<k;j++){[w,b]=gdStep(w,b,lr);steps++;hist.push(lossOf(w,b))}if(hist.length>5000)hist=hist.slice(-5000);setSliders();show()};
+const stop=()=>{cancelAnimationFrame(raf);raf=0;$('play').setAttribute('aria-pressed','false');$('play').textContent='▶ 자동'};
+const loop=()=>{const before=lossOf(w,b);step(3);if(Math.abs(before-lossOf(w,b))<1e-9||!Number.isFinite(w)){stop();return}raf=requestAnimationFrame(loop)};
+
+function renderDeriv(){
+  const z0=w*xv+b,pv=sig(z0),e=edge(),[gw,gb]=grad(w,b);
+  $('deriv').innerHTML=`
+<div class="step"><span class="no">1</span><div><b>점수 z 만들기 (여기까지는 직선)</b><p>z = <b class="a">w</b> × 공부 시간 + <b class="c">b</b><br>지금 ${xv.toFixed(1)}시간이면 z = ${fx(w,2)} × ${xv.toFixed(1)} ${sgn(b,2)} = <b>${fx(z0,2)}</b><br>z는 −∞부터 +∞까지 아무 수나 나올 수 있어서, 그대로는 확률이 될 수 없어요.</p></div></div>
+<div class="step"><span class="no">2</span><div><b>시그모이드로 0~1 사이에 눌러 담기</b><p>p = 1 / (1 + e<sup>−z</sup>) = <b class="a">${pv.toFixed(3)}</b>
+<table class="mini"><thead><tr><th>z</th><td>−4</td><td>−2</td><td>0</td><td>2</td><td>4</td></tr></thead><tbody><tr><th>p</th>${[-4,-2,0,2,4].map(v=>`<td>${sig(v).toFixed(2)}</td>`).join('')}</tr></tbody></table>
+z가 0이면 딱 반반(0.5), 클수록 1에, 작을수록 0에 붙어요. 그래서 그림이 S자예요.</p></div></div>
+<div class="step"><span class="no">3</span><div><b>임계값으로 합격·불합격 가르기</b><p>p가 <b class="c">${t.toFixed(2)}</b> 이상이면 합격(1), 아니면 불합격(0).<br>p = ${t.toFixed(2)}이 되는 시간이 <b class="c">결정 경계</b>예요: (ln(${t.toFixed(2)}/${(1-t).toFixed(2)}) − b) ÷ w = <b class="c">${e===null?'없음 (w=0)':e.toFixed(2)+'시간'}</b><br>임계값 0.5에서는 z = 0인 곳, 곧 −b ÷ w예요.</p></div></div>
+<div class="step"><span class="no">4</span><div><b>로그 손실: 정답에 준 확률이 낮을수록 크게 벌점</b><p>점 하나의 손실 = −log(정답에 준 확률)
+<table class="mini"><thead><tr><th>정답 확률</th><td>0.9</td><td>0.5</td><td>0.1</td><td>0.01</td></tr></thead><tbody><tr><th>손실</th>${[.9,.5,.1,.01].map(v=>`<td>${(-Math.log(v)).toFixed(2)}</td>`).join('')}</tr></tbody></table>
+확신하고 틀리면(0.01) 벌점이 4.61까지 치솟아요. 14개 점의 평균이 지금 <b class="a">${fx(lossOf(w,b),3)}</b>이고, 이 값을 가장 작게 만드는 w·b가 정답이에요.</p></div></div>
+<div class="step"><span class="no">5</span><div><b>경사하강법: 손실이 줄어드는 쪽으로 조금씩</b><p>w쪽 기울기 = 평균((p − 실제) × 시간) = <b class="num">${fx(gw,3)}</b><br>b쪽 기울기 = 평균(p − 실제) = <b class="num">${fx(gb,3)}</b><br>새 w = w − 학습률 × w쪽 기울기, 새 b도 같은 식.<br>학습률이 작으면 느리지만 안전하고, 너무 크면(1.2쯤부터) 손실이 출렁여요.</p></div></div>
+<div class="step"><span class="no">★</span><div><b>w와 b가 바꾸는 것</b><p><b class="a">w</b>가 클수록 곡선이 가팔라져 경계 근처에서 더 확신해요. w = 0이면 평평한 가로줄이 돼요.<br><b class="c">b</b>는 곡선을 좌우로 옮겨요. b가 작아질수록(더 음수) 경계가 오른쪽으로 가서 합격이 어려워져요.<br>정답은 w = ${best.w.toFixed(3)}, b = ${best.b.toFixed(3)}, 경계 ${(-best.b/best.w).toFixed(2)}시간이에요. 3시간에 합격한 사람과 4.5시간에 합격한 사람이 섞여 있어서 14명 중 12명까지만 맞힐 수 있어요.</p></div></div>`;
+}
+
+// 코드 칸: 원문은 #pysrc 그대로(테스트가 이 글자로 실행 결과를 비교한다), 화면에서만 색을 입힌다
+const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const KW=/^(import|for|in|if|def|return|and|or|not|print|range|zip|len)$/;
+const hl=code=>code.replace(/(#[^\n]*)|(f?"(?:[^"\\\n]|\\.)*")|\b(\d+(?:\.\d+)?)\b|([A-Za-z_]\w*)(?=(\s*\())?|([\s\S])/g,(m,c,st,num,wd,call,o)=>
+  c?`<span class="c">${esc(c)}</span>`:st?`<span class="s">${esc(st)}</span>`:num?`<span class="n">${num}</span>`:wd?(KW.test(wd)?`<span class="k">${wd}</span>`:call?`<span class="f">${wd}</span>`:wd):esc(o));
+const SRC=$('pysrc').textContent;
+$('code').innerHTML=hl(SRC);$('out').textContent=$('pyout').textContent;
+
+const ro=new ResizeObserver(()=>{draw();drawHist()});ro.observe(s);ro.observe(hs);
+['ws','bs'].forEach(id=>$(id).addEventListener('input',manual));
+$('ts').addEventListener('input',()=>{t=+$('ts').value;show()});
+$('xs').addEventListener('input',()=>{xv=+$('xs').value;show()});
+$('lrs').addEventListener('input',()=>{lr=+$('lrs').value;show()});
+['tGap','tBg','tBest'].forEach(id=>$(id).addEventListener('change',show));
+$('step1').addEventListener('click',()=>{stop();step(1)});
+$('step100').addEventListener('click',()=>{stop();step(100)});
+$('play').addEventListener('click',()=>{if(raf){stop();return}$('play').setAttribute('aria-pressed','true');$('play').textContent='■ 멈춤';raf=requestAnimationFrame(loop)});
+$('snap').addEventListener('click',()=>{stop();w=best.w;b=best.b;steps=0;hist=[best.L];setSliders();show()});
+$('reset').addEventListener('click',()=>{stop();w=START.w;b=START.b;t=.5;lr=.3;steps=0;hist=[lossOf(w,b)];$('ts').value=t;$('lrs').value=lr;setSliders();show()});
+$('same').addEventListener('click',()=>{stop();w=0;b=0;t=.5;xv=3.5;lr=.5;steps=0;hist=[lossOf(0,0)];$('ts').value=t;$('xs').value=xv;$('lrs').value=lr;step(1000);$('chart').scrollIntoView({behavior:'smooth',block:'center'})});
+$('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(SRC);e.target.textContent='복사됨'}catch{e.target.textContent='복사 실패'}setTimeout(()=>e.target.textContent='코드 복사',1500)});
+const pick=e=>{const r=s.getBoundingClientRect(),sm=r.width<520,L=sm?34:46,Rm=sm?10:16;xv=Math.round(Math.min(10,Math.max(0,(e.clientX-r.left-L)/(r.width-L-Rm)*10))*10)/10;$('xs').value=xv;show()};
+s.addEventListener('pointerdown',e=>{s.setPointerCapture(e.pointerId);pick(e)});s.addEventListener('pointermove',e=>{if(e.buttons)pick(e)});
+const tb=document.querySelector('.tbl table');
+tb.addEventListener('mouseover',e=>{const c=e.target.closest('[data-i]');const i=c?+c.dataset.i:-1;if(i!==hi){hi=i;table();draw()}});
+tb.addEventListener('mouseleave',()=>{hi=-1;table();draw()});
+window.__LOGI={X,Y,sig,lossOf,grad,best,run:(w0,b0,r,k)=>{let a=w0,c=b0;for(let j=0;j<k;j++)[a,c]=gdStep(a,c,r);return{w:a,b:c,L:lossOf(a,c)}}};
+show();
+}
+</script>
+</body>
+</html>

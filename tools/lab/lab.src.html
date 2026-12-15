@@ -1035,7 +1035,7 @@ function kmRun(k, how, steps) {
   return {log, hist, stop, groups: last.groups, centers: last.centers, inertia: last.inertia, sizes: Array.from({length: k}, (_, i) => last.groups.filter(g => g === i).length)};
 }
 const kmC = c => pyList(c, p => pyList(p, v => pyF(r2(v))));
-EX.push({id: '2026-12-14-ml-32-kmeans', g: 3, day: '32일차', t: 'K-means: 가장 가까운 중심에 줄 서고, 중심을 평균으로 옮기기',
+EX.push({id: '2026-12-14-ml-33-kmeans', g: 3, day: '33일차', t: 'K-means: 가장 가까운 중심에 줄 서고, 중심을 평균으로 옮기기',
   q: '정답 칸 없이 점 12개만 주면, 중심 k개는 어디로 움직여 어디서 멈출까? 시작 자리를 바꾸면 답도 바뀔까?', hint: '반복 횟수를 1부터 하나씩 올리며 ✕(중심)가 움직이는 길을 보세요. 그다음 k=2에서 시작 중심을 ‘앞에서’로 바꿔 보면, 붙어서 출발한 두 중심이 나쁜 자리(거리² 합 156)에 갇힙니다.',
   controls: [{k: 'k', type: 'range', label: '묶음 수 k', min: 2, max: 4, def: 3},
              {k: 'how', type: 'choice', label: '시작 중심 고르기', def: 'front', options: [['front', '앞에서 k개'], ['back', '뒤에서 k개'], ['spread', '골고루 k개']]},

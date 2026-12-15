@@ -1084,6 +1084,74 @@ EX.push({id: '2026-12-14-ml-33-kmeans', g: 3, day: '33일차', t: 'K-means: 가�
       `<p><b>묶음 번호에는 뜻이 없어요.</b> 0번·1번은 시작 순서일 뿐이라, 시작을 바꾸면 같은 무리가 다른 번호를 받기도 해요. ‘왼쪽 아래 = 작은 상자’ 같은 이름은 결과를 보고 사람이 붙입니다. 정답(y) 없이 X만으로 묶으니 <b>비지도학습</b>이에요.</p>` +
       `<p><b>k를 바꾸면:</b> k=2·3·4의 최선은 84 → 12 → 10. 3까지는 크게 줄다가 4부터는 조금만 줄어요. 그 꺾이는 곳(팔꿈치)이 이 데이터의 자연스러운 묶음 수 3이에요.</p>`; }});
 
+/* ---------- 34일차: 표준화가 K-means 묶음을 바꾼다 ---------- */
+const SCP = [[1, 42000], [2, 38000], [3, 52000], [8, 40000], [9, 32000], [10, 30000], [15, 44000], [16, 48000], [17, 54000]];
+const SCU = {1: '원', 1000: '천 원'};
+const r1 = v => { const t = v * 10; if (!Number.isInteger(t) && Number.isInteger(t * 2)) { const f = Math.floor(t); return (f % 2 === 0 ? f : f + 1) / 10; } return Number(v.toFixed(1)); };
+function scRun(unit, scale, k) {          // Python 코드와 같은 순서로 계산한다
+  const data = SCP.map(p => [p[0], Math.floor(p[1] / unit)]);
+  let use = data;
+  if (scale) {
+    const cols = [0, 1].map(c => { const xs = data.map(p => p[c]); let s = 0; xs.forEach(x => s += x); const m = s / xs.length;
+      let v = 0; xs.forEach(x => v += (x - m) ** 2); return [m, Math.sqrt(v / xs.length)]; });
+    use = data.map(p => [(p[0] - cols[0][0]) / cols[0][1], (p[1] - cols[1][0]) / cols[1][1]]);
+  }
+  let centers = Array.from({length: k}, (_, i) => use[Math.floor(i * use.length / k)]), prev = [], groups = [], steps = 0;
+  for (let step = 1; step < 20; step++) {
+    groups = use.map(p => { let best = 0, bd = -1; centers.forEach((c, i) => { const dx = p[0] - c[0], dy = p[1] - c[1], d = dx * dx + dy * dy; if (bd === -1 || d < bd) { bd = d; best = i; } }); return best; });
+    steps = step;
+    if (groups.join() === prev.join()) break;
+    centers = centers.map((c, i) => { const m = use.filter((_, j) => groups[j] === i); if (!m.length) return c;
+      let sx = 0, sy = 0; m.forEach(p => { sx += p[0]; sy += p[1]; }); return [sx / m.length, sy / m.length]; });
+    prev = groups;
+  }
+  let total = 0; use.forEach((p, j) => { const dx = p[0] - centers[groups[j]][0], dy = p[1] - centers[groups[j]][1]; total += dx * dx + dy * dy; });
+  const means = Array.from({length: k}, (_, i) => { const m = data.filter((_, j) => groups[j] === i); let sx = 0, sy = 0; m.forEach(p => { sx += p[0]; sy += p[1]; });
+    return m.length ? [sx / m.length, sy / m.length, m.length] : null; });
+  return {groups, means, total, steps};
+}
+const scTruth = g => { const m = {}; return g.every((v, j) => (m[v] ??= Math.floor(j / 3)) === Math.floor(j / 3)) && new Set(g).size === 3; };
+EX.push({id: '2026-12-15-ml-34-kmeans-scaling', g: 3, day: '34일차', t: '표준화와 K-means: 단위가 큰 열이 거리를 독차지한다',
+  q: '방문 횟수(회)와 구매금액(원)을 그대로 넣고 K-means를 돌리면, 고객은 무엇을 기준으로 묶일까? 표준화를 켜면 무엇이 달라질까?', hint: '처음에는 표준화가 꺼져 있어 같은 색이 가로 띠(구매금액 구간)로 묶여요. 표준화를 켜 보고, 다시 끈 채로 단위를 ‘천 원’으로 바꿔 보세요. 표준화를 켜면 단위를 바꿔도 묶음이 그대로예요.',
+  controls: [{k: 'scale', type: 'choice', label: '표준화(평균 0 · 표준편차 1)', def: false, options: [[false, '끔'], [true, '켬']]},
+             {k: 'unit', type: 'choice', label: '구매금액 단위', def: 1, options: [[1, '원'], [1000, '천 원']]},
+             {k: 'k', type: 'range', label: '묶음 수 k', min: 2, max: 4, def: 3}],
+  viz(s) { const r = scRun(s.unit, s.scale, s.k), A = axes(0, 18, 28, 56, {h: 360, L: 44, xt: [0, 3, 6, 9, 12, 15, 18], yt: [30, 35, 40, 45, 50, 55], xl: '방문 횟수(회)', yl: '구매금액(천 원)'});
+    let g = A.g; const Y = v => A.sy(v * s.unit / 1000);
+    r.groups.forEach((gi, j) => { const [x, y] = SCP[j], c = r.means[gi];
+      g += `<line x1="${A.sx(x)}" y1="${A.sy(y / 1000)}" x2="${A.sx(c[0])}" y2="${Y(c[1])}" stroke="${KMC[gi]}" stroke-opacity=".45" stroke-width="1.5"/>`; });
+    SCP.forEach(([x, y], j) => g += `<circle cx="${A.sx(x)}" cy="${A.sy(y / 1000)}" r="8" fill="${KMC[r.groups[j]]}" stroke="#000" stroke-width="2"/>`);
+    r.means.forEach((c, i) => { if (!c) return; const X = A.sx(c[0]), YY = Y(c[1]), d = 10;
+      g += `<path d="M${X - d},${YY - d}L${X + d},${YY + d}M${X - d},${YY + d}L${X + d},${YY - d}" stroke="#000" stroke-width="8" stroke-linecap="round"/>` +
+        `<path d="M${X - d},${YY - d}L${X + d},${YY + d}M${X - d},${YY + d}L${X + d},${YY - d}" stroke="${KMC[i]}" stroke-width="4" stroke-linecap="round"/>` +
+        `<text x="${X + 14}" y="${YY - 10}" fill="${KMC[i]}" font-size="13" font-weight="700" stroke="#000" stroke-width="4" paint-order="stroke">${i}번</text>`; });
+    return svg(A.H, g, `고객 9명을 ${s.k}묶음으로 나눈 결과(표준화 ${s.scale ? '켬' : '끔'})`) +
+      `<p class="q" style="margin:4px 0 0">점 색 = 들어간 묶음 · ✕ = 묶음 평균(원래 단위로 되돌린 중심) · 그림은 언제나 원래 단위(천 원)로 그려요</p>`; },
+  stats(s) { const r = scRun(s.unit, s.scale, s.k);
+    return [['묶음', pyList(r.groups), 1], ['방문 횟수대로 셋씩 묶였나', s.k === 3 ? (scTruth(r.groups) ? '예' : '아니요') : 'k=3에서 확인'], ['거리² 합(쓴 값 기준)', pyF(r2(r.total))], ['반복', `${r.steps}단계`]]; },
+  code: s => ['import math', '', '# 고객 9명의 [한 달 방문 횟수(회), 한 달 구매금액(원)]', 'pts = [[1, 42000], [2, 38000], [3, 52000], [8, 40000], [9, 32000],', '       [10, 30000], [15, 44000], [16, 48000], [17, 54000]]',
+    `»unit = ${s.unit}          # 구매금액 단위: 1 = 원, 1000 = 천 원`, `»scale = ${s.scale ? 'True' : 'False'}       # 표준화 켜기`, `»k = ${s.k}               # 묶음 수`,
+    'data = []', 'for p in pts:', '    data.append([p[0], p[1] // unit])',
+    'use = data', 'if scale:                          # 열마다 (값 - 평균) / 표준편차', '    cols = []', '    for c in range(2):', '        xs = []', '        for p in data:', '            xs.append(p[c])',
+    '        m = sum(xs) / len(xs)', '        v = 0', '        for x in xs:', '            v += (x - m) ** 2', '        cols.append([m, math.sqrt(v / len(xs))])',
+    '    use = []', '    for p in data:', '        use.append([(p[0] - cols[0][0]) / cols[0][1], (p[1] - cols[1][0]) / cols[1][1]])',
+    'centers = []', 'for i in range(k):                 # 시작 중심: 골고루 k개', '    centers.append(use[i * len(use) // k])',
+    'prev = []', 'for step in range(1, 20):', '    groups = []', '    for p in use:                  # 가장 가까운 중심 번호', '        best = 0', '        best_d = -1', '        for i in range(k):',
+    '            dx = p[0] - centers[i][0]', '            dy = p[1] - centers[i][1]', '            d = dx * dx + dy * dy', '            if best_d == -1 or d < best_d:', '                best_d = d', '                best = i', '        groups.append(best)',
+    '    if groups == prev:', '        break', '    new = []', '    for i in range(k):             # 중심 옮기기: 묶음 평균', '        xs = []', '        ys = []', '        for j in range(len(use)):', '            if groups[j] == i:',
+    '                xs.append(use[j][0])', '                ys.append(use[j][1])', '        if len(xs) > 0:', '            new.append([sum(xs) / len(xs), sum(ys) / len(ys)])', '        else:', '            new.append(centers[i])',
+    '    centers = new', '    prev = groups', 'total = 0', 'for j in range(len(use)):', '    dx = use[j][0] - centers[groups[j]][0]', '    dy = use[j][1] - centers[groups[j]][1]', '    total += dx * dx + dy * dy',
+    'print("묶음", groups)', 'for i in range(k):                 # 묶음 평균은 원래 단위로', '    xs = []', '    ys = []', '    for j in range(len(data)):', '        if groups[j] == i:', '            xs.append(data[j][0])', '            ys.append(data[j][1])',
+    '    if len(xs) > 0:', '        print(i, len(xs), "명 평균", round(sum(xs) / len(xs), 1), "회", round(sum(ys) / len(ys), 1))', 'print("거리² 합", round(total, 2))'],
+  out(s) { const r = scRun(s.unit, s.scale, s.k);
+    return [`묶음 ${pyList(r.groups)}`, ...r.means.map((m, i) => m ? `${i} ${m[2]} 명 평균 ${pyF(r1(m[0]))} 회 ${pyF(r1(m[1]))}` : null).filter(x => x !== null), `거리² 합 ${pyF(r2(r.total))}`].join('\n'); },
+  why(s) { const r = scRun(s.unit, s.scale, s.k), u = SCU[s.unit];
+    const d1 = s.unit === 1 ? '1² + 4000² = 16000001' : '1² + 4² = 17';
+    return `<p><b>K-means는 거리로만 판단해요.</b> 고객 0(1회, 42000원)과 고객 1(2회, 38000원)의 거리²은 구매금액을 ${u}로 쓰면 ${d1}이에요. ${s.unit === 1 ? '방문 횟수 차이(1)는 거의 0에 가까운 몫이라, 사실상 <b>구매금액만 보고</b> 묶어요.' : '단위를 줄였더니 방문 횟수(최대 16 차이)와 구매금액(최대 24 차이)이 비슷한 크기로 섞여요. 단위 하나 바꿨을 뿐인데 묶음이 달라질 수 있어요.'}</p>` +
+      (s.scale ? `<p><b>표준화를 켜면</b> 열마다 (값 − 평균) ÷ 표준편차로 바꿔서, 두 열 모두 ‘평균에서 표준편차 몇 개만큼 떨어졌나’라는 같은 잣대가 돼요. 그래서 원이든 천 원이든 <b>결과가 똑같아요</b>. 방문 횟수는 1~3·8~10·15~17로 뚜렷하게 떨어져 있어서, k=3이면 방문 횟수대로 셋씩 묶여요.</p>`
+        : `<p><b>표준화가 꺼져 있어요.</b> 숫자가 큰 열이 거리를 독차지해요. 그림에서 같은 색이 가로 띠처럼 보이면 구매금액 구간으로만 나뉜 거예요. 표준화를 켜 보세요.</p>`) +
+      `<p><b>✕는 묶음 평균이에요.</b> K-means의 중심은 그 묶음 점들의 평균이라, 표준화한 공간에서 구한 중심을 원래 단위로 되돌리면(sklearn의 <code>scaler.inverse_transform</code>) 실행 결과의 ‘평균’과 같아요. 지금 ${s.k}묶음의 거리² 합은 ${pyF(r2(r.total))}인데, 이 값은 <b>계산에 쓴 단위</b>로 잰 것이라 표준화를 켰을 때와 껐을 때를 서로 비교하면 안 돼요. 같은 조건에서 k만 바꿔 비교하세요(엘보우). 이 실험은 시작 중심을 ‘골고루 k개’ 한 번만 써서, 시작을 10번 바꿔 보는 sklearn <code>KMeans(n_init=10)</code>의 최선과 다를 때가 있어요.</p>`; }});
+
 /* ======================================================================
    화면
    ====================================================================== */

@@ -1185,6 +1185,65 @@
    "code": "import numpy as np\nfrom sklearn.preprocessing import FunctionTransformer\nadd_sum = FunctionTransformer(lambda X: np.c_[X, X.sum(axis=1)])\nprint(add_sum.fit_transform(np.array([[1, 2], [3, 4]])))",
    "out": "[[1 2 3]\n [3 4 7]]",
    "day": 33
+  },
+  {
+   "g": "머신러닝",
+   "w": "inverse_transform",
+   "say": "인버스 트랜스폼 · 원래 단위로 되돌리기",
+   "mean": "표준화처럼 바꾼 값을 원래 단위로 되돌린다. 표준화한 데이터로 K-means를 돌리면 중심도 표준화된 값이라, 이걸로 되돌려야 ‘몇 회, 몇 원’으로 읽힌다.",
+   "code": "from sklearn.preprocessing import StandardScaler\nsc = StandardScaler()\nZ = sc.fit_transform([[1], [3], [5]])\nprint(Z.ravel().round(2))\nprint(sc.inverse_transform([[0.0]]))",
+   "out": "[-1.22  0.    1.22]\n[[3.]]",
+   "day": 34
+  },
+  {
+   "g": "머신러닝",
+   "w": "elbow method",
+   "say": "엘보우 기법 · 팔꿈치 찾기",
+   "mean": "k를 1부터 늘리며 거리² 합(inertia_)을 꺾은선으로 그려, 크게 줄다가 갑자기 조금씩만 줄어드는 꺾이는 곳(팔꿈치)의 k를 묶음 수로 고르는 방법. 정답이 아니라 후보를 준다.",
+   "day": 34
+  },
+  {
+   "g": "머신러닝",
+   "w": "make_blobs",
+   "say": "메이크 블롭스 · 연습용 덩어리 데이터",
+   "mean": "중심 몇 개 주변에 흩어진 점을 만들어 주는 sklearn 함수. 반환은 (X, 각 점의 중심 번호) 두 개라, 군집화 연습에서는 X만 쓴다.",
+   "code": "from sklearn.datasets import make_blobs\nX, y = make_blobs(n_samples=6, centers=2, random_state=0)\nprint(X.shape, sorted(y.tolist()))",
+   "out": "(6, 2) [0, 0, 0, 1, 1, 1]",
+   "day": 34
+  },
+  {
+   "g": "pandas",
+   "w": "pd.crosstab",
+   "say": "크로스탭 · 교차표",
+   "mean": "두 열의 값 짝이 몇 번씩 나오는지 세어 표로 만든다. 정답을 숨기고 군집화한 뒤 ‘실제 종류 × 묶음 번호’를 비교할 때 쓴다.",
+   "code": "import pandas as pd\nkind = [\"A\", \"A\", \"B\", \"B\"]\ngroup = [0, 0, 1, 0]\nprint(pd.crosstab(pd.Series(kind, name=\"kind\"), pd.Series(group, name=\"group\")))",
+   "out": "group  0  1\nkind       \nA      2  0\nB      1  1",
+   "day": 34
+  },
+  {
+   "g": "머신러닝",
+   "w": "logistic regression",
+   "say": "로지스틱 회귀 · 확률로 분류",
+   "mean": "이름은 회귀지만 분류 모델이다. w×x + b로 값을 만든 뒤 시그모이드로 0~1 확률로 바꾸고, 0.5 이상이면 1로 분류한다. sklearn은 LogisticRegression.",
+   "day": 34
+  },
+  {
+   "g": "머신러닝",
+   "w": "sigmoid",
+   "say": "시그모이드 · 0~1로 눌러 주는 함수",
+   "mean": "어떤 수 z든 1 ÷ (1 + e^(−z))로 0과 1 사이 값으로 바꾼다. z가 0이면 0.5, 크면 1에, 작으면 0에 가까워진다.",
+   "code": "import math\nfor z in [-4, 0, 4]:\n    print(z, round(1 / (1 + math.exp(-z)), 3))",
+   "out": "-4 0.018\n0 0.5\n4 0.982",
+   "day": 34
+  },
+  {
+   "g": "머신러닝",
+   "w": "predict_proba",
+   "say": "프리딕트 프로바 · 클래스별 확률",
+   "mean": "분류 모델이 예측을 0/1로 정하기 전의 확률을 돌려준다. 행마다 [0일 확률, 1일 확률]이고 합은 1이다.",
+   "code": "from sklearn.linear_model import LogisticRegression\nm = LogisticRegression().fit([[1], [2], [8], [9]], [0, 0, 1, 1])\nprint(m.predict([[7]]), m.predict_proba([[7]]).round(2))",
+   "out": "[1] [[0.17 0.83]]",
+   "day": 34
   }
  ]
 }

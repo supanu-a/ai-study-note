@@ -1152,6 +1152,56 @@ EX.push({id: '2026-12-15-ml-34-kmeans-scaling', g: 3, day: '34일차', t: '표�
         : `<p><b>표준화가 꺼져 있어요.</b> 숫자가 큰 열이 거리를 독차지해요. 그림에서 같은 색이 가로 띠처럼 보이면 구매금액 구간으로만 나뉜 거예요. 표준화를 켜 보세요.</p>`) +
       `<p><b>✕는 묶음 평균이에요.</b> K-means의 중심은 그 묶음 점들의 평균이라, 표준화한 공간에서 구한 중심을 원래 단위로 되돌리면(sklearn의 <code>scaler.inverse_transform</code>) 실행 결과의 ‘평균’과 같아요. 지금 ${s.k}묶음의 거리² 합은 ${pyF(r2(r.total))}인데, 이 값은 <b>계산에 쓴 단위</b>로 잰 것이라 표준화를 켰을 때와 껐을 때를 서로 비교하면 안 돼요. 같은 조건에서 k만 바꿔 비교하세요(엘보우). 이 실험은 시작 중심을 ‘골고루 k개’ 한 번만 써서, 시작을 10번 바꿔 보는 sklearn <code>KMeans(n_init=10)</code>의 최선과 다를 때가 있어요.</p>`; }});
 
+/* ---------- 35일차: 신경망 순전파 — 가중합 → 시그모이드 → 다시 가중합 ---------- */
+const FPW1 = [[2.0, 0.0, 1.0], [0.0, 2.0, 1.0]], FPB1 = [-1.0, -1.0, -1.5], FPW2 = [1.5, 1.5, 2.0];
+const FPN = ['구름 담당', '습도 담당', '둘 다 조금씩'];
+const fpSig = z => 1 / (1 + Math.exp(-z));
+function fpRun(s) {                       // Python 코드와 같은 순서로 더한다
+  const x = [s.cloud, s.humid], z1 = [], h = [];
+  for (let j = 0; j < 3; j++) { let z = FPB1[j]; for (let i = 0; i < 2; i++) z += x[i] * FPW1[i][j]; z1.push(z); h.push(fpSig(z)); }
+  let z2 = s.b2; for (let j = 0; j < 3; j++) z2 += h[j] * FPW2[j];
+  const p = fpSig(z2);
+  return {x, z1, h, z2, p, yes: p >= 0.5};
+}
+const fx = (v, n) => v.toFixed(n);
+EX.push({id: '2026-12-16-ml-35-forward-pass', g: 3, day: '35일차', t: '신경망 순전파: 가중합 → 0~1로 → 다시 가중합',
+  q: '구름과 습도 두 숫자가 은닉 뉴런 3개를 거쳐 ‘우산 챙길 확률’ 하나가 되기까지, 숫자는 어떻게 바뀔까?', hint: '구름을 0.3, 습도를 0.8로 놓으면 확률이 0.468로 아슬아슬하게 0.5 아래예요. 그 상태에서 출력 편향 b2를 −2.0으로 올려 보세요. 가중치는 그대로인데 판정이 뒤집혀요.',
+  controls: [{k: 'cloud', type: 'range', label: '구름 x[0] (0~1)', min: 0, max: 1, step: 0.1, def: 0.8},
+             {k: 'humid', type: 'range', label: '습도 x[1] (0~1)', min: 0, max: 1, step: 0.1, def: 0.6},
+             {k: 'b2', type: 'range', label: '출력 편향 b2 (낮을수록 조심스럽게)', min: -4, max: -1, step: 0.5, def: -2.5}],
+  viz(s) { const r = fpRun(s), H = 420, IX = 96, HX = 330, OX = 560, IY = [140, 260], HY = [80, 200, 320], OY = 200, R = 30;
+    const edge = (x1, y1, x2, y2, w, t = .5) => { if (w === 0) return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="1" stroke-dasharray="3 5"/>`;
+      const mx = x1 + (x2 - x1) * t, my = y1 + (y2 - y1) * t;
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${w > 0 ? '#00e5ff' : '#ff4fd8'}" stroke-width="${1 + Math.abs(w) * 1.6}" stroke-opacity=".8"/>` +
+        `<text x="${mx}" y="${my - 6}" fill="#fff" font-size="12" text-anchor="middle" stroke="#000" stroke-width="4" paint-order="stroke">${pyF(w)}</text>`; };
+    let g = '';
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) g += edge(IX + R, IY[i], HX - R, HY[j], FPW1[i][j], .32);
+    for (let j = 0; j < 3; j++) g += edge(HX + R, HY[j], OX - R, OY, FPW2[j]);
+    const node = (x, y, top, val, fill, sub) => `<circle cx="${x}" cy="${y}" r="${R}" fill="${fill}" stroke="#fff" stroke-width="2"/>` +
+      `<text x="${x}" y="${y + 5}" fill="${fill === '#000' ? '#fff' : '#000'}" font-size="14" font-weight="700" text-anchor="middle">${val}</text>` +
+      `<text x="${x}" y="${y - R - 8}" fill="#fff" font-size="12" text-anchor="middle">${esc(top)}</text>` + (sub ? `<text x="${x}" y="${y + R + 16}" fill="#ffe600" font-size="12" text-anchor="middle">${esc(sub)}</text>` : '');
+    g += node(IX, IY[0], '구름', String(s.cloud), '#000') + node(IX, IY[1], '습도', String(s.humid), '#000');
+    for (let j = 0; j < 3; j++) g += node(HX, HY[j], `뉴런 ${j} · b ${pyF(FPB1[j])}`, fx(r.h[j], 3), `rgba(255,230,0,${(0.15 + r.h[j] * 0.85).toFixed(2)})`, `z ${fx(r.z1[j], 2)}`);
+    g += node(OX, OY, `출력 · b2 ${pyF(s.b2)}`, fx(r.p, 3), r.yes ? '#7cff6b' : '#000', r.yes ? '우산 챙김' : '안 챙김');
+    g += `<text x="${IX}" y="${H - 8}" fill="#fff" font-size="12" text-anchor="middle">입력층 (1, 2)</text><text x="${HX}" y="${H - 8}" fill="#fff" font-size="12" text-anchor="middle">은닉층 (1, 3)</text><text x="${OX}" y="${H - 8}" fill="#fff" font-size="12" text-anchor="middle">출력층 (1, 1)</text>`;
+    return svg(H, g, `구름 ${s.cloud}, 습도 ${s.humid}의 순전파: 확률 ${fx(r.p, 3)}`) +
+      `<p class="q" style="margin:4px 0 0">선 = 가중치(시안 +, 마젠타 −, 점선 0, 굵을수록 큼) · 원 안 = 시그모이드 뒤 값 · z = 시그모이드 전 가중합</p>`; },
+  stats(s) { const r = fpRun(s);
+    return [['확률', fx(r.p, 3), 1], ['판정', r.yes ? '우산 챙김' : '안 챙김'], ['은닉 출력', '[' + r.h.map(v => fx(v, 3)).join(', ') + ']'], ['출력 가중합 z2', fx(r.z2, 2)]]; },
+  code: s => ['import math', '', 'def sigmoid(z):                  # 어떤 수든 0~1 사이로', '    return 1 / (1 + math.exp(-z))', '',
+    `»x = [${s.cloud}, ${s.humid}]          # [구름, 습도]`, 'W1 = [[2.0, 0.0, 1.0],           # 구름에 거는 가중치 (뉴런 0, 1, 2)', '      [0.0, 2.0, 1.0]]           # 습도에 거는 가중치', 'b1 = [-1.0, -1.0, -1.5]          # 뉴런마다 편향',
+    'W2 = [1.5, 1.5, 2.0]             # 은닉 출력 3개에 거는 가중치', `»b2 = ${pyF(s.b2)}                    # 출력 편향`, '',
+    'h = []', 'for j in range(3):               # 은닉 뉴런 j: 가중합 → 시그모이드', '    z = b1[j]', '    for i in range(2):', '        z += x[i] * W1[i][j]', '    h.append(sigmoid(z))',
+    '    print("뉴런", j, "가중합", f"{z:.2f}", "→", f"{h[j]:.3f}")', 'z2 = b2', 'for j in range(3):               # 출력: 은닉 출력을 다시 가중합', '    z2 += h[j] * W2[j]', 'p = sigmoid(z2)',
+    'print("출력 가중합", f"{z2:.2f}", "→ 확률", f"{p:.3f}")', 'print("우산 챙김" if p >= 0.5 else "안 챙김")'],
+  out(s) { const r = fpRun(s);
+    return [...r.z1.map((z, j) => `뉴런 ${j} 가중합 ${fx(z, 2)} → ${fx(r.h[j], 3)}`), `출력 가중합 ${fx(r.z2, 2)} → 확률 ${fx(r.p, 3)}`, r.yes ? '우산 챙김' : '안 챙김'].join('\n'); },
+  why(s) { const r = fpRun(s), top = r.h.indexOf(Math.max(...r.h));
+    return `<p><b>뉴런 하나 = 가중합 → 시그모이드.</b> 뉴런 0은 <code>${s.cloud}×2.0 + ${s.humid}×0.0 + (−1.0)</code> = ${fx(r.z1[0], 2)}를 시그모이드에 넣어 ${fx(r.h[0], 3)}이 됐어요. 가중합이 0이면 정확히 0.5, 양수면 0.5보다 크고 음수면 작아요. 로지스틱 회귀 하나와 똑같은 계산이죠.</p>` +
+      `<p><b>은닉층은 ‘심사위원 3명’이에요.</b> 각자 다른 가중치로 같은 입력을 봐요(${FPN.join(' · ')}). 지금 가장 높은 점수는 뉴런 ${top}(${FPN[top]})의 ${fx(r.h[top], 3)}. 출력 뉴런은 이 세 점수를 W2 = [1.5, 1.5, 2.0]으로 다시 가중합하고 b2 = ${pyF(s.b2)}를 더해 z2 = ${fx(r.z2, 2)}, 시그모이드를 거쳐 확률 <b>${fx(r.p, 3)}</b> → ${r.yes ? '0.5 이상이라 <b>우산 챙김</b>' : '0.5 미만이라 <b>안 챙김</b>'}.</p>` +
+      `<p><b>행렬곱으로 보면</b> 위의 이중 for가 <code>X @ W1 + b1</code> 한 줄이에요. X는 (1, 2), W1은 (2, 3)이라 결과는 (1, 3) — 뉴런 3개의 가중합. 앞의 열 수(2)와 뒤의 행 수(2)가 같아야 곱할 수 있어요. 여러 날을 한 번에 넣으면 (날 수, 2) @ (2, 3) → (날 수, 3)으로 행만 늘어나요.</p>` +
+      `<p><b>b2를 바꾸면:</b> 편향은 ‘기본 점수’라서 낮출수록 웬만큼 흐려선 우산을 안 챙기는 조심스러운 판정이, 올릴수록 쉽게 챙기는 판정이 돼요. 오늘은 가중치를 사람이 정했지만, 실제 학습(역전파)은 정답과의 오차를 보고 이 W1·b1·W2·b2를 조금씩 고쳐 가요. sklearn <code>MLPClassifier(hidden_layer_sizes=(3,), activation="logistic")</code>가 이 구조를 만들고 fit이 가중치를 찾아 줍니다.</p>`; }});
+
 /* ======================================================================
    화면
    ====================================================================== */

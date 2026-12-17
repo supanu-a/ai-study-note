@@ -1304,6 +1304,40 @@
    "say": "엠엘피 클래시파이어 · 신경망 분류·회귀 모델",
    "mean": "sklearn의 신경망 모델. hidden_layer_sizes=(3,)이면 은닉 뉴런 3개짜리 층 하나. 종류를 맞히면 Classifier, 숫자를 맞히면 Regressor.",
    "day": 35
+  },
+  {
+   "g": "머신러닝",
+   "w": "loss / loss function",
+   "say": "로스 · 손실 / 손실 함수",
+   "mean": "예측이 정답에서 얼마나 틀렸는지 매기는 벌점. 흔히 오차(예측 − 정답)를 제곱해 쓰고, 여러 개면 평균(MSE)을 낸다. 학습은 이 숫자를 줄이는 일이다.",
+   "code": "pred, real = 0.7, 1\nerr = pred - real\nprint(round(err, 2), round(err ** 2, 2))",
+   "out": "-0.3 0.09",
+   "day": 36
+  },
+  {
+   "g": "머신러닝",
+   "w": "gradient",
+   "say": "그레이디언트 · 기울기",
+   "mean": "가중치를 조금 늘렸을 때 손실이 얼마나·어느 쪽으로 변하는지. 음수면 가중치를 늘려야, 양수면 줄여야 손실이 준다. 0이면 바닥이다.",
+   "code": "def loss(w):\n    return (w * 2 - 4) ** 2\nw = 1.0\nprint(round((loss(w + 0.01) - loss(w)) / 0.01, 2))",
+   "out": "-7.96",
+   "day": 36
+  },
+  {
+   "g": "머신러닝",
+   "w": "gradient descent",
+   "say": "그레이디언트 디센트 · 경사하강법",
+   "mean": "기울기의 반대 방향으로 학습률만큼 가중치를 옮기는 일(w -= 학습률 × 기울기)을 손실이 바닥에 닿을 때까지 되풀이하는 방법.",
+   "code": "w = 0.0\nfor t in range(3):\n    grad = 2 * (w * 2 - 4) * 2\n    w -= 0.1 * grad\n    print(round(w, 3))",
+   "out": "1.6\n1.92\n1.984",
+   "day": 36
+  },
+  {
+   "g": "머신러닝",
+   "w": "loss_curve_ / n_iter_",
+   "say": "로스 커브 · 반복별 손실 / 반복 횟수",
+   "mean": "sklearn MLP 모델이 fit 뒤에 남기는 값. loss_curve_는 반복마다의 손실을 담은 리스트, n_iter_는 실제로 반복한 횟수. 그래프로 그리면 손실이 줄어드는 모습이 보인다.",
+   "day": 36
   }
  ]
 }

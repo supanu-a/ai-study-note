@@ -1202,6 +1202,54 @@ EX.push({id: '2026-12-16-ml-35-forward-pass', g: 3, day: '35일차', t: '신경�
       `<p><b>행렬곱으로 보면</b> 위의 이중 for가 <code>X @ W1 + b1</code> 한 줄이에요. X는 (1, 2), W1은 (2, 3)이라 결과는 (1, 3) — 뉴런 3개의 가중합. 앞의 열 수(2)와 뒤의 행 수(2)가 같아야 곱할 수 있어요. 여러 날을 한 번에 넣으면 (날 수, 2) @ (2, 3) → (날 수, 3)으로 행만 늘어나요.</p>` +
       `<p><b>b2를 바꾸면:</b> 편향은 ‘기본 점수’라서 낮출수록 웬만큼 흐려선 우산을 안 챙기는 조심스러운 판정이, 올릴수록 쉽게 챙기는 판정이 돼요. 오늘은 가중치를 사람이 정했지만, 실제 학습(역전파)은 정답과의 오차를 보고 이 W1·b1·W2·b2를 조금씩 고쳐 가요. sklearn <code>MLPClassifier(hidden_layer_sizes=(3,), activation="logistic")</code>가 이 구조를 만들고 fit이 가중치를 찾아 줍니다.</p>`; }});
 
+/* ---------- 36일차: 경사하강법 — 기울기 반대쪽으로 학습률만큼 ---------- */
+const GDX = [1, 2, 3], GDY = [2, 4, 6];
+function gdLoss(w) { let t = 0; for (let i = 0; i < 3; i++) { const e = w * GDX[i] - GDY[i]; t += e * e; } return t / 3; }
+function gdGrad(w) { let t = 0; for (let i = 0; i < 3; i++) t += 2 * (w * GDX[i] - GDY[i]) * GDX[i]; return t / 3; }
+function gdRun(s) {                       // Python 코드와 같은 순서로 계산한다
+  let w = s.w0; const path = [{w, loss: gdLoss(w)}];
+  for (let t = 1; t <= s.n; t++) { const g = gdGrad(w); w -= s.lr * g; path.push({w, loss: gdLoss(w), g}); }
+  const r = 1 - s.lr * 28 / 3;            // 한 번 움직일 때 ‘바닥까지 남은 거리’에 곱해지는 수
+  const kind = s.w0 === 2 ? '처음부터 바닥' : r > 0 ? '한쪽에서 다가감' : r > -1 ? '출렁이며 다가감' : '출렁이며 멀어짐(발산)';
+  return {path, w, r, kind};
+}
+EX.push({id: '2026-12-17-ml-36-gradient-descent', g: 3, day: '36일차', t: '경사하강법: 기울기 반대쪽으로 학습률만큼',
+  q: '공책 1·2·3권에 2·4·6천 원을 냈다. 한 권 값 w를 아무렇게나 찍고 시작해도, ‘손실의 기울기’만 보고 정답 2.0을 찾아갈 수 있을까?', hint: '학습률을 0.05 → 0.2 → 0.22로 올려 보세요. 0.2는 바닥을 넘나들며 출렁이지만 결국 다가가고, 0.22부터는 넘어갈 때마다 더 멀어져요(발산).',
+  controls: [{k: 'w0', type: 'range', label: '처음 찍은 w (천 원)', min: -1, max: 5, step: 0.5, def: 0.5},
+             {k: 'lr', type: 'range', label: '학습률 lr (보폭)', min: 0.01, max: 0.25, step: 0.01, def: 0.05},
+             {k: 'n', type: 'range', label: '반복 횟수', min: 1, max: 12, step: 1, def: 6}],
+  viz(s) { const r = gdRun(s), H = 360, L = 52, R = 20, T = 24, B = 44, X0 = -2, X1 = 6, YM = 75;
+    const sx = w => L + (Math.min(X1, Math.max(X0, w)) - X0) / (X1 - X0) * (W - L - R), sy = v => T + (1 - Math.min(v, YM) / YM) * (H - T - B);
+    let g = `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#fff"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="#fff"/>`;
+    for (let w = X0; w <= X1; w++) g += `<text x="${sx(w)}" y="${H - B + 18}" fill="#fff" font-size="12" text-anchor="middle">${w}</text>`;
+    for (const v of [0, 25, 50, 75]) g += `<text x="${L - 8}" y="${sy(v) + 4}" fill="#fff" font-size="12" text-anchor="end">${v}</text>`;
+    g += `<text x="${(L + W - R) / 2}" y="${H - 6}" fill="#fff" font-size="12" text-anchor="middle">한 권 값 w (천 원) · 세로 = 평균 손실</text>`;
+    let pts = []; for (let i = 0; i <= 80; i++) { const w = X0 + i / 10; pts.push(`${sx(w).toFixed(1)},${sy(gdLoss(w)).toFixed(1)}`); }
+    g += `<polyline points="${pts.join(' ')}" fill="none" stroke="#00e5ff" stroke-width="2"/>`;
+    g += `<line x1="${sx(2)}" y1="${T}" x2="${sx(2)}" y2="${H - B}" stroke="#7cff6b" stroke-dasharray="4 5"/><text x="${sx(2) + 6}" y="${T + 12}" fill="#7cff6b" font-size="12">바닥 w = 2.0</text>`;
+    const P = r.path.map(p => [sx(p.w), sy(p.loss), p.w < X0 || p.w > X1 || p.loss > YM]);
+    for (let i = 1; i < P.length; i++) g += `<line x1="${P[i - 1][0]}" y1="${P[i - 1][1]}" x2="${P[i][0]}" y2="${P[i][1]}" stroke="#ffe600" stroke-width="1.6" stroke-opacity=".85"/>`;
+    P.forEach(([x, y, out], i) => { const last = i === P.length - 1, col = i === 0 ? '#00e5ff' : last ? '#7cff6b' : '#ff4fd8';
+      g += `<circle cx="${x}" cy="${y}" r="${i === 0 || last ? 7 : 5}" fill="${out ? '#000' : col}" stroke="${col}" stroke-width="2"/>`;
+      if (i === 0 || last) g += `<text x="${x}" y="${y - 12}" fill="#fff" font-size="12" text-anchor="middle" stroke="#000" stroke-width="4" paint-order="stroke">${i === 0 ? '시작' : s.n + '회'}${out ? ' (화면 밖)' : ''}</text>`; });
+    return svg(H, g, `처음 w ${pyF(s.w0)}, 학습률 ${s.lr}로 ${s.n}회 움직인 경로`) +
+      `<p class="q" style="margin:4px 0 0">시안 곡선 = w에 따른 평균 손실 · 시안 점 = 시작 · 마젠타 = 중간 · 연두 = 마지막 · 속 빈 점 = 그림 범위 밖</p>`; },
+  stats(s) { const r = gdRun(s), last = r.path[r.path.length - 1];
+    return [['마지막 w', r.w.toFixed(3), 1], ['마지막 손실', last.loss.toFixed(4)], ['바닥까지 거리', Math.abs(r.w - 2).toFixed(3)], ['움직임', r.kind]]; },
+  code: s => ['x = [1, 2, 3]                    # 산 공책 권수', 'y = [2, 4, 6]                    # 낸 돈(천 원)',
+    `»w = ${pyF(s.w0)}                          # 처음 찍은 한 권 값`, `»lr = ${s.lr}                        # 학습률(보폭)`, '',
+    'def mean_loss(w):                # (오차²)의 평균', '    total = 0', '    for i in range(3):', '        total += (w * x[i] - y[i]) ** 2', '    return total / 3', '',
+    'def gradient(w):                 # (2 × 오차 × x)의 평균', '    total = 0', '    for i in range(3):', '        total += 2 * (w * x[i] - y[i]) * x[i]', '    return total / 3', '',
+    'print("시작", f"w {w:.3f}", f"손실 {mean_loss(w):.4f}")', `»for t in range(1, ${s.n + 1}):`, '    g = gradient(w)', '    w -= lr * g                  # 기울기 반대쪽으로 한 걸음',
+    '    print(f"{t}회", f"기울기 {g:.3f}", f"→ w {w:.3f}", f"손실 {mean_loss(w):.4f}")'],
+  out(s) { const r = gdRun(s);
+    return [`시작 w ${r.path[0].w.toFixed(3)} 손실 ${r.path[0].loss.toFixed(4)}`, ...r.path.slice(1).map((p, i) => `${i + 1}회 기울기 ${p.g.toFixed(3)} → w ${p.w.toFixed(3)} 손실 ${p.loss.toFixed(4)}`)].join('\n'); },
+  why(s) { const r = gdRun(s), g0 = gdGrad(s.w0), first = r.path[1];
+    return `<p><b>채점 → 기울기 → 한 걸음.</b> 처음 w = ${pyF(s.w0)}의 평균 손실은 ${r.path[0].loss.toFixed(4)}, 기울기는 ${g0.toFixed(3)}이에요. ${g0 < 0 ? '기울기가 <b>음수</b>면 w를 늘리는 쪽이 내리막이라' : g0 > 0 ? '기울기가 <b>양수</b>면 w를 줄이는 쪽이 내리막이라' : '기울기가 <b>0</b>이면 이미 바닥이라'} <code>w -= lr * g</code> 한 번으로 w가 ${first.w.toFixed(3)}이 됐어요. 빼기(−)를 쓰는 이유가 바로 ‘기울기의 반대쪽’으로 가기 위해서예요.</p>` +
+      `<p><b>기울기 공식은 어디서 왔나:</b> 한 날의 손실은 (w×x − y)². w를 아주 조금 늘리면 예측이 x배만큼 변하고, 오차²는 2×오차만큼 민감하게 변해요. 둘을 곱한 <code>2 × 오차 × x</code>의 평균이 기울기 — ‘손실 → 예측 → 가중치’로 거꾸로 곱해 오는 이 계산이 <b>역전파</b>의 가장 작은 모양이에요.</p>` +
+      `<p><b>학습률 ${s.lr}에서는</b> 한 번 움직일 때마다 바닥(2.0)까지 남은 거리에 1 − ${s.lr} × 28/3 ≈ ${r.r.toFixed(2)}가 곱해져요. 0과 1 사이면 한쪽에서 다가가고, −1과 0 사이면 바닥을 넘나들며 출렁이다 다가가고, −1보다 작으면 넘어갈 때마다 멀어져 발산해요. 지금은 <b>${r.kind}</b>. 바닥 근처에선 기울기 자체가 작아져서, 학습률을 그대로 둬도 걸음이 저절로 작아져요.</p>` +
+      `<p>sklearn의 <code>MLPRegressor</code>·<code>MLPClassifier</code>는 fit 안에서 이 일을 모든 가중치·편향에 대해 자동으로 하고, 반복마다의 손실을 <code>loss_curve_</code>에, 반복 횟수를 <code>n_iter_</code>에 남겨요. 출력의 손실 줄을 그래프로 그리면 그게 loss_curve_와 같은 모양이에요.</p>`; }});
+
 /* ======================================================================
    화면
    ====================================================================== */

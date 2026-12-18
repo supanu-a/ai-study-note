@@ -1,21 +1,21 @@
 {
   "lesson": {
-    "last_attempt_at": "2026-12-17T12:10:35+00:00",
+    "last_attempt_at": "2026-12-18T12:14:03+00:00",
     "last_status": "note_written",
-    "last_success_at": "2026-12-17T12:10:35+00:00",
-    "last_source_sha": "9fea9e329ca37ce104d3ad4e8ca7cf8a5f61f9c4",
-    "last_source_time": "2026-12-17T20:08:13+09:00",
-    "class_days_count": 36,
-    "last_class_date": "2026-12-17"
+    "last_success_at": "2026-12-18T12:14:03+00:00",
+    "last_source_sha": "f669f90d68499cbf38ff8a1d7e7bfdf9ddde3504",
+    "last_source_time": "2026-12-18T19:58:32+09:00",
+    "class_days_count": 37,
+    "last_class_date": "2026-12-18"
   },
   "news": {
-    "last_attempt_at": "2026-12-17T12:24:15+00:00",
+    "last_attempt_at": "2026-12-18T12:26:55+00:00",
     "last_status": "ok",
-    "last_success_at": "2026-12-17T12:24:15+00:00",
-    "last_edition": "2026-12-17"
+    "last_success_at": "2026-12-18T12:26:55+00:00",
+    "last_edition": "2026-12-18"
   },
   "deploy": {
-    "last_success_at": "2026-12-17T12:24:18+00:00",
-    "version": "1797510258-793"
+    "last_success_at": "2026-12-18T12:27:02+00:00",
+    "version": "1797596822-3462"
   }
 }

@@ -1338,6 +1338,38 @@
    "say": "로스 커브 · 반복별 손실 / 반복 횟수",
    "mean": "sklearn MLP 모델이 fit 뒤에 남기는 값. loss_curve_는 반복마다의 손실을 담은 리스트, n_iter_는 실제로 반복한 횟수. 그래프로 그리면 손실이 줄어드는 모습이 보인다.",
    "day": 36
+  },
+  {
+   "g": "머신러닝",
+   "w": "flatten",
+   "say": "플래튼 · 한 줄로 펼치기",
+   "mean": "2차원 그림(행×열)을 행 순서대로 이어 붙여 숫자 한 줄로 만드는 일. 신경망 MLP는 그림을 이렇게 펼친 숫자 줄로 받는다. NumPy에선 arr.flatten() 또는 arr.reshape(-1).",
+   "code": "img = [[1, 2], [3, 4]]\nrow = []\nfor r in img:\n    row += r\nprint(row)",
+   "out": "[1, 2, 3, 4]",
+   "day": 37
+  },
+  {
+   "g": "머신러닝",
+   "w": "load_digits",
+   "say": "로드 디지츠 · 손글씨 숫자 데이터",
+   "mean": "sklearn에 들어 있는 8×8 손글씨 숫자(0~9) 그림 1797장. 칸 값은 0~16이고, images는 8×8 그대로, data는 64개로 펼친 것, target은 정답 숫자다.",
+   "day": 37
+  },
+  {
+   "g": "머신러닝",
+   "w": "activation function",
+   "say": "액티베이션 펑션 · 활성화 함수",
+   "mean": "뉴런이 가중합 뒤에 한 번 더 거치는 함수. MLP의 activation= 으로 고른다: \"identity\"는 그대로, \"logistic\"은 시그모이드(0~1), \"relu\"는 음수를 0으로.",
+   "code": "zs = [-2, 0.5, 3]\nprint([max(0, z) for z in zs])",
+   "out": "[0, 0.5, 3]",
+   "day": 37
+  },
+  {
+   "g": "머신러닝",
+   "w": "learning_rate_init",
+   "say": "러닝 레이트 이닛 · 처음 학습률",
+   "mean": "sklearn MLP가 가중치를 고치기 시작할 때 쓰는 학습률(기본 0.001). 크면 빨리 움직이지만 출렁일 수 있고, 작으면 느리지만 차분하다.",
+   "day": 37
   }
  ]
 }

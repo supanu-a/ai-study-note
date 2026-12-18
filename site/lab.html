@@ -1250,6 +1250,47 @@ EX.push({id: '2026-12-17-ml-36-gradient-descent', g: 3, day: '36일차', t: '경
       `<p><b>학습률 ${s.lr}에서는</b> 한 번 움직일 때마다 바닥(2.0)까지 남은 거리에 1 − ${s.lr} × 28/3 ≈ ${r.r.toFixed(2)}가 곱해져요. 0과 1 사이면 한쪽에서 다가가고, −1과 0 사이면 바닥을 넘나들며 출렁이다 다가가고, −1보다 작으면 넘어갈 때마다 멀어져 발산해요. 지금은 <b>${r.kind}</b>. 바닥 근처에선 기울기 자체가 작아져서, 학습률을 그대로 둬도 걸음이 저절로 작아져요.</p>` +
       `<p>sklearn의 <code>MLPRegressor</code>·<code>MLPClassifier</code>는 fit 안에서 이 일을 모든 가중치·편향에 대해 자동으로 하고, 반복마다의 손실을 <code>loss_curve_</code>에, 반복 횟수를 <code>n_iter_</code>에 남겨요. 출력의 손실 줄을 그래프로 그리면 그게 loss_curve_와 같은 모양이에요.</p>`; }});
 
+/* ---------- 37일차: 그림도 숫자 한 줄 — 칸 위치에 걸린 가중치 ---------- */
+const IMG37 = [[0, 8, 16, 0, 0], [0, 0, 16, 0, 0], [0, 0, 16, 0, 0], [0, 0, 16, 0, 0], [0, 8, 16, 8, 0]], CW37 = [-1, 0, 1, 0, -1];
+function imRun(s) {                       // Python 코드와 같은 순서로 더한다
+  const rows = IMG37.map(row => s.k >= 0 ? [...Array(s.k).fill(0), ...row.slice(0, 5 - s.k)] : [...row.slice(-s.k), ...Array(-s.k).fill(0)]);
+  let z = s.b, plus = 0, minus = 0;
+  for (const m of rows) for (let c = 0; c < 5; c++) { const t = m[c] / s.div * CW37[c]; z += t; if (CW37[c] > 0) plus += t; if (CW37[c] < 0) minus += t; }
+  const p = 1 / (1 + Math.exp(-z));
+  return {rows, z, p, yes: p >= 0.5, plus, minus};
+}
+EX.push({id: '2026-12-18-ml-37-image-numbers', g: 3, day: '37일차', t: '그림도 숫자 한 줄: 한 칸 밀면 답이 바뀐다',
+  q: '세로 막대 ‘1’을 1이라고 잘 맞히는 뉴런이 있다. 같은 그림을 옆으로 한 칸만 밀어도 계속 1이라고 할까?', hint: '밀기를 0 → 1 → 2로 바꿔 보세요. 모양은 그대로인데 확률이 0.924 → 0.119 → 0.001로 떨어져요. 그다음 ‘나누지 않음’을 고르고 1칸 밀기를 다시 보세요.',
+  controls: [{k: 'k', type: 'range', label: '밀 칸 수 k (+ 오른쪽, − 왼쪽)', min: -2, max: 2, step: 1, def: 1},
+             {k: 'div', type: 'choice', label: '칸 값 나누기', def: 16, options: [[16, '÷ 16 (0~1로)'], [1, '나누지 않음 (0~16)']]},
+             {k: 'b', type: 'range', label: '편향 b', min: -4, max: 0, step: 0.5, def: -2.5}],
+  viz(s) { const r = imRun(s), H = 380, C = 52, T = 56, X0 = 40, X1 = 360;
+    const colCol = w => w > 0 ? '#00e5ff' : w < 0 ? '#ff4fd8' : '#fff';
+    let g = `<text x="${X0}" y="22" fill="#fff" font-size="13">원래 그림</text><text x="${X1}" y="22" fill="#fff" font-size="13">${s.k === 0 ? '밀지 않음' : Math.abs(s.k) + '칸 ' + (s.k > 0 ? '오른쪽' : '왼쪽') + '으로 민 그림'} + 열 가중치</text>`;
+    const grid = (x0, m, wts) => { let o = '';
+      for (let c = 0; c < 5; c++) if (wts) o += `<text x="${x0 + c * C + C / 2}" y="${T - 10}" fill="${colCol(CW37[c])}" font-size="13" font-weight="700" text-anchor="middle">${CW37[c] > 0 ? '+1' : CW37[c]}</text>`;
+      m.forEach((row, ri) => row.forEach((v, c) => { const y = T + ri * C, x = x0 + c * C;
+        o += `<rect x="${x}" y="${y}" width="${C - 4}" height="${C - 4}" fill="rgba(255,230,0,${(v / 16).toFixed(2)})" stroke="${wts ? colCol(CW37[c]) : '#fff'}" stroke-width="${wts && CW37[c] ? 2.5 : 1}" ${wts && !CW37[c] ? 'stroke-dasharray="3 4"' : ''}/>` +
+          `<text x="${x + (C - 4) / 2}" y="${y + C / 2 + 2}" fill="${v >= 12 ? '#000' : '#fff'}" font-size="13" text-anchor="middle">${v}</text>`; })); return o; };
+    g += grid(X0, IMG37, false) + grid(X1, r.rows, true);
+    g += `<text x="${X1}" y="${T + 5 * C + 22}" fill="#fff" font-size="12">테두리: 시안 +1 · 마젠타 −1 · 점선 0</text>`;
+    return svg(H, g, `${s.k}칸 민 그림의 1일 확률 ${r.p.toFixed(3)}`) +
+      `<p class="q" style="margin:4px 0 0">노랑이 진할수록 칸 값이 커요(0~16). 뉴런은 모양이 아니라 ‘몇 번째 칸에 얼마가 있나’ × 그 칸의 가중치를 더해요.</p>`; },
+  stats(s) { const r = imRun(s);
+    return [['1일 확률', r.p.toFixed(3), 1], ['판정', r.yes ? '1이다' : '1 아님'], ['가중합 z', r.z.toFixed(2)], ['+1 열 / −1 열 몫', `${r.plus.toFixed(2)} / ${r.minus.toFixed(2)}`]]; },
+  code: s => ['import math', '', 'img = [[0, 8, 16, 0, 0],           # 5×5 그림, 칸 값 0~16', '       [0, 0, 16, 0, 0],', '       [0, 0, 16, 0, 0],', '       [0, 0, 16, 0, 0],', '       [0, 8, 16, 8, 0]]',
+    'col_w = [-1, 0, 1, 0, -1]          # 열마다 거는 가중치', `»k = ${s.k}                              # 밀 칸 수(+ 오른쪽, − 왼쪽)`, `»div = ${s.div}                           # 칸 값을 나눌 수`, `»b = ${pyF(s.b)}                           # 편향`, '',
+    'z = b', 'for row in img:', '    if k >= 0:', '        moved = [0] * k + row[:5 - k]', '    else:', '        moved = row[-k:] + [0] * (-k)', '    print(moved)',
+    '    for c in range(5):             # 칸 값 ÷ div × 그 칸의 가중치', '        z += moved[c] / div * col_w[c]', 'p = 1 / (1 + math.exp(-z))',
+    'print("가중합", f"{z:.2f}", "→ 확률", f"{p:.3f}")', 'print("1이다" if p >= 0.5 else "1 아님")'],
+  out(s) { const r = imRun(s);
+    return [...r.rows.map(m => pyList(m)), `가중합 ${r.z.toFixed(2)} → 확률 ${r.p.toFixed(3)}`, r.yes ? '1이다' : '1 아님'].join('\n'); },
+  why(s) { const r = imRun(s);
+    return `<p><b>그림은 숫자 25개 한 줄이에요.</b> 5행 5열을 행 순서대로 이어 붙이면(펼치기, flatten) 칸마다 번호가 생기고, 뉴런은 칸 번호마다 가중치를 하나씩 가져요. 지금 가중합은 편향 ${pyF(s.b)} + 시안(+1) 열 몫 ${r.plus.toFixed(2)} + 마젠타(−1) 열 몫 ${r.minus.toFixed(2)} = <b>${r.z.toFixed(2)}</b>, 시그모이드를 거쳐 확률 <b>${r.p.toFixed(3)}</b> → ${r.yes ? '1이라고 판정' : '1이 아니라고 판정'}.</p>` +
+      `<p><b>밀면 왜 달라지나:</b> ${s.k === 0 ? '지금은 막대(16)가 가중치 +1인 가운데 열에 딱 맞아 점수를 다 받아요. k를 1로 바꿔 보세요.' : `막대가 ${Math.abs(s.k)}칸 옮겨 가서 가운데(+1) 열에는 ${r.plus === 0 ? '아무것도' : '위·아래 끝 조각만'} 남았어요. 사람 눈엔 같은 ‘1’이지만, 뉴런에겐 다른 칸 번호에 숫자가 들어온 완전히 다른 입력이에요.`} 수업의 얼굴 사진(64×64 = 4096칸)도 몇 픽셀만 밀면 예측이 흔들리는 이유가 이거예요.</p>` +
+      `<p><b>÷ ${s.div === 16 ? '16을 하면' : '1(나누지 않음)이면'}</b> ${s.div === 16 ? '칸 값이 0~1이라 가중합이 시그모이드가 예민한 −5~5 근처에 머물러요. 그래서 ‘조금 맞음’과 ‘딱 맞음’이 확률 차이로 드러나요.' : '칸 하나가 최대 16이라 가중합이 수십까지 커지고, 시그모이드는 0 아니면 1로 붙어 버려요. 1칸 밀린 그림도 ‘확실히 1’이라고 우길 수 있어요.'} 손글씨 숫자(load_digits)도 칸 값이 0~16이라 수업에서 X / 16으로 0~1에 맞춘 뒤 MLPClassifier에 넣었어요. 정답 y는 나누지 않아요.</p>` +
+      `<p>오늘은 가중치를 사람이 정했지만, MLP는 fit 안에서 역전파로 이 25개(실제론 64개·4096개) 가중치와 편향을 오차만큼 고쳐 가요. 위치 이동에 강하게 만들려면 민 그림을 학습에 섞거나, 같은 작은 창을 그림 위로 미끄러뜨리는 합성곱 신경망(CNN)을 써요.</p>`; }});
+
 /* ======================================================================
    화면
    ====================================================================== */

@@ -1302,6 +1302,7 @@ const SOLO = [
   {href: 'metrics.html', day: '29일차', t: '회귀 평가 지표 실험실: MAE · MSE · RMSE · R²', q: '예측 점수를 바꾸며 네 지표가 어떻게 움직이는지 봅니다.'},
   {href: 'quartile.html', day: '통계 기초', t: '사분위수 실험실: 줄 세우고 칸막이 3개 꽂기', q: '박스플롯을 보며 Q1·중앙값·Q3·IQR과 이상치가 어떻게 바뀌는지 봅니다.'},
   {href: 'logistic.html', day: '머신러닝 분류', t: '로지스틱 회귀 실험실: 공부 시간으로 합격 확률 예측하기', q: 'w·b·임계값을 움직이며 시그모이드 곡선·결정 경계·로그 손실을 한 화면에서 보고, 경사하강법으로 직접 학습시켜 봅니다.'},
+  {href: 'bce.html', day: '딥러닝 손실함수', t: 'Binary Cross-Entropy 실험실: 확신하고 틀리면 벌점이 커진다', q: '손실 곡선의 점을 끌고 샘플 6개의 확률을 움직여 평균 손실을 확인합니다.'},
 ];
 const ORDER = EX.slice().sort((a, b) => a.id.localeCompare(b.id));
 const byId = Object.fromEntries(EX.map(e => [e.id, e]));

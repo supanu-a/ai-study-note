@@ -1291,6 +1291,61 @@ EX.push({id: '2026-12-18-ml-37-image-numbers', g: 3, day: '37일차', t: '그림
       `<p><b>÷ ${s.div === 16 ? '16을 하면' : '1(나누지 않음)이면'}</b> ${s.div === 16 ? '칸 값이 0~1이라 가중합이 시그모이드가 예민한 −5~5 근처에 머물러요. 그래서 ‘조금 맞음’과 ‘딱 맞음’이 확률 차이로 드러나요.' : '칸 하나가 최대 16이라 가중합이 수십까지 커지고, 시그모이드는 0 아니면 1로 붙어 버려요. 1칸 밀린 그림도 ‘확실히 1’이라고 우길 수 있어요.'} 손글씨 숫자(load_digits)도 칸 값이 0~16이라 수업에서 X / 16으로 0~1에 맞춘 뒤 MLPClassifier에 넣었어요. 정답 y는 나누지 않아요.</p>` +
       `<p>오늘은 가중치를 사람이 정했지만, MLP는 fit 안에서 역전파로 이 25개(실제론 64개·4096개) 가중치와 편향을 오차만큼 고쳐 가요. 위치 이동에 강하게 만들려면 민 그림을 학습에 섞거나, 같은 작은 창을 그림 위로 미끄러뜨리는 합성곱 신경망(CNN)을 써요.</p>`; }});
 
+/* ---------- 39일차: Dense(1) 하나 — 학습률·에폭·입력 단위 ---------- */
+const PC39 = [[1, 1, 4], [1, 2, 5], [2, 1, 6], [2, 2, 7], [3, 1, 8], [3, 2, 9]];
+function dnData(s) { return s.unit === 'km' ? PC39.map(([a, d, y]) => [a, d * 10, y]) : PC39; }
+function dnRun(s) {                       // Python 코드와 같은 순서로 계산한다
+  const P = dnData(s); let w1 = 0.0, w2 = 0.0, b = 0.0, div = 0; const curve = [], marks = [];
+  const lossOf = () => { let t = 0; for (const [x1, x2, y] of P) t += (w1 * x1 + w2 * x2 + b - y) ** 2; return t / 6; };
+  curve.push([0, lossOf()]);
+  for (let ep = 1; ep <= s.ep; ep++) {
+    let g1 = 0, g2 = 0, gb = 0;
+    for (const [x1, x2, y] of P) { const e = w1 * x1 + w2 * x2 + b - y; g1 += 2 * e * x1; g2 += 2 * e * x2; gb += 2 * e; }
+    w1 -= s.lr * g1 / 6; w2 -= s.lr * g2 / 6; b -= s.lr * gb / 6;
+    const loss = lossOf(); curve.push([ep, loss]);
+    if (loss > 1000000) { div = ep; break; }
+    if ([1, 10, 100, 1000].includes(ep)) marks.push([ep, loss]);
+  }
+  const D = s.unit === 'km' ? 30 : 3;
+  return {w1, w2, b, div, curve, marks, D, pred: w1 * 4 + w2 * D + b, tw2: s.unit === 'km' ? 0.1 : 1, last: curve[curve.length - 1][1]};
+}
+EX.push({id: '2026-12-22-ml-39-keras-dense', g: 3, day: '39일차', t: 'Dense(1) 하나: 학습률·에폭이 정답까지의 거리를 정한다',
+  q: '택배 6건(무게·거리 → 요금)만 보고 뉴런 하나가 ‘무게 × 2 + 거리 × 1 + 1’을 찾을 수 있을까? 학습률을 키우거나 거리를 km로 적으면?', hint: '학습률 0.05 · 100 에폭에서 시작해 0.1 → 0.15로 올려 보세요. 0.15에서 손실이 터져요. 다시 0.05로 두고 거리 단위를 km로 바꿔 보세요.',
+  controls: [{k: 'lr', type: 'choice', label: '학습률 lr', def: 0.05, options: [[0.001, '0.001'], [0.01, '0.01'], [0.05, '0.05'], [0.1, '0.1'], [0.15, '0.15']]},
+             {k: 'ep', type: 'choice', label: '에폭 수 epochs', def: 100, options: [[10, '10'], [100, '100'], [1000, '1000']]},
+             {k: 'unit', type: 'choice', label: '거리 적는 단위', def: '10km', options: [['10km', '10km 단위 (1·2)'], ['km', 'km (10·20)']]}],
+  viz(s) { const r = dnRun(s), H = 340, L = 56, R = 20, T = 24, B = 44, YMIN = -4, YMAX = 7;
+    const lg = v => Math.log10(Math.max(v, 1e-4)), sx = ep => L + ep / s.ep * (W - L - R), sy = v => T + (1 - (Math.min(YMAX, lg(v)) - YMIN) / (YMAX - YMIN)) * (H - T - B);
+    let g = `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#fff"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="#fff"/>`;
+    for (const [v, t] of [[1e-4, '0.0001'], [0.01, '0.01'], [1, '1'], [100, '100'], [1e4, '1만'], [1e6, '100만']]) g += `<text x="${L - 8}" y="${sy(v) + 4}" fill="#fff" font-size="12" text-anchor="end">${t}</text>`;
+    for (const f of [0, 0.5, 1]) g += `<text x="${sx(s.ep * f)}" y="${H - B + 18}" fill="#fff" font-size="12" text-anchor="middle">${s.ep * f}</text>`;
+    g += `<line x1="${L}" y1="${sy(1e6)}" x2="${W - R}" y2="${sy(1e6)}" stroke="#ff4fd8" stroke-dasharray="4 5"/><text x="${W - R}" y="${sy(1e6) - 6}" fill="#ff4fd8" font-size="12" text-anchor="end">여기를 넘으면 발산으로 멈춤</text>`;
+    g += `<text x="${(L + W - R) / 2}" y="${H - 6}" fill="#fff" font-size="12" text-anchor="middle">에폭 · 세로 = 평균 손실(MSE, 10배 눈금)</text>`;
+    const step = Math.max(1, Math.floor(r.curve.length / 300)), pts = r.curve.filter((p, i) => i % step === 0 || i === r.curve.length - 1);
+    g += `<polyline points="${pts.map(([e, v]) => `${sx(e).toFixed(1)},${sy(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${r.div ? '#ff4fd8' : '#00e5ff'}" stroke-width="2"/>`;
+    const [le, lv] = r.curve[r.curve.length - 1];
+    g += `<circle cx="${sx(le)}" cy="${sy(lv)}" r="6" fill="${r.div ? '#ff4fd8' : '#7cff6b'}"/><text x="${Math.min(sx(le), W - R - 90)}" y="${sy(lv) - 12}" fill="#fff" font-size="12" stroke="#000" stroke-width="4" paint-order="stroke">${r.div ? le + '에폭 발산' : '손실 ' + lv.toFixed(4)}</text>`;
+    return svg(H, g, `학습률 ${s.lr}, ${s.ep}에폭, 거리 ${s.unit}의 손실 곡선`) +
+      `<p class="q" style="margin:4px 0 0">시안 곡선 = 에폭마다 다시 잰 손실 · 마젠타 = 발산 · 손실 0.0001 아래는 바닥에 붙여 그렸어요.</p>`; },
+  stats(s) { const r = dnRun(s);
+    return [['결과', r.div ? `${r.div}에폭 발산` : `손실 ${r.last.toFixed(4)}`, 1], ['w1 (정답 2)', r.w1.toFixed(3)], [`w2 (정답 ${r.tw2})`, r.w2.toFixed(3)], ['b (정답 1)', r.b.toFixed(3)]]; },
+  code: s => [s.unit === 'km' ? 'parcels = [[1, 10, 4], [1, 20, 5], [2, 10, 6],   # [무게kg, 거리km, 요금]' : 'parcels = [[1, 1, 4], [1, 2, 5], [2, 1, 6],   # [무게kg, 거리10km, 요금]',
+    s.unit === 'km' ? '           [2, 20, 7], [3, 10, 8], [3, 20, 9]]' : '           [2, 2, 7], [3, 1, 8], [3, 2, 9]]',
+    `»lr = ${s.lr}                       # 학습률`, `»epochs = ${s.ep}                  # 6건 전체를 몇 바퀴 볼까`, 'w1, w2, b = 0.0, 0.0, 0.0      # Dense(1)의 파라미터 3개', '',
+    'for epoch in range(1, epochs + 1):', '    g1, g2, gb = 0, 0, 0', '    for x1, x2, y in parcels:      # batch_size=6: 다 보고 한 번 고침', '        e = w1 * x1 + w2 * x2 + b - y',
+    '        g1 += 2 * e * x1', '        g2 += 2 * e * x2', '        gb += 2 * e', '    w1 -= lr * g1 / 6', '    w2 -= lr * g2 / 6', '    b -= lr * gb / 6',
+    '    loss = 0', '    for x1, x2, y in parcels:', '        loss += (w1 * x1 + w2 * x2 + b - y) ** 2', '    loss = loss / 6',
+    '    if loss > 1000000:', '        print(epoch, "에폭: 손실이 100만을 넘어 멈춤(발산)")', '        break', '    if epoch in [1, 10, 100, 1000]:', '        print(epoch, "에폭 손실", f"{loss:.4f}")', '',
+    'print("w1", f"{w1:.3f}", "w2", f"{w2:.3f}", "b", f"{b:.3f}")', `print("4kg·30km 예측", f"{w1 * 4 + w2 * ${s.unit === 'km' ? 30 : 3} + b:.2f}")`],
+  out(s) { const r = dnRun(s);
+    return [...r.marks.map(([e, v]) => `${e} 에폭 손실 ${v.toFixed(4)}`), ...(r.div ? [`${r.div} 에폭: 손실이 100만을 넘어 멈춤(발산)`] : []),
+      `w1 ${r.w1.toFixed(3)} w2 ${r.w2.toFixed(3)} b ${r.b.toFixed(3)}`, `4kg·30km 예측 ${r.pred.toFixed(2)}`].join('\n'); },
+  why(s) { const r = dnRun(s);
+    return `<p><b>Dense(1) = 가중합 한 줄.</b> 뉴런 하나는 <code>w1 × 무게 + w2 × 거리 + b</code>를 내놓고, 파라미터는 입력 2개 + 편향 1개 = 3개예요(model.summary()의 Param # 3). 회귀라서 출력에 시그모이드 같은 활성화 함수를 붙이지 않아요. 한 에폭 = 6건을 모두 보고 평균 기울기로 한 번 고치기(batch_size=6). Keras의 <code>fit(X, y, epochs=${s.ep}, batch_size=6)</code>이 위의 이중 for를 대신 돌려요.</p>` +
+      `<p><b>지금 결과:</b> ${r.div ? `${r.div}에폭 만에 손실이 100만을 넘었어요. 한 걸음(학습률 × 기울기)이 너무 커서 바닥을 넘어 반대편으로 더 높이 튀고, 그게 되풀이되며 폭발한 거예요.` : `${s.ep}에폭 뒤 손실 ${r.last.toFixed(4)}, w1 ${r.w1.toFixed(3)} · w2 ${r.w2.toFixed(3)} · b ${r.b.toFixed(3)} (정답 2 · ${r.tw2} · 1). ${r.last < 0.001 ? '정답 식에 거의 다 왔어요.' : '아직 바닥에 덜 왔어요 — 에폭을 늘리거나 학습률을 조금 키워 보세요.'}`} 4kg·30km의 진짜 요금은 12(천 원), 예측은 ${r.pred.toFixed(2)}.</p>` +
+      `<p><b>거리 단위가 ${s.unit === 'km' ? 'km(10·20)' : '10km(1·2)'}일 때:</b> ${s.unit === 'km' ? '거리 숫자가 10배라 w2의 기울기가 훨씬 커요. 그래서 0.01만 돼도 터지고, 터지지 않는 0.001에서는 무게 쪽 w1과 편향 b가 아주 느리게 배워요. 특징끼리 크기를 비슷하게 맞추는(표준화, ÷255 같은 정규화) 이유예요.' : '무게(1~3)와 거리(1~2)의 크기가 비슷해서 같은 학습률로 세 파라미터가 고르게 배워요. 거리를 km로 바꾸면 무슨 일이 생기는지 확인해 보세요.'}</p>` +
+      `<p>Keras에서는 이 고치기 방법을 <code>compile(optimizer=…, loss="mse")</code>로 정해요. 오늘 코드는 가장 단순한 경사하강법이고, 수업의 Adam은 가중치마다 걸음을 따로 조절해 더 큰 학습률도 잘 버텨요. fit이 돌려주는 <code>history.history["loss"]</code>가 위 그래프의 손실 곡선과 같은 기록이에요.</p>`; }});
+
 /* ======================================================================
    화면
    ====================================================================== */

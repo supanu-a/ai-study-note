@@ -1,6 +1,234 @@
 {
   "editions": [
     {
+      "date": "2026-12-23",
+      "window_start": "2026-12-22T20:00:00+09:00",
+      "window_end": "2026-12-23T20:00:00+09:00",
+      "status": "ok",
+      "collected_at": "2026-12-23T21:40:00+09:00",
+      "collected_by": "정기 실행",
+      "excluded": [
+        {
+          "title": "미국 백악관 AI 태스크포스의 ‘기존 법 집행’ 메모(12월 22일 보도)",
+          "reason": "주요 매체 보도는 있으나 whitehouse.gov 등 공식 원문을 찾지 못해 4면에 싣지 않음."
+        },
+        {
+          "title": "AI 기반으로 연구 전주기를 지원하는 과학 AI-Lab(과기정통부)",
+          "reason": "보도 시점이 2026-12-24 조간으로 표시되어 이번 판에서 제외."
+        },
+        {
+          "title": "국산 AI 반도체와 피지컬 AI로 국민의 생명을 구한다(과기정통부)",
+          "reason": "보도 시점이 2026-12-24 조간으로 표시되어 이번 판에서 제외."
+        },
+        {
+          "title": "관세청 AI 경연대회 수상, 농업기계화 기본계획 등(12월 23일)",
+          "reason": "AI가 일부 요소이거나 면 정원(최대 3)을 넘어 우선순위에서 밀림."
+        },
+        {
+          "title": "네이버 AI 에이전트 크리스마스 초대 이벤트(2026-12-21)",
+          "reason": "포인트 지급 판촉 행사라 AI 기업 발표로 보기 어려움."
+        }
+      ],
+      "faces": {
+        "gov": {
+          "status": "ok",
+          "items": [
+            {
+              "id": "gov-kmcc-media-basic-society-ai-2026-12-23",
+              "title": "방송미디어통신위원회, ‘인공지능 시대 미디어 기본사회’ 종합계획 — AI 화면해설·수어 자막 도입",
+              "stage": "계획 수립(의결)",
+              "gov": {
+                "date": "2026-12-23",
+                "source_name": "정책브리핑 · 방송미디어통신위원회 보도자료",
+                "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156795234",
+                "what": "방송미디어통신위원회가 전체회의에서 소외계층의 미디어 접근을 넓히는 종합계획(4대 전략·12개 과제)을 내놓았다. 2027년부터 단계적으로 추진하며, AI로 화면해설 방송을 자동 생성하고, 자막을 외국어로 실시간 번역하며, 자막을 수어로 바꿔 주는 AI 시스템을 도입하는 과제가 들어 있다."
+              },
+              "corp": {
+                "confirmed": false
+              },
+              "why": "AI를 규제 대상이 아니라 장애인·외국인 등의 방송 접근권을 넓히는 도구로 쓰겠다는 정부 계획이다. 자동 화면해설과 수어 변환은 정확도가 곧 이용자 권리와 직결되므로, 다음 단계로 품질 기준과 검수 방식이 어떻게 정해지는지 지켜볼 만하다.",
+              "changed": "새 항목 — 방송미디어통신위원회 12월 23일 보도자료",
+              "experiment": "짧은 자막 문장 리스트를 만들고 for 문으로 글자 수를 세어, 1초에 읽을 수 있는 글자 수(예: 12자)를 넘는 자막만 if로 골라 보기."
+            },
+            {
+              "id": "gov-kmcc-paytv-ai-transition-2026-12-23",
+              "title": "방송미디어통신위원회, 유료방송 경쟁력 강화 방안 — 2030년까지 방송 영상 AI 학습데이터 10만 시간",
+              "stage": "계획 보고",
+              "gov": {
+                "date": "2026-12-23",
+                "source_name": "정책브리핑 · 방송미디어통신위원회 보도자료",
+                "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156795230",
+                "what": "방송미디어통신위원회가 제23차 전체회의에서 유료방송 산업 경쟁력 강화 방안을 보고했다. 시청 데이터 활용과 AI 전환을 성장 동력으로 삼아, 2030년까지 방송 영상으로 AI 학습데이터 10만 시간을 구축하고 2027년 10월까지 방송·미디어 AI 전환 계획을 마련하는 내용이 담겼다."
+              },
+              "corp": {
+                "confirmed": false
+              },
+              "why": "방송 영상은 한국어·한국 문화가 담긴 대규모 영상 데이터라 AI 학습 자원으로 가치가 크다. 다만 저작권과 출연자 권리 정리가 함께 따라와야 해서, 데이터 구축 방식과 이용 조건이 다음 관심사다.",
+              "korea_impact": "국내 영상 AI를 만드는 기업·연구기관이 쓸 수 있는 한국어 방송 데이터가 늘어날 수 있다. 유료방송 사업자에게는 시청 데이터를 어떻게 활용하고 개인정보를 어떻게 보호할지가 과제가 된다. (편집 해설)",
+              "changed": "새 항목 — 방송미디어통신위원회 12월 23일 보도자료",
+              "experiment": "해마다 쌓인 데이터 시간 리스트를 만들고 누적 합을 for 문으로 구해, 10만 시간에 처음 도달하는 해를 찾아보기."
+            },
+            {
+              "id": "gov-motie-ai-robot-strategy-daegu-2026-12-23",
+              "title": "산업통상부, ‘AI로봇 신속육성 전략’ 제시 — 대구서 로봇산업 협약, 데이터 팩토리 2,950억 원",
+              "stage": "전략 발표",
+              "gov": {
+                "date": "2026-12-23",
+                "source_name": "정책브리핑 · 산업통상부 보도자료",
+                "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156795238",
+                "what": "산업통상부 장관이 12월 23일 대구를 찾아 약 1.2조 원 규모의 로봇산업 협약을 맺은 현장 행보 보도자료(23일 14시 20분 보도 유예 표기)다. 함께 세 갈래의 ‘AI로봇 신속육성 전략’을 소개했고, 그중 하나로 2027~2031년 2,950억 원 규모의 로봇 학습용 데이터 팩토리가 포함됐다."
+              },
+              "corp": {
+                "confirmed": false
+              },
+              "why": "말로 답하는 AI를 넘어 몸을 움직이는 피지컬 AI(로봇)에 정부 예산이 본격적으로 붙는 흐름이다. 로봇은 실제 동작 데이터가 부족한 것이 가장 큰 병목이라, 데이터 팩토리가 언제 어떤 형태로 열리는지가 다음 관전 포인트다.",
+              "korea_impact": "로봇·제조 기업과 지역 산업단지에 데이터·실증 기회가 생길 수 있다. 협약 금액이 실제 투자로 이어지는지는 이후 이행을 봐야 한다. (편집 해설)",
+              "changed": "새 항목 — 산업통상부 12월 23일 보도자료",
+              "experiment": "로봇 동작 기록(동작 이름, 성공 0/1) 리스트를 만들고 동작별 성공률을 딕셔너리로 계산해 가장 낮은 동작을 찾아보기."
+            }
+          ]
+        },
+        "llm": {
+          "status": "ok",
+          "as_of": "2026-12-23T20:00:00+09:00",
+          "items": [
+            {
+              "id": "llm-openai-safety-cases-2026-12-22",
+              "company": "OpenAI",
+              "title": "OpenAI, ‘안전성 근거(safety case)’ 운영 방식 공개 — 추론이 들어가는 연구 작업은 승인 필수",
+              "date": "2026-12-22",
+              "source_name": "OpenAI",
+              "url": "https://openai.com/index/openai-safety-cases-update/",
+              "links": [
+                [
+                  "ChatGPT for Financial Services 업데이트(12월 22일)",
+                  "https://openai.com/index/chatgpt-financial-services-updates/"
+                ],
+                [
+                  "캐나다 토론토 사무소 개설(12월 22일)",
+                  "https://openai.com/index/opening-an-openai-office-in-canada/"
+                ]
+              ],
+              "what": "OpenAI가 12월 22일(미국 기준 날짜) 내부 안전 절차를 업데이트했다고 밝혔다. 추론이 들어가는 모든 연구 작업은 승인된 안전성 근거가 있어야 하고 내부 관제 시스템이 이를 강제한다. 아직 공개하지 않은 대형 강화학습 실험의 안전성 근거를 일부 가려서 공개했고, 9~11월 모델 출력이 최소 41번 멈췄으며 그중 33번은 감시·통제 장치 문제 때문이었다고 적었다. 같은 날 금융권용 ChatGPT 업데이트와 캐나다 사무소 개설도 발표했다.",
+              "why": "AI 회사가 ‘안전하다’는 주장을 문서(근거)로 만들고 승인 없이는 실험을 못 하게 하는 방식은, 규제 당국이 요구하는 위험 관리 체계와 닮아 있다. 멈춤 횟수 같은 내부 숫자를 공개한 점도 드물다. 다른 회사들이 비슷한 공개를 따라 하는지, 정부 규제가 이런 문서를 요구하게 되는지 지켜볼 만하다.",
+              "changed": "OpenAI 항목 교체 — 12월 21일 Voyager·GPT-Ada보다 새로운 12월 22일 발표로 바꿈.",
+              "experiment": "월별 멈춤 기록(월, 원인) 리스트를 만들고 원인별 횟수를 딕셔너리로 세어 비율을 출력해 보기."
+            },
+            {
+              "id": "llm-google-agent-security-oversight-2026-12-21",
+              "company": "Google",
+              "title": "Google DeepMind, AI 에이전트 행동을 실행 전에 검사하는 ‘실시간 보안 감독’ 공개",
+              "date": "2026-12-21",
+              "source_name": "Google DeepMind 블로그",
+              "url": "https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/",
+              "links": [
+                [
+                  "Gemini Helium 소개(12월 18일)",
+                  "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/"
+                ]
+              ],
+              "what": "Google DeepMind가 12월 21일 스스로 일하는 AI 에이전트의 행동을 실행 전에 검사하는 보안 감독 에이전트를 소개했다. 정해진 규칙, 필요할 때만 쓰는 AI 판단, Google 보안 도구를 합쳐 ‘허용·확인 요청·거부’ 중 하나로 판정한다. 내부 개발자 행동 수천만 건에 이미 쓰이고 있고, Antigravity의 자동 모드와 Gemini 앱의 코드 실행에 제한적으로 배포를 시작했다. 내부 행동의 약 99%는 멈춤 없이 통과했다고 밝혔다.",
+              "why": "AI가 직접 명령을 실행하는 에이전트 시대에는 ‘무엇을 해도 되는가’를 매번 검사하는 장치가 핵심 안전 장치가 된다. 프롬프트 주입 공격을 얼마나 막는지와, 사람에게 확인을 너무 자주 묻지 않는지(편의성) 사이의 균형이 다음 쟁점이다.",
+              "changed": "Google 항목 교체 — 12월 18일 Gemini Helium보다 새로운 12월 21일 발표로 바꿈(Helium은 보조 링크).",
+              "experiment": "명령어 문자열 리스트를 만들고, 금지 단어가 들어 있으면 ‘거부’, 파일 삭제면 ‘확인’, 나머지는 ‘허용’으로 if-elif로 판정해 개수를 세어 보기."
+            },
+            {
+              "id": "llm-anthropic-self-improvement-speed-limit-2026-12-21",
+              "company": "Anthropic",
+              "title": "Anthropic, ‘AI 자기 개선 속도 제한’ 시범 운영 결과 공개",
+              "date": "2026-12-21",
+              "source_name": "Anthropic",
+              "url": "https://www.anthropic.com/news/piloting-a-speed-limit",
+              "links": [
+                [
+                  "Claude Opus 5.6·Sonnet 5.6 출시(12월 21일)",
+                  "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6"
+                ]
+              ],
+              "what": "Anthropic이 12월 21일, 새 모델을 14일 동안 안전 연구에는 쓰게 하고 성능 향상 연구에는 쓰지 않게 하는 시범 운영 결과를 밝혔다. 그 기간 새 모델 사용량 중 성능 향상 연구 비중은 약 0.3%로, 이전 모델의 첫 14일(약 12%)보다 크게 낮았다고 적었다. 같은 날 Claude Opus 5.6·Sonnet 5.6도 출시했다.",
+              "why": "AI가 다음 AI를 만드는 데 쓰이면 발전 속도가 빨라질 수 있어, 그 속도를 의도적으로 늦추는 장치를 실제로 시험해 숫자로 공개한 사례다. 이런 자율 규제가 다른 회사로 퍼지는지, 정부 정책의 참고가 되는지가 관심사다.",
+              "changed": "Anthropic 항목 교체 — 같은 날 발표된 Opus 5.6 출시 대신 정책 발표를 본문으로, 출시는 보조 링크로.",
+              "experiment": "용도별 사용 기록(용도 문자열) 리스트를 만들고 ‘성능 연구’ 비율을 퍼센트로 계산해 두 모델을 비교해 보기."
+            },
+            {
+              "id": "llm-amazon-instinct-alexa-shopping-2026-12-21",
+              "company": "Amazon",
+              "title": "Amazon, AI 비서 Instinct와 손잡고 ‘에이전트 쇼핑’ 연결",
+              "date": "2026-12-21",
+              "source_name": "About Amazon",
+              "url": "https://www.aboutamazon.com/news/retail/amazon-instinct-alexa-for-shopping",
+              "what": "Amazon이 12월 21일 개인 AI 비서 Instinct와의 제휴를 발표했다. Instinct는 문자로 쓰는 AI 비서로, 쇼핑 도움을 청하면 사용자의 필요·취향과 Amazon 상품 목록을 합쳐 추천하고, 사용자는 링크로 Amazon의 ‘Alexa for Shopping’에서 살펴보고 결제할 수 있다. 미국의 모든 Instinct 사용자에게 제공된다.",
+              "why": "AI 비서가 대신 물건을 찾아 주는 ‘에이전트 쇼핑’에서 대형 쇼핑몰이 외부 AI 비서에게 상품 목록을 열어 준 사례다. 소비자가 쇼핑몰 화면 대신 대화형 비서에서 상품을 고르게 되면 검색·광고 구조가 바뀔 수 있다.",
+              "changed": "변동 없음 — 12월 21일 이후 Amazon AI 공식 발표에서 더 새로운 프로젝트 발표를 확인하지 못함.",
+              "experiment": "가짜 상품 리스트(이름, 가격, 분류)와 취향(분류, 최대 가격)을 만들고 조건에 맞는 상품만 골라 가격순 상위 3개를 추천해 보기."
+            },
+            {
+              "id": "llm-deepseek-v41-flash-1214-2026-12-14",
+              "company": "DeepSeek",
+              "title": "DeepSeek, 에이전트 능력 강화한 V4.1-Flash-1214 업데이트 공개",
+              "date": "2026-12-14",
+              "source_name": "DeepSeek API Docs",
+              "url": "https://api-docs.deepseek.com/news/news261214",
+              "what": "DeepSeek이 12월 14일 V4.1-Flash-1214 모델 업데이트를 공개했다. 에이전트 능력과 병렬 도구 호출을 강화했고, API 호출 방법은 바뀌지 않는다고 밝혔다. 변경 기록에서도 이후 새 항목은 없다.",
+              "why": "저렴한 가격을 앞세운 모델도 에이전트(도구를 여러 번 쓰며 일을 끝내는 기능) 경쟁에 들어왔다는 신호다. 다음 정식 버전 발표 시점과 오픈 가중치 공개 여부가 관심사다.",
+              "changed": "변동 없음 — 공식 문서의 최신 소식이 여전히 12월 14일 발표.",
+              "experiment": "도구 호출 기록(도구 이름, 걸린 초)을 리스트로 만들고, 순서대로 부를 때의 합과 동시에 부를 때(가장 긴 것)의 시간을 비교해 보기."
+            }
+          ]
+        },
+        "kr": {
+          "status": "ok",
+          "items": [
+            {
+              "id": "kr-naver-ai-kculture-ip-protection-2026-12-21",
+              "company": "네이버",
+              "title": "네이버, AI 탐지 기술로 아티스트 권리 침해 상품 16만 건 제재",
+              "date": "2026-12-21",
+              "source_name": "네이버 보도자료",
+              "url": "https://www.navercorp.com/media/pressReleasesDetail?seq=10035014",
+              "what": "네이버가 AI 탐지 기술과 데이터를 활용하고 대형 엔터테인먼트사와 협력해, 아티스트의 이름이나 모습을 허락 없이 쓴 상품 약 16만 건을 제재했다고 밝혔다. 한국지식재산보호원과 플랫폼 규칙도 마련했으며, 8월 표본 조사에서 특정 비공식 굿즈 표현을 쓴 상품이 62% 줄었다고 했다.",
+              "why": "AI가 만드는 쪽만이 아니라 플랫폼의 불법 상품을 걸러 내는 쪽에도 쓰인다는 사례다. 탐지 정확도와 잘못 막힌 판매자의 이의 제기 절차가 함께 갖춰지는지가 관건이다.",
+              "korea_impact": "K팝 굿즈 같은 콘텐츠 IP 보호에 플랫폼 AI가 쓰이면 창작자 수익 보호에 도움이 될 수 있다. 오픈마켓 판매자에게는 상품명·이미지 기준이 더 엄격해질 수 있다. (편집 해설)",
+              "changed": "새 항목 — 네이버 12월 21일 보도자료",
+              "experiment": "상품명 리스트와 금지 단어 리스트를 만들고, 금지 단어가 들어간 상품만 for·if로 골라 비율을 구해 보기."
+            },
+            {
+              "id": "kr-skt-singtel-6g-ai-ran-whitepaper-2026-12-23",
+              "company": "SK텔레콤",
+              "title": "SKT·싱텔, 6G 공동 백서 발간 — AI가 운영하는 통신망(AI-RAN) 등 방향 제시",
+              "date": "2026-12-23",
+              "source_name": "SK텔레콤 뉴스룸",
+              "url": "https://news.sktelecom.com/234130",
+              "what": "SK텔레콤과 싱가포르 싱텔이 2년간의 협력을 정리한 6G 공동 백서를 펴내고 협력 양해각서를 2029년까지 3년 연장했다. 백서는 AI가 운영하는 무선망(AI-RAN), 센싱, 위성 등 비지상망, 보안을 6G의 방향으로 제시했다.",
+              "why": "다음 세대 통신망은 AI 연산을 망 안에 넣고 AI로 망을 운영하는 쪽으로 설계되고 있다. 표준이 정해지는 시기에 통신사들이 공동 백서로 목소리를 내는 것이라, 국제 표준화 논의에 얼마나 반영되는지가 다음 단계다.",
+              "korea_impact": "AI-RAN이 6G의 기본 구조가 되면 통신 장비·반도체 기업에도 AI 연산 칩 수요가 생길 수 있다. 다만 이번 발표는 기술 방향 제시 단계다. (편집 해설)",
+              "changed": "새 항목 — SK텔레콤 12월 23일 보도자료(AI는 네 가지 주제 중 하나)",
+              "experiment": "기지국별 시간대 트래픽 리스트를 만들고, 평균보다 낮은 시간대에 장비를 절전 모드로 두는 규칙을 if로 써서 절전 시간 수를 세어 보기."
+            }
+          ]
+        },
+        "intl": {
+          "status": "ok",
+          "items": [
+            {
+              "id": "intl-eu-ai-office-frontier-robotics-2026-12-23",
+              "region": "EU",
+              "stage": "전문가 권고 발표(정책 검토)",
+              "title": "EU AI Office, ‘프런티어 로보틱스’ 전문가 권고 발표 — 유럽 피지컬 AI 프로그램 등 6대 우선과제",
+              "date": "2026-12-23",
+              "source_name": "European Commission — Shaping Europe’s digital future",
+              "url": "https://digital-strategy.ec.europa.eu/en/news/ai-office-presents-expert-findings-frontier-robotics",
+              "what": "유럽연합 집행위원회 산하 AI Office가 12월 23일, Horizon Europe 연구 사업 참여자들이 쓴 입장문의 핵심 내용을 소개했다. 9월 2일 브뤼셀 워크숍을 바탕으로 피지컬 AI에서 유럽의 경쟁력과 전략적 자율성을 다뤘고, 유럽 피지컬 AI 프런티어 프로그램, 연합형 로보틱스 인프라, 안전·인증 역량 등 여섯 가지 우선과제를 제시했다. 집행위원회는 권고를 이어 가기 위해 해당 사업과 협력하겠다고 했으며, 견해가 집행위원회 공식 입장과 반드시 같지는 않다고 밝혔다.",
+              "why": "AI Act를 집행하는 기관이 로봇처럼 몸을 가진 AI의 안전·인증 역량을 정책 과제로 꺼냈다는 점에서, 다음 규제·지원 논의가 피지컬 AI로 넓어지는 신호다. 아직 권고 단계라, 실제 연구 프로그램이나 인증 기준으로 이어지는지가 다음 관전 포인트다.",
+              "korea_impact": "같은 날 한국 산업통상부도 AI로봇 신속육성 전략을 내놓아, 피지컬 AI가 양쪽 모두의 정책 과제가 됐다. 유럽에 로봇·자동화 설비를 수출하는 한국 기업은 앞으로 생길 수 있는 안전·인증 요구를 미리 살펴볼 필요가 있다. (편집 해설)",
+              "changed": "새 항목 — AI Office 12월 23일 공식 뉴스.",
+              "experiment": "가짜 로봇 시험 기록(작업, 시도, 성공)을 pandas DataFrame으로 만들고 작업별 성공률을 구해 기준(90%) 미달 작업을 골라 보기."
+            }
+          ]
+        }
+      }
+    },
+    {
       "date": "2026-12-22",
       "window_start": "2026-12-21T20:00:00+09:00",
       "window_end": "2026-12-22T20:00:00+09:00",

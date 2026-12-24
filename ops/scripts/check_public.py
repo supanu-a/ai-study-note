@@ -5,13 +5,14 @@
 검사
 1) 허용 목록 밖 파일 금지(index.html, lab.html, knn.html, quartile.html, regression.html, linreg.html, metrics.html, logistic.html, bce.html, sitemap.xml, robots.txt, data/*.json, ops/**).
 2) 사이트 텍스트에 diff 흔적(diff --git, @@ -, +++ b/) 금지.
-3) 환경변수 PRIVATE_TERMS(쉼표 구분)에 든 단어가 공개 파일에 있으면 실패 — 단어 목록은 공개 파일에 두지 않는다.
+3) 환경변수 PRIVATE_TERMS(쉼표 구분)에 든 단어가 공개 파일에 있으면 실패 — 단어 목록은 공개 파일에 두지 않는다. 사이트 자기 주소(https://supanu-a.github.io/ai-study-note/)는 예외로 본다(canonical·og:url·sitemap·robots에 어쩔 수 없이 들어간다).
 4) --mirror가 있으면 원본 트리의 모든 blob 해시/경로와 비교해 동일 파일이 있으면 실패.
 """
 import argparse, hashlib, os, re, subprocess, sys
 
 ALLOWED = re.compile(r"^(index\.html|lab\.html|knn\.html|quartile\.html|regression\.html|linreg\.html|metrics\.html|logistic\.html|bce\.html|sitemap\.xml|robots\.txt|data/[a-z0-9_-]+\.json|ops/[A-Za-z0-9_./-]+)$")
 DIFF_MARK = re.compile(r"^(diff --git |@@ -\d|\+\+\+ b/)", re.M)
+SITE_SELF_URL = re.compile(r"https?://supanu-a\.github\.io/ai-study-note/", re.I)
 
 
 def blob_sha(data):
@@ -38,6 +39,7 @@ def main():
     terms = [t.strip().lower() for t in os.environ.get("PRIVATE_TERMS", "").split(",") if t.strip()]
     for rel, data in files.items():
         low = data.decode("utf-8", "ignore").lower()
+        low = SITE_SELF_URL.sub("", low)
         for t in terms:
             if t in low:
                 errors.append(f"비공개 단어 포함: {rel} (목록 {terms.index(t) + 1}번)")

@@ -577,7 +577,7 @@ function noteView(id) {
   </section>
   <nav class="notenav" aria-label="노트 이동">
     ${prevN ? `<a class="btn ghost" id="prevNote" href="#note-${esc(prevN.id)}" title="이전: ${esc(prevN.title)}" rel="prev">← 이전</a>` : `<span class="navdis" aria-disabled="true">← 이전</span>`}
-    <span class="pind"><span><b>${oi + 1}</b> / ${ord.length}</span><small>${esc(n.day_label ? n.day_label + '일차' : '독립 예제')}${lid ? ' · <span class="kbd">← → 이동 · S 실험 크게 보기 · C 전체 코드 · Esc 닫기</span>' : ' · <span class="kbd">← → 이동 · C 전체 코드 · Esc 닫기</span>'}</small></span>
+    <span class="pind"><span><b>${oi + 1}</b> / ${ord.length}</span><small>${esc(n.day_label ? n.day_label + '일차' : '독립 예제')}${lid ? '<span class="kbd"> · ← → 이동 · S 실험 크게 보기 · C 전체 코드 · Esc 닫기</span>' : '<span class="kbd"> · ← → 이동 · C 전체 코드 · Esc 닫기</span>'}</small></span>
     ${nextN ? `<a class="btn ghost" id="nextNote" href="#note-${esc(nextN.id)}" title="다음: ${esc(nextN.title)}" rel="next">다음 →</a>` : `<span class="navdis" aria-disabled="true">다음 →</span>`}
   </nav>`;
 }

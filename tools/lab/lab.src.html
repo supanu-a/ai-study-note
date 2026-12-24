@@ -1400,6 +1400,64 @@ EX.push({id: '2026-12-23-ml-40-cnn-filter', g: 3, day: '40일차', t: 'CNN 필�
       `<p><b>Dense와 비교:</b> Dense는 36칸 각각에 따로 가중치를 걸어요(마젠타 테두리). ${r.dense ? '지금은 막대가 외운 자리와 겹쳐 점수가 4예요.' : '막대가 외운 자리에서 벗어나 점수가 0이에요 — 37일차에 한 칸만 밀어도 답이 바뀐 이유예요.'} CNN의 필터는 숫자 9개 + 편향 1개뿐인데 모든 자리를 훑어요. 그래서 파라미터가 적어도 그림에 강해요.</p>` +
       `<p>Keras에서는 <code>Conv2D(16, 3, padding="same", activation="relu")</code>가 이런 필터 16장을, <code>MaxPooling2D(2)</code>가 풀링을 맡고, 필터 숫자는 사람이 아니라 학습(역전파)이 정해요. 마지막엔 Flatten과 <code>Dense(10, activation="softmax")</code>로 ‘어떤 무늬들이 있었나’를 보고 숫자 0~9 중 하나를 골라요.</p>`; }});
 
+/* ---------- 41일차: 컬러 CNN — 채널 3장과 판단 보류 ---------- */
+const COL41 = {'정지': [1, 0, 0], '안내': [0, 0, 1], '주의': [1, 1, 0]}, FIL41 = [['정지', [2, -1, -1]], ['안내', [-1, -1, 2]], ['주의', [1, 1, -2]]];
+function ccRun(s) {                       // Python 코드와 같은 순서로 계산한다
+  const img = [];
+  for (let r = 0; r < 4; r++) { const row = [];
+    for (let c = 0; c < 4; c++) { let px = (r >= 1 && r <= 2 && c >= 1 && c <= 2) ? [1, 1, 1] : COL41[s.sign];
+      px = px.map(v => v * s.light / 100);
+      if (s.mode === '흑백') { const g = (px[0] + px[1] + px[2]) / 3; px = [g, g, g]; }
+      row.push(px); }
+    img.push(row); }
+  const logits = {}, exps = {}, probs = {};
+  for (const [name, w] of FIL41) { let total = 0;
+    for (const row of img) for (const px of row) total += Math.max(0, px[0] * w[0] + px[1] * w[1] + px[2] * w[2]);
+    logits[name] = 4 * total / 16; }
+  let tot = 0; for (const [name] of FIL41) { exps[name] = Math.exp(logits[name]); }
+  for (const [name] of FIL41) tot += exps[name];
+  for (const [name] of FIL41) probs[name] = exps[name] / tot;
+  let best = FIL41[0][0]; for (const [name] of FIL41) if (probs[name] > probs[best]) best = name;
+  const ok = probs[best] >= s.limit;
+  return {img, logits, probs, best, ok, verdict: ok ? best : '판단 보류'}; }
+EX.push({id: '2026-12-24-ml-41-color-cnn', g: 3, day: '41일차', t: '컬러 CNN: R·G·B 세 장을 함께 봐야 색을 가르고, 자신 없으면 판단 보류',
+  q: '모양이 같은 빨간 정지·파란 안내·노란 주의 표지판을 색 필터 세 개로 가를 수 있을까? 사진이 어두워지거나 흑백이 되면 확신은 어떻게 될까?', hint: '정지 표지판에서 밝기를 100 → 60 → 50 → 35로 낮춰 보세요. 1등은 그대로인데 확률이 80% 아래로 내려가 ‘판단 보류’가 돼요. 그다음 밝기 100에서 흑백으로 바꿔 보세요.',
+  controls: [{k: 'sign', type: 'choice', label: '넣을 표지판', def: '정지', options: [['정지', '정지 (빨강)'], ['안내', '안내 (파랑)'], ['주의', '주의 (노랑)']]},
+             {k: 'light', type: 'range', label: '밝기 light (%)', min: 10, max: 100, step: 5, def: 100},
+             {k: 'mode', type: 'choice', label: '입력 채널', def: '컬러', options: [['컬러', '컬러 3채널 (R·G·B)'], ['흑백', '흑백 (세 채널 평균)']]},
+             {k: 'limit', type: 'choice', label: '판단 보류 기준', def: 0.8, options: [[0.5, '0.5'], [0.8, '0.8'], [0.9, '0.9']]}],
+  viz(s) { const r = ccRun(s), H = 300, T = 50, A = 44;
+    const rgb = px => `rgb(${px.map(v => Math.round(v * 255)).join(',')})`;
+    let g = `<text x="16" y="26" fill="#fff" font-size="13">표지판 4×4 (칸마다 R·G·B)</text><text x="230" y="26" fill="#fff" font-size="13">색 필터 점수 → softmax 확률</text>`;
+    r.img.forEach((row, ri) => row.forEach((px, c) => { g += `<rect x="${16 + c * A}" y="${T + ri * A}" width="${A - 3}" height="${A - 3}" fill="${rgb(px)}" stroke="#fff" stroke-width="1"/>`; }));
+    const BX = 300, BW = 250, sx = p => BX + p * BW;
+    FIL41.forEach(([name], i) => { const y = T + 8 + i * 58, p = r.probs[name], col = ['#ff4fd8', '#00e5ff', '#ffe600'][i];
+      g += `<text x="230" y="${y + 18}" fill="#fff" font-size="13">${name}</text><text x="230" y="${y + 36}" fill="#fff" font-size="11">점수 ${r.logits[name].toFixed(2)}</text>`;
+      g += `<rect x="${BX}" y="${y}" width="${BW}" height="26" fill="#000" stroke="#fff"/><rect x="${BX}" y="${y}" width="${(p * BW).toFixed(1)}" height="26" fill="${col}"/>`;
+      g += `<text x="${BX + BW + 8}" y="${y + 18}" fill="#fff" font-size="13" font-weight="700">${(p * 100).toFixed(1)}%</text>`; });
+    g += `<line x1="${sx(s.limit)}" y1="${T}" x2="${sx(s.limit)}" y2="${T + 3 * 58}" stroke="#7cff6b" stroke-width="2" stroke-dasharray="5 4"/><text x="${sx(s.limit)}" y="${T - 6}" fill="#7cff6b" font-size="12" text-anchor="middle">기준 ${s.limit}</text>`;
+    g += `<text x="16" y="${T + 4 * A + 30}" fill="#fff" font-size="14">판정: <tspan fill="${r.ok ? '#7cff6b' : '#ff4fd8'}" font-weight="700">${r.verdict}</tspan>${r.ok ? '' : ` (1등 ${r.best} ${(r.probs[r.best] * 100).toFixed(1)}%가 기준보다 낮음)`}</text>`;
+    g += `<text x="16" y="${T + 4 * A + 52}" fill="#fff" font-size="12">필터: 정지 [2, −1, −1] · 안내 [−1, −1, 2] · 주의 [1, 1, −2] — R·G·B 세 숫자에 곱해 더한다</text>`;
+    return svg(H, g, `${s.sign} 표지판, 밝기 ${s.light}%, ${s.mode} 입력의 판정 ${r.verdict}`); },
+  stats(s) { const r = ccRun(s);
+    return [['판정', r.verdict, 1], ['1등 확률', `${r.best} ${(r.probs[r.best] * 100).toFixed(1)}%`], ['첫 칸 [R, G, B]', '[' + r.img[0][0].map(v => v.toFixed(2)).join(', ') + ']'], ['점수', FIL41.map(([n]) => `${n} ${r.logits[n].toFixed(2)}`).join(' · ')]]; },
+  code: s => [`»sign = "${s.sign}"                  # 넣을 표지판`, `»light = ${s.light}                    # 밝기(%)`, `»mode = "${s.mode}"                  # "컬러" 또는 "흑백"`, `»limit = ${s.limit}                    # 이 확률보다 낮으면 판단 보류`, '',
+    'import math', '',
+    'COLORS = {"정지": [1, 0, 0], "안내": [0, 0, 1], "주의": [1, 1, 0]}', 'FILTERS = {"정지": [2, -1, -1], "안내": [-1, -1, 2], "주의": [1, 1, -2]}', '',
+    'img = []                            # 4×4 그림, 칸마다 [R, G, B]', 'for r in range(4):', '    row = []', '    for c in range(4):', '        if 1 <= r <= 2 and 1 <= c <= 2:', '            px = [1, 1, 1]          # 가운데 흰 기호', '        else:', '            px = COLORS[sign]', '        px = [v * light / 100 for v in px]', '        if mode == "흑백":', '            g = (px[0] + px[1] + px[2]) / 3', '            px = [g, g, g]', '        row.append(px)', '    img.append(row)',
+    'print("첫 칸", [f"{v:.2f}" for v in img[0][0]])', '',
+    'logits = {}', 'for name, w in FILTERS.items():', '    total = 0', '    for row in img:', '        for px in row:', '            total += max(0, px[0] * w[0] + px[1] * w[1] + px[2] * w[2])   # 세 채널을 한 번에 곱해 더하고 ReLU', '    logits[name] = 4 * total / 16', '',
+    'exps = {}                           # softmax: 점수 → 확률', 'for name in logits:', '    exps[name] = math.exp(logits[name])', 'tot = 0', 'for name in exps:', '    tot += exps[name]', 'probs = {}', 'for name in exps:', '    probs[name] = exps[name] / tot', '    print(f"{name} 점수 {logits[name]:.2f} → 확률 {probs[name] * 100:.1f}%")', '',
+    'best = max(probs, key=probs.get)', 'if probs[best] >= limit:', '    print("판정:", best)', 'else:', '    print(f"판정: 판단 보류 (1등 {best} {probs[best] * 100:.1f}%)")'],
+  out(s) { const r = ccRun(s);
+    return [`첫 칸 [${r.img[0][0].map(v => `'${v.toFixed(2)}'`).join(', ')}]`, ...FIL41.map(([n]) => `${n} 점수 ${r.logits[n].toFixed(2)} → 확률 ${(r.probs[n] * 100).toFixed(1)}%`),
+      r.ok ? `판정: ${r.best}` : `판정: 판단 보류 (1등 ${r.best} ${(r.probs[r.best] * 100).toFixed(1)}%)`].join('\n'); },
+  why(s) { const r = ccRun(s), p = (r.probs[r.best] * 100).toFixed(1);
+    return `<p><b>컬러 사진 = 숫자 판 세 장.</b> 칸마다 R·G·B 세 숫자가 있어서 4×4 그림은 4 × 4 × 3 = 48개 숫자예요. 색 필터도 채널마다 숫자 하나씩 세 개라서, 한 칸의 세 숫자를 한 번에 곱해 더해요. 빨간 칸 [1, 0, 0]에 빨강 필터 [2, −1, −1]을 대면 2, 흰 칸 [1, 1, 1]이면 2 − 1 − 1 = 0 — 흰색에는 반응하지 않고 ‘빨강만’ 찾아요.</p>` +
+      `<p><b>지금 결과:</b> 1등은 <b>${r.best} ${p}%</b>, 판정은 <b>${r.verdict}</b>. ${s.mode === '흑백' ? '흑백으로 바꾸면 세 채널이 똑같은 값이 돼서 어느 필터든 + 와 − 가 상쇄돼 점수가 0이에요. 점수가 모두 같으니 softmax는 33.3%씩 나눠 주고, 빨강과 파랑을 가를 단서가 사라져요. 컬러 사진을 Input((32, 32, 3))으로 넣는 이유예요.' : (s.light < 100 ? `밝기 ${s.light}%면 모든 숫자가 ${s.light / 100}배라 점수도 같은 비율로 작아져요. 1등의 순서는 그대로지만 softmax는 점수 ‘차이’가 작을수록 확률을 고르게 나눠서 1등 확률이 내려가요.` : '밝기 100%에서는 1등과 2등의 점수 차이가 커서 softmax가 1등에 확률을 크게 몰아줘요.')}</p>` +
+      `<p><b>판단 보류:</b> 가장 큰 확률이 기준 ${s.limit}보다 낮으면 답을 내지 않고 사람에게 넘겨요. 기준을 0.9로 올리면 틀린 답은 줄지만 보류가 늘고, 0.5로 내리면 어두운 사진도 답을 내지만 틀릴 위험이 커져요. 어두운 사진에 약하다면 학습 데이터에 밝기를 바꾼 사진을 섞는 방법(데이터 증강)이 있어요.</p>` +
+      `<p>Keras에서는 <code>Rescaling(1/255)</code>로 0~255를 0~1로 바꾸고, <code>Conv2D(16, 3)</code>의 필터 한 장은 3×3 × 채널 3장 = 27개 숫자 + 편향 1개예요(16장이면 448개). 필터 숫자는 학습이 정하고, 출력은 <code>Dense(4, activation="softmax")</code> + <code>sparse_categorical_crossentropy</code>, 확률이 가장 큰 칸은 <code>np.argmax</code>로 골라요.</p>`; }});
+
 /* ======================================================================
    화면
    ====================================================================== */

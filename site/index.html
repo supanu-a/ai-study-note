@@ -247,7 +247,7 @@ body.modal-open{overflow:hidden}
     <a href="#notes" data-r="notes">notes</a>
     <a href="#words" data-r="words">words</a>
     <a href="#daily" data-r="daily">daily</a>
-    <a href="lab.html?v=28f57f71">lab</a>
+    <a href="lab.html?v=23e01601">lab</a>
   </nav>
 </div></header>
 <nav class="jump" id="jump" aria-label="이 페이지 바로가기"></nav>
@@ -272,7 +272,7 @@ body.modal-open{overflow:hidden}
   </div>
 </div>
 <script>
-const LAB_IDS = new Set(["2026-12-23-ml-40-cnn-filter", "2026-12-22-ml-39-keras-dense", "2026-12-18-ml-37-image-numbers", "2026-12-17-ml-36-gradient-descent", "2026-12-16-ml-35-forward-pass", "2026-12-15-ml-34-kmeans-scaling", "2026-12-14-ml-33-kmeans", "2026-12-10-ml-31-cross-validation", "2026-12-09-ml-30-multi-regression", "2026-12-08-ml-29-regression-metrics", "2026-12-07-ml-28-preprocess-pipeline", "2026-12-03-ml-26-random-forest-vote", "2026-12-02-ml-25-tp-fn-recall", "2026-12-02-ml-25-stratify", "2026-12-02-gini-standalone", "2026-12-01-ml-24-fit-predict", "2026-11-30-d23-coin-circularity", "2026-11-26-d22-chart-excel", "2026-11-25-d21-pandas-quality", "2026-11-24-d20-pandas-groupby-csv", "2026-11-23-d19-pandas-series-df", "2026-11-20-d18-canvas-gray-bbox", "2026-11-19-d17-pillow-thumbnail-menu", "2026-11-18-d16-tk-signup-center", "2026-11-17-d15-tk-fare-grid", "2026-11-16-d14-perspective-sharpen-tk", "2026-11-13-d12-threshold-morph-contour", "2026-11-12-d11-seed-noise-blur", "2026-11-11-d10-color-stack", "2026-11-10-d09-numpy-basics", "2026-11-09-d08-file-csv", "2026-11-06-d07-dict-date", "2026-11-05-d06-regex-exception", "2026-11-04-d05-return-change", "2026-11-03-d04-func-slice-sort", "2026-11-02-d03-while-list", "2026-10-30-d02-loop-count-sum", "2026-10-29-d01-movie-fare"]);   // 실험실(lab.html)에 실험이 있는 노트
+const LAB_IDS = new Set(["2026-12-24-ml-41-color-cnn", "2026-12-23-ml-40-cnn-filter", "2026-12-22-ml-39-keras-dense", "2026-12-18-ml-37-image-numbers", "2026-12-17-ml-36-gradient-descent", "2026-12-16-ml-35-forward-pass", "2026-12-15-ml-34-kmeans-scaling", "2026-12-14-ml-33-kmeans", "2026-12-10-ml-31-cross-validation", "2026-12-09-ml-30-multi-regression", "2026-12-08-ml-29-regression-metrics", "2026-12-07-ml-28-preprocess-pipeline", "2026-12-03-ml-26-random-forest-vote", "2026-12-02-ml-25-tp-fn-recall", "2026-12-02-ml-25-stratify", "2026-12-02-gini-standalone", "2026-12-01-ml-24-fit-predict", "2026-11-30-d23-coin-circularity", "2026-11-26-d22-chart-excel", "2026-11-25-d21-pandas-quality", "2026-11-24-d20-pandas-groupby-csv", "2026-11-23-d19-pandas-series-df", "2026-11-20-d18-canvas-gray-bbox", "2026-11-19-d17-pillow-thumbnail-menu", "2026-11-18-d16-tk-signup-center", "2026-11-17-d15-tk-fare-grid", "2026-11-16-d14-perspective-sharpen-tk", "2026-11-13-d12-threshold-morph-contour", "2026-11-12-d11-seed-noise-blur", "2026-11-11-d10-color-stack", "2026-11-10-d09-numpy-basics", "2026-11-09-d08-file-csv", "2026-11-06-d07-dict-date", "2026-11-05-d06-regex-exception", "2026-11-04-d05-return-change", "2026-11-03-d04-func-slice-sort", "2026-11-02-d03-while-list", "2026-10-30-d02-loop-count-sum", "2026-10-29-d01-movie-fare"]);   // 실험실(lab.html)에 실험이 있는 노트
 const LAB_ALIAS = {"2026-12-04-ml-27-knn-standardize": "2026-12-04-ml-27-knn"};   // 노트 id와 실험 id가 다른 경우(27일차 KNN)
 const labIdOf = n => LAB_IDS.has(n.id) ? n.id : (LAB_ALIAS[n.id] || null);
 
@@ -519,7 +519,7 @@ function noteView(id) {
     <ol>${(cd.walk||[]).map(w => `<li>${hlInline(w)}</li>`).join('')}</ol></section>` : ''}
   ${lid ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p class="mut">값을 바꾸면 그림·코드·실행 결과가 함께 바뀝니다. 노트 안에서 바로 조작하거나 크게 열어 볼 수 있습니다.</p>
     <div class="labbox">
-      <div class="labbar"><span>// ${esc(n.day_label ? n.day_label + '일차' : '예제')} 실험실 · 손으로 조작</span><span class="row"><button class="btn ghost sm" type="button" id="labBig" aria-haspopup="dialog">크게 보기 (S)</button><a class="btn ghost sm" id="labNewTab" href="lab.html?v=28f57f71#x-${esc(lid)}" target="_blank" rel="noopener">새 탭 ↗</a></span></div>
+      <div class="labbar"><span>// ${esc(n.day_label ? n.day_label + '일차' : '예제')} 실험실 · 손으로 조작</span><span class="row"><button class="btn ghost sm" type="button" id="labBig" aria-haspopup="dialog">크게 보기 (S)</button><a class="btn ghost sm" id="labNewTab" href="lab.html?v=23e01601#x-${esc(lid)}" target="_blank" rel="noopener">새 탭 ↗</a></span></div>
       <iframe class="labframe" id="labFrame" title="${esc((n.day_label ? n.day_label + '일차 ' : '') + '실험: ' + n.title)}"></iframe>
     </div></section>` : ''}
   <section class="sec"><h2><i>5</i>내가 다시 만들 수 있나?</h2><p>${esc(x.prompt)}</p>

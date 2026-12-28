@@ -1535,6 +1535,73 @@
    "code": "probs = {'정지': 0.68, '주의': 0.24, '안내': 0.08}\nbest = max(probs, key=probs.get)\nprint(best if probs[best] >= 0.8 else '판단 보류')",
    "out": "판단 보류",
    "day": 41
+  },
+  {
+   "g": "머신러닝",
+   "w": "PyTorch (torch.tensor)",
+   "say": "파이토치 · 텐서 라이브러리",
+   "mean": "딥러닝 라이브러리. 데이터는 NumPy 배열 대신 torch.tensor(…, dtype=torch.float32)로 만들고, 학습 반복문을 직접 쓴다. 최신 공개 모델 상당수가 PyTorch로 나온다.",
+   "day": 42
+  },
+  {
+   "g": "머신러닝",
+   "w": "nn.Linear",
+   "say": "엔엔 리니어 · 선형 층",
+   "mean": "nn.Linear(입력 수, 출력 수)는 가중합 + 편향을 계산하는 층. nn.Linear(2, 1)은 Keras의 Input((2,)) + Dense(1)과 같고, 가중치는 model.weight, 편향은 model.bias에 있다.",
+   "day": 42
+  },
+  {
+   "g": "머신러닝",
+   "w": "zero_grad · backward · step",
+   "say": "제로 그래드 · 백워드 · 스텝 · 학습 한 바퀴",
+   "mean": "PyTorch 학습 한 바퀴: optimizer.zero_grad()로 기울기 통 비우기 → pred = model(X) → loss = criterion(pred, y) → loss.backward()로 기울기를 통에 더하기 → optimizer.step()으로 가중치 고치기. 통을 안 비우면 지난 기울기가 계속 쌓인다.",
+   "code": "grad = 0\nfor g in [-35, -12]:\n    grad += g          # zero_grad 없이 backward 두 번\nprint(grad)",
+   "out": "-47",
+   "day": 42
+  },
+  {
+   "g": "머신러닝",
+   "w": "criterion (nn.MSELoss)",
+   "say": "크라이테리언 · 손실 계산 도구",
+   "mean": "criterion = nn.MSELoss()처럼 손실을 계산하는 객체를 직접 만들어 criterion(예측, 정답)으로 부른다. 회귀는 MSELoss, 분류는 CrossEntropyLoss 등을 쓴다.",
+   "day": 42
+  },
+  {
+   "g": "머신러닝",
+   "w": "loss.item()",
+   "say": "아이템 · 텐서에서 숫자 꺼내기",
+   "mean": "값이 하나뿐인 텐서에서 파이썬 숫자(float)만 꺼낸다. 손실을 리스트에 모을 때 loss_list.append(loss.item())처럼 쓴다.",
+   "day": 42
+  },
+  {
+   "g": "머신러닝",
+   "w": "detach() / torch.no_grad()",
+   "say": "디태치 · 노 그래드 · 기울기 기록 끄기",
+   "mean": "학습 중 텐서에 붙는 계산 기록을 뗀다. pred.detach()는 기록 없는 복사본, with torch.no_grad(): 블록은 안의 계산 전체에서 기록을 끈다. 평가·예측·NumPy로 바꿀 때 쓴다.",
+   "day": 42
+  },
+  {
+   "g": "머신러닝",
+   "w": "state_dict",
+   "say": "스테이트 딕트 · 가중치 묶음",
+   "mean": "모델의 가중치·편향을 이름 → 값으로 담은 딕셔너리. torch.save(model.state_dict(), \"파일.pt\")로 저장하고, 같은 구조의 모델을 만든 뒤 load_state_dict로 채운다.",
+   "day": 42
+  },
+  {
+   "g": "머신러닝",
+   "w": "model.train() / model.eval()",
+   "say": "트레인 모드 · 평가 모드",
+   "mean": "BatchNorm1d처럼 학습 때와 예측 때 동작이 다른 층이 있을 때 모드를 바꾼다. 학습 전 model.train(), 예측 전 model.eval() — 전처리의 fit_transform / transform 구분과 비슷하다.",
+   "day": 42
+  },
+  {
+   "g": "머신러닝",
+   "w": "2차원 정답 (data[:, -1:])",
+   "say": "정답 모양 맞추기",
+   "mean": "PyTorch 회귀에서 예측은 (건수, 1) 모양이라 정답도 (건수, 1)이어야 한다. data[:, -1]은 1차원, data[:, -1:]처럼 범위로 꺼내면 2차원이 유지된다.",
+   "code": "data = [[1, 3], [2, 5], [3, 7]]\nprint([row[-1] for row in data], [row[-1:] for row in data])",
+   "out": "[3, 5, 7] [[3], [5], [7]]",
+   "day": 42
   }
  ]
 }

@@ -1,6 +1,167 @@
 {
   "notes": [
     {
+      "id": "2026-12-28-ml-42-pytorch-loop",
+      "date": "2026-12-28",
+      "topic": "딥러닝 · PyTorch로 회귀 다시 풀기 — torch.tensor와 2차원 정답(y = data[:, -1:]), nn.Linear·nn.MSELoss·torch.optim.Adam을 직접 만들기, 학습 5총사(zero_grad → 예측 → 손실 → backward → step), loss.item()으로 손실 기록, detach()·torch.no_grad()로 기울기 기록 끄기, state_dict 저장·불러오기, 은닉층(nn.Sequential + ReLU)과 BatchNorm1d, model.train()/model.eval()",
+      "title": "PyTorch는 학습 한 바퀴를 다섯 줄로 직접 쓴다: 그중 zero_grad는 ‘기울기 통 비우기’라서, 빼먹으면 지난 기울기가 쌓여 손실이 출렁인다",
+      "day_label": 42,
+      "kind": "lesson",
+      "basis": "2026-12-28(42일차) 수업 변경분 — Keras로 풀었던 회귀(집값·판매량·배달 시간)를 PyTorch로 다시 구현: torch.tensor와 2차원 정답, nn.Linear·nn.MSELoss·Adam 객체 만들기, zero_grad·예측·손실·backward·step으로 반복 학습, 손실·R² 기록, detach와 no_grad, 학습/테스트 분할과 에폭별 테스트 손실, state_dict 저장·불러와 예측, 직선으로 안 맞는 데이터에 은닉층(nn.Sequential, ReLU, BatchNorm1d)과 train/eval 모드 — 에 근거해 다시 쓴 복습입니다. 컵 수·끓는 시간 데이터와 모든 숫자는 직접 만들고 실행해 확인했습니다.",
+      "problem": "Keras는 model.fit 한 줄로 학습했는데, PyTorch는 학습 한 바퀴를 내가 다섯 줄로 직접 쓴다. 그 다섯 줄은 각각 무슨 일을 하고, 첫 줄 optimizer.zero_grad()를 빼먹으면 무엇이 망가질까?",
+      "facts": [
+        {
+          "label": "입력",
+          "text": "컵 수 X = [1, 2, 3, 4]. 모델은 nn.Linear(1, 1)과 같은 직선 하나: 예측 = w × 컵 + b. 처음에는 w = 0, b = 0."
+        },
+        {
+          "label": "출력",
+          "text": "물이 끓는 시간(분) Y = [3, 5, 7, 9]. 정답 규칙은 2 × 컵 + 1이라서, 학습이 잘되면 w → 2, b → 1로 다가간다. 손실은 MSE(오차 제곱의 평균)."
+        },
+        {
+          "label": "작은 값으로 확인",
+          "text": "첫 바퀴: 예측이 모두 0이라 손실 = (9 + 25 + 49 + 81) / 4 = 41. w의 기울기 = 2 × (0 − y) × x를 4건 평균 = −2 × (3 + 10 + 21 + 36) / 4 = −35, b의 기울기 = −2 × 24 / 4 = −12. 학습률 0.05로 고치면 w = 0 − 0.05 × (−35) = 1.75, b = 0.6."
+        },
+        {
+          "label": "이미 아는 것",
+          "text": "36일차 경사하강법(기울기 반대쪽으로 학습률만큼), 39일차 Keras Dense(1)·compile·fit, MSE, for와 zip, 리스트 append, 변수에 += 로 더해 가기."
+        }
+      ],
+      "predict": {
+        "question": "학습률 0.05로 40바퀴 돌린다. 각 바퀴의 첫 줄 zero_grad(기울기 통 비우기)를 빼면, 손실은 어떻게 될까?",
+        "options": [
+          "똑같이 0 근처로 내려간다 — 비우든 말든 결과는 같다",
+          "조금 느릴 뿐 결국 0 근처로 내려간다",
+          "2바퀴까지는 같지만 3바퀴부터 다시 커져서, 0 근처와 50 사이를 계속 출렁인다",
+          "첫 바퀴부터 오류가 나서 멈춘다"
+        ],
+        "answer": 2,
+        "why": "backward는 기울기를 통에 ‘더한다’. 비우지 않으면 2바퀴째 기울기 = 1바퀴 기울기 + 2바퀴 기울기가 되어, 이미 정답 근처(w 2.04)까지 왔는데도 첫 바퀴의 큰 기울기(−35)가 남아 w를 3.79까지 밀어 버린다. 지나친 뒤에는 반대 방향 기울기가 쌓여 예전 것을 상쇄할 때까지 한참 걸리니, 손실이 줄었다 늘었다를 되풀이한다. 오류는 나지 않는다 — 그래서 더 찾기 어려운 실수다.",
+        "table": [
+          [
+            "바퀴(에폭)",
+            "zero_grad O 손실",
+            "zero_grad X 손실"
+          ],
+          [
+            "1",
+            "41.00",
+            "41.00"
+          ],
+          [
+            "2",
+            "1.13",
+            "1.13"
+          ],
+          [
+            "3",
+            "0.04",
+            "26.76"
+          ],
+          [
+            "4",
+            "0.01",
+            "50.15"
+          ],
+          [
+            "10",
+            "0.01",
+            "43.60"
+          ],
+          [
+            "40",
+            "0.00",
+            "49.48"
+          ]
+        ]
+      },
+      "change": {
+        "desc": "조건 하나만 바꾼다: 통 비우기는 그대로 하되, 4건을 한 번에 넣지 않고 두 묶음 [1, 2]·[3, 4]로 나눠 backward를 두 번 한 뒤 step은 한 번만 한다(기울기를 일부러 쌓기).",
+        "steps": [
+          "묶음 A [1, 2]만 backward: 통 gw = −2 × (1×3 + 2×5) / 4 = −6.5, gb = −2 × (3 + 5) / 4 = −4.",
+          "비우지 않고 묶음 B [3, 4]도 backward: gw = −6.5 + (−2 × (3×7 + 4×9) / 4) = −6.5 − 28.5 = −35, gb = −4 − 8 = −12. 4건을 한 번에 넣은 첫 바퀴 기울기와 똑같다.",
+          "이제 step 한 번 → w = 1.75, b = 0.6(한 번에 넣었을 때와 같음). 그다음 zero_grad로 비우고 다음 바퀴로 간다."
+        ],
+        "takeaway": "PyTorch가 기울기를 덮어쓰지 않고 더하는 건 버그가 아니라 기능이다. 데이터가 커서 한 번에 못 넣을 때 여러 묶음의 기울기를 모아 한 번에 고칠 수 있다(기울기 누적). 대신 ‘언제 비울지’는 내 책임이라서, 평범한 학습에서는 매 바퀴 맨 앞에 optimizer.zero_grad()를 둔다."
+      },
+      "code": {
+        "snippet": "# 컵 수 → 물이 끓는 시간(분). 정답 규칙은 2 × 컵 + 1\nX = [1, 2, 3, 4]\nY = [3, 5, 7, 9]\n\ndef train(epochs, lr, zero_grad):\n    w, b = 0.0, 0.0                    # 가중치·편향 (nn.Linear(1, 1)의 두 숫자)\n    gw, gb = 0.0, 0.0                  # 기울기 통 (PyTorch의 .grad)\n    losses = []\n    for epoch in range(epochs):\n        if zero_grad:\n            gw, gb = 0.0, 0.0          # ① optimizer.zero_grad(): 통 비우기\n        preds = []\n        for x in X:\n            preds.append(w * x + b)    # ② pred = model(X): 예측\n        loss = 0\n        for p, y in zip(preds, Y):\n            loss += (p - y) ** 2\n        loss = loss / len(X)           # ③ loss = criterion(pred, y): MSE\n        for p, x, y in zip(preds, X, Y):\n            gw += 2 * (p - y) * x / len(X)   # ④ loss.backward(): 기울기를 통에 '더한다'\n            gb += 2 * (p - y) / len(X)\n        w -= lr * gw                   # ⑤ optimizer.step(): 통에 든 만큼 고치기\n        b -= lr * gb\n        losses.append(loss)\n    return w, b, losses\n\nfor zg in [True, False]:\n    w, b, losses = train(40, 0.05, zg)\n    print(\"zero_grad\", \"O\" if zg else \"X\", \"| 손실\", [round(losses[e], 2) for e in [0, 1, 2, 3, 39]], f\"| w {w:.2f}, b {b:.2f}\")\n# zero_grad O | 손실 [41.0, 1.13, 0.04, 0.01, 0.0] | w 2.05, b 0.84\n# zero_grad X | 손실 [41.0, 1.13, 26.76, 50.15, 49.48] | w 0.28, b 0.34\n",
+        "walk": [
+          "w, b 두 숫자가 nn.Linear(1, 1)의 가중치·편향이다. gw, gb는 PyTorch가 w.grad·b.grad에 보관하는 ‘기울기 통’을 변수 두 개로 흉내 낸 것이다.",
+          "① if zero_grad: 통을 0으로 비운다 — optimizer.zero_grad(). ② preds에 w * x + b를 모은다 — pred = model(X). ③ 오차 제곱의 평균 — loss = criterion(pred, y), criterion = nn.MSELoss().",
+          "④ gw += …: 오차 × 입력의 평균을 통에 ‘더한다’ — loss.backward(). 실제 PyTorch는 이 미분을 자동으로 해 준다(자동 미분). ⑤ w -= lr * gw: 통에 든 기울기만큼 고친다 — optimizer.step(). 여기서는 가장 단순한 경사하강법(SGD)이고, 수업의 Adam은 고치는 폭을 스스로 조절하는 더 똑똑한 step이다.",
+          "losses.append(loss)는 Keras의 history 대신 손실을 직접 모으는 줄이다. PyTorch에서는 loss가 텐서라서 loss.item()으로 숫자만 꺼내 담는다.",
+          "zip(preds, Y)는 두 리스트를 같은 순서끼리 짝지어 (p, y)를 하나씩 꺼내 준다. [round(losses[e], 2) for e in [0, 1, 2, 3, 39]]는 1·2·3·4·40번째 손실만 골라 소수 둘째 자리로 반올림한 리스트다."
+        ]
+      },
+      "exercise": {
+        "prompt": "zero_grad를 하는 학습을 200바퀴 돌리면서 손실을 loss_list에 모아라. 첫 손실과 마지막 손실을 소수 넷째 자리로, 그리고 학습이 끝난 w, b로 5컵·10컵의 끓는 시간을 소수 둘째 자리로 출력하라. → 손실 41.0000 → 0.0000, 5컵 → 11.01분, 10컵 → 21.03분.",
+        "hints": [
+          "for epoch in range(200): 안의 첫 줄에서 gw, gb = 0.0, 0.0으로 비운다.",
+          "손실을 다 계산한 뒤 loss_list.append(loss). 첫 손실은 loss_list[0], 마지막은 loss_list[-1].",
+          "예측만 할 때는 통(gw, gb)을 건드리지 않고 w * cups + b만 계산한다 — PyTorch의 with torch.no_grad(): 블록이 하는 일이다."
+        ],
+        "answer": "X = [1, 2, 3, 4]\nY = [3, 5, 7, 9]\n\nw, b = 0.0, 0.0\nlr = 0.05\nloss_list = []                         # Keras의 history 대신 직접 모으는 리스트\nfor epoch in range(200):\n    gw, gb = 0.0, 0.0                  # zero_grad\n    preds = [w * x + b for x in X]     # 예측\n    loss = 0\n    for p, y in zip(preds, Y):\n        loss += (p - y) ** 2\n    loss = loss / len(X)               # MSE\n    for p, x, y in zip(preds, X, Y):   # backward\n        gw += 2 * (p - y) * x / len(X)\n        gb += 2 * (p - y) / len(X)\n    w -= lr * gw                       # step\n    b -= lr * gb\n    loss_list.append(loss)             # loss.item()처럼 숫자만 담는다\n\nprint(f\"손실 {loss_list[0]:.4f} → {loss_list[-1]:.4f}\")\nfor cups in [5, 10]:                   # 새 입력: 예측만 (with torch.no_grad()와 같은 자리)\n    print(f\"{cups}컵 → {w * cups + b:.2f}분\")\n# 손실 41.0000 → 0.0000\n# 5컵 → 11.01분\n# 10컵 → 21.03분\n",
+        "answer_explain": "200바퀴면 w ≈ 2.005, b ≈ 0.986으로 정답(2, 1)에 거의 닿아 손실이 0.0000으로 보인다. 5컵 예측 11.01분은 정답 11분과 0.01분 차이다. 10컵은 학습 데이터(1~4컵)보다 훨씬 바깥이라 오차가 0.01분에서 0.03분으로 커졌다 — 직선 모델은 바깥으로 갈수록 기울기 오차가 그대로 쌓인다."
+      },
+      "deep": [
+        "Keras ↔ PyTorch 짝: Sequential([Input((2,)), Dense(1)]) ↔ nn.Linear(2, 1) · compile(optimizer=Adam(0.01), loss=\"mse\") ↔ criterion = nn.MSELoss(), optimizer = torch.optim.Adam(model.parameters(), lr=0.01) · fit(X, y, epochs=2000) ↔ for 반복문 안의 다섯 줄. PyTorch는 길지만 ‘불량을 놓치면 벌점 5배’처럼 손실 계산을 마음대로 바꾸기 쉽다.",
+        "정답도 2차원: 예측 model(X)의 모양은 (건수, 1)이다. 정답을 data[:, -1]로 꺼내면 (건수,) 1차원이 되어 MSELoss가 모양을 억지로 맞추다(브로드캐스팅) 엉뚱한 손실을 낸다. data[:, -1:]처럼 범위로 꺼내면 (건수, 1)이 유지된다. 리스트로 비유하면 [3, 5, 7]과 [[3], [5], [7]]의 차이다.",
+        "detach()와 torch.no_grad(): 학습 중 예측 텐서에는 ‘어떻게 계산됐는지’ 기록(grad_fn)이 붙어 있어서 바로 NumPy·sklearn(r2_score)·DataFrame에 넣으면 오류가 난다. pred.detach()는 기록을 뗀 복사본, with torch.no_grad(): 블록은 그 안의 계산 전체에서 기록을 끈다. 테스트 손실을 매 에폭 잴 때나 새 데이터를 예측할 때는 no_grad 안에서 한다 — 기울기 통을 건드리지 않고 메모리도 아낀다.",
+        "저장과 불러오기: torch.save(model.state_dict(), \"파일.pt\")는 구조가 아니라 가중치 숫자만 저장한다. 불러올 때는 같은 구조를 먼저 만들고(model = nn.Linear(2, 1)) model.load_state_dict(torch.load(\"파일.pt\"))로 숫자를 채운다. Keras의 .keras 파일(구조 + 가중치)과 다른 점이다.",
+        "직선으로 안 되는 데이터: 수면 시간이 늘수록 집중력이 오르다가 일정 시간을 넘으면 다시 떨어지는 ‘산 모양’은 nn.Linear 하나(직선)로는 맞출 수 없다. nn.Sequential(nn.Linear(1, 16), nn.ReLU(), nn.Linear(16, 16), nn.ReLU(), nn.Linear(16, 1))처럼 은닉층과 ReLU를 넣으면 꺾인 직선 여러 개를 이어 곡선을 만든다(35일차 순전파, 39일차 ReLU).",
+        "nn.BatchNorm1d(특징 수)를 맨 앞에 두면 입력을 평균 0·표준편차 1로 맞춘다(Keras Normalization 층과 같은 생각). 이 층은 학습 때와 예측 때 동작이 달라서 model.train()(학습 데이터로 평균을 잼) / model.eval()(재 둔 평균을 그대로 씀)으로 모드를 꼭 바꿔야 한다 — 전처리의 fit_transform / transform과 같은 구분이다."
+      ],
+      "fig": {
+        "type": "line",
+        "title": "zero_grad를 빼먹으면: 기울기가 쌓여 손실이 내려가지 않고 0 근처와 50 사이를 출렁인다 (학습률 0.05, 처음 10에폭)",
+        "xlabel": "에폭(4건을 다 보고 고친 횟수)",
+        "ylabel": "평균 손실(MSE)",
+        "points": [
+          [
+            1,
+            41.0
+          ],
+          [
+            2,
+            1.1
+          ],
+          [
+            3,
+            26.8
+          ],
+          [
+            4,
+            50.2
+          ],
+          [
+            5,
+            9.5
+          ],
+          [
+            6,
+            12.2
+          ],
+          [
+            7,
+            51.1
+          ],
+          [
+            8,
+            23.4
+          ],
+          [
+            9,
+            2.3
+          ],
+          [
+            10,
+            43.6
+          ]
+        ]
+      }
+    },
+    {
       "id": "2026-12-24-ml-41-color-cnn",
       "date": "2026-12-24",
       "topic": "딥러닝 · 컬러 사진(32×32×3) CNN 다중 분류 — Rescaling(1/255), Conv2D 16→32→64 쌓기, EarlyStopping, 인덱스로 학습/검증/테스트 3분할(stratify), 모델·데이터(npz)·학습 이력(csv) 저장, 컬러 교통표지판 4종 분류와 확률이 낮으면 ‘판단 보류’, 어두운 사진에서의 예측 변화",

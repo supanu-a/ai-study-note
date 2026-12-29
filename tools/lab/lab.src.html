@@ -1506,6 +1506,49 @@ EX.push({id: '2026-12-28-ml-42-pytorch-loop', g: 3, day: '42일차', t: 'PyTorch
       `<p><b>지금 결과:</b> ${s.ep}에폭 손실 <b>${r.last.toFixed(4)}</b>, 직선 w ${r.w.toFixed(3)} · b ${r.b.toFixed(3)}. ${r.zg ? '매 에폭 통을 비우니, 지금 위치에서 잰 기울기만큼만 고쳐요. 정답에 가까워질수록 기울기가 작아져 조금씩 고치다 멈춰요.' : '통을 비우지 않으면 ④가 지난 에폭들의 기울기 위에 새 기울기를 계속 더해요. 이미 정답을 지나쳤는데도 예전의 큰 기울기가 남아 있어 같은 방향으로 더 밀고, 반대로 쌓일 때까지 한참 걸려요. 그래서 손실이 0 근처와 50 사이를 출렁여요.'}</p>` +
       `<p><b>왜 PyTorch는 기울기를 ‘더할까’?</b> 일부러 쌓아 쓰는 경우가 있어서예요. 데이터가 커서 한 번에 못 넣을 때 묶음 두세 개를 차례로 backward한 뒤 step을 한 번 하면, 큰 묶음 하나로 한 것과 같아요. 대신 step 뒤에는 반드시 zero_grad로 비워야 해요.</p>` +
       `<p>예측만 할 때(새 컵 수 넣기)는 <code>model.eval()</code> 후 <code>with torch.no_grad():</code> 안에서 <code>model(new_X)</code>를 불러요 — 기울기를 기록하지 않아 빠르고, 결과를 바로 <code>.numpy()</code>로 바꿀 수 있어요. 학습 중 손실을 리스트에 담을 때는 <code>loss.item()</code>으로 숫자만 꺼내요.</p>`; }});
+
+/* ---------- 43일차: PyTorch 분류 — 손실은 점수를 받는다, softmax를 두 번 걸면 벌점이 멈춘다 ---------- */
+const N43 = ['사과', '배', '귤'];
+function sm43(xs) { const exps = []; for (const x of xs) exps.push(Math.exp(x)); let total = 0; for (const e of exps) total += e; return exps.map(e => e / total); }
+function ceRun(s) {                       // Python 코드와 같은 순서로 계산한다
+  const scores = [s.a, s.b, s.c], twice = s.sm === '두 번', ans = N43.indexOf(s.ans);
+  let probs = sm43(scores); if (twice) probs = sm43(probs);
+  const loss = -Math.log(probs[ans]), pick = scores.indexOf(Math.max(...scores));
+  return {scores, twice, ans, probs, loss, pick, ok: pick === ans, floor: twice ? -Math.log(Math.E / (Math.E + 2)) : 0};
+}
+EX.push({id: '2026-12-29-ml-43-pytorch-classify', g: 3, day: '43일차', t: 'PyTorch 분류: 손실은 점수를 받는다 — softmax를 두 번 걸면 벌점이 0.55에서 멈춘다',
+  q: '모델이 사과·배·귤에 점수를 낸다. CrossEntropyLoss는 점수를 확률로 바꿔 정답 칸에 −log를 씌운다. 모델 끝에 softmax를 또 넣으면 벌점은 어떻게 될까?', hint: 'softmax 한 번 · 정답 사과에서 사과 점수를 0 → 2 → 4로, 배·귤을 −2로 내려 보세요. 벌점이 1.10 → 0.0049까지 내려가요. 그다음 softmax를 두 번으로 바꿔 보세요. 같은 점수인데 벌점이 0.55 아래로 내려가지 않아요.',
+  controls: [{k: 'a', type: 'range', label: '사과 점수', min: -2, max: 4, step: 1, def: 2},
+             {k: 'b', type: 'range', label: '배 점수', min: -2, max: 4, step: 1, def: 0},
+             {k: 'c', type: 'range', label: '귤 점수', min: -2, max: 4, step: 1, def: 0},
+             {k: 'ans', type: 'choice', label: '정답 (칸 번호 하나)', def: '사과', options: [['사과', '0 사과'], ['배', '1 배'], ['귤', '2 귤']]},
+             {k: 'sm', type: 'choice', label: 'softmax 횟수', def: '한 번', options: [['한 번', '한 번 — 손실 안에서만'], ['두 번', '두 번 — 모델 끝 nn.Softmax + 손실']]}],
+  viz(s) { const r = ceRun(s), T = 46, BX = 210, BW = 300;
+    let g = `<text x="16" y="26" fill="#fff" font-size="13">점수(logit)</text><text x="${BX}" y="26" fill="#fff" font-size="13">${r.twice ? 'softmax 두 번 뒤 확률' : 'softmax 확률'}</text>`;
+    N43.forEach((name, i) => { const y = T + i * 58, p = r.probs[i], col = ['#ff4fd8', '#7cff6b', '#ffe600'][i], isA = i === r.ans;
+      g += `<text x="16" y="${y + 18}" fill="#fff" font-size="14" font-weight="${isA ? 700 : 400}">${i} ${name}${isA ? ' ← 정답' : ''}</text><text x="16" y="${y + 38}" fill="#fff" font-size="12">점수 ${r.scores[i]}</text>`;
+      g += `<rect x="${BX}" y="${y}" width="${BW}" height="26" fill="#000" stroke="${isA ? '#00e5ff' : '#fff'}" stroke-width="${isA ? 2 : 1}"/><rect x="${BX}" y="${y}" width="${(p * BW).toFixed(1)}" height="26" fill="${col}"/>`;
+      g += `<text x="${BX + BW + 8}" y="${y + 18}" fill="#fff" font-size="13" font-weight="700">${(p * 100).toFixed(1)}%</text>`; });
+    const LY = T + 3 * 58 + 22, LW = 400, lmax = 3, lx = v => 16 + Math.min(v, lmax) / lmax * LW;
+    g += `<text x="16" y="${LY}" fill="#fff" font-size="13">벌점 −log(정답 칸 확률) = <tspan fill="#00e5ff" font-weight="700">${r.loss.toFixed(4)}</tspan></text>`;
+    g += `<rect x="16" y="${LY + 10}" width="${LW}" height="20" fill="#000" stroke="#fff"/><rect x="16" y="${LY + 10}" width="${(lx(r.loss) - 16).toFixed(1)}" height="20" fill="#00e5ff"/>`;
+    if (r.twice) g += `<line x1="${lx(r.floor).toFixed(1)}" y1="${LY + 4}" x2="${lx(r.floor).toFixed(1)}" y2="${LY + 36}" stroke="#ff4fd8" stroke-width="2" stroke-dasharray="5 4"/><text x="${lx(r.floor).toFixed(1)}" y="${LY + 52}" fill="#ff4fd8" font-size="12" text-anchor="middle">두 번이면 0.5514 아래로 못 감</text>`;
+    g += `<text x="${16 + LW + 10}" y="${LY + 25}" fill="#fff" font-size="12">0 ~ 3</text>`;
+    return svg(300, g, `점수 사과 ${s.a}, 배 ${s.b}, 귤 ${s.c}, 정답 ${s.ans}, softmax ${s.sm}의 벌점 ${r.loss.toFixed(4)}`); },
+  stats(s) { const r = ceRun(s);
+    return [['벌점(CrossEntropy)', r.loss.toFixed(4), 1], ['정답 칸 확률', (r.probs[r.ans] * 100).toFixed(1) + '%'], ['예측 (argmax)', `${N43[r.pick]} ${r.ok ? '— 맞음' : '— 틀림'}`], ['내려갈 수 있는 가장 낮은 벌점', r.twice ? '0.5514' : '0 (점수를 키울수록)']]; },
+  code: s => [`»scores = [${s.a}, ${s.b}, ${s.c}]            # 모델 마지막 층이 낸 점수 [사과, 배, 귤]`, `»answer = ${N43.indexOf(s.ans)}                     # 정답 칸 번호 (0 사과, 1 배, 2 귤)`, `»twice = ${s.sm === '두 번' ? 'True' : 'False'}                  # 모델 끝에 nn.Softmax를 또 넣었나`, '',
+    'import math', '', 'names = ["사과", "배", "귤"]', '',
+    'def softmax(xs):                  # 점수 → 확률 (합 1)', '    exps = []', '    for x in xs:', '        exps.append(math.exp(x))', '    total = sum(exps)', '    return [e / total for e in exps]', '',
+    'probs = softmax(scores)           # CrossEntropyLoss 안의 softmax', 'if twice:', '    probs = softmax(probs)        # 이미 확률인데 한 번 더', 'for name, p in zip(names, probs):', '    print(f"{name} {p * 100:.1f}%")', '',
+    'loss = -math.log(probs[answer])   # 정답 칸 확률에 -log', 'pick = scores.index(max(scores))  # torch.argmax(scores, dim=1)', 'print("예측:", names[pick], "| 정답:", names[answer])', 'print(f"벌점 {loss:.4f}")'],
+  out(s) { const r = ceRun(s);
+    return [...N43.map((n, i) => `${n} ${(r.probs[i] * 100).toFixed(1)}%`), `예측: ${N43[r.pick]} | 정답: ${N43[r.ans]}`, `벌점 ${r.loss.toFixed(4)}`].join('\n'); },
+  why(s) { const r = ceRun(s);
+    return `<p><b>분류도 학습 5총사는 그대로.</b> 회귀와 달라지는 건 두 가지예요: 마지막 층이 종류 수만큼 점수를 내고(<code>nn.Linear(16, 3)</code>), 손실이 <code>nn.CrossEntropyLoss()</code>예요. 이 손실은 점수를 받아 안에서 softmax로 확률을 만들고, 정답 칸 확률에 −log를 씌워요. 정답은 [1, 0, 0] 같은 표가 아니라 칸 번호 하나라서 <code>torch.tensor(y, dtype=torch.long)</code>으로 만들어요.</p>` +
+      `<p><b>지금 결과:</b> 정답 ${N43[r.ans]} 칸 확률 ${(r.probs[r.ans] * 100).toFixed(1)}%, 벌점 <b>${r.loss.toFixed(4)}</b>. 예측은 ${N43[r.pick]}(${r.ok ? '맞음' : '틀림'}). ${r.twice ? '첫 softmax가 낸 0~1 사이 확률이 두 번째 softmax의 점수가 돼요. 점수 차이가 최대 1이라 정답 칸 확률은 e / (e + 2) = 57.6%를 넘지 못하고, 벌점은 0.5514에서 멈춰요. 오류도 안 나고 예측도 맞으니 놓치기 쉬운 실수예요.' : (r.ok ? '정답 칸 점수가 다른 칸보다 클수록 확률이 1에 가까워지고 벌점은 0으로 내려가요.' : '틀린 칸에 점수를 더 주면 정답 칸 확률이 작아져 벌점이 커져요. 자신 있게 틀릴수록 벌점이 가파르게 올라가요.')}</p>` +
+      `<p><b>그래서 PyTorch에서는 모델 끝에 nn.Softmax를 넣지 않아요.</b> Keras는 <code>Dense(3, activation="softmax")</code>로 확률을 내고 손실이 확률을 받지만, PyTorch 손실은 점수를 받아요. 확률을 보고 싶을 때만 모델 밖에서 <code>torch.softmax(scores, dim=1)</code>를 불러요. 예측 칸은 softmax가 순서를 바꾸지 않으니 점수에서 바로 <code>torch.argmax</code>로 골라요.</p>` +
+      `<p><b>종류가 둘이면</b> 출력 1칸 + <code>nn.BCEWithLogitsLoss()</code>도 돼요. 이것도 점수를 받아 안에서 sigmoid를 하고, 정답은 (건수, 1) 모양의 실수로 줘요. 예측은 <code>torch.sigmoid(score) >= 0.5</code> — 점수가 0 이상이면 1과 같아요.</p>`; }});
 /* ======================================================================
    화면
    ====================================================================== */

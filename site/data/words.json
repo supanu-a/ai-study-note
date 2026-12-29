@@ -1602,6 +1602,51 @@
    "code": "data = [[1, 3], [2, 5], [3, 7]]\nprint([row[-1] for row in data], [row[-1:] for row in data])",
    "out": "[3, 5, 7] [[3], [5], [7]]",
    "day": 42
+  },
+  {
+   "g": "머신러닝",
+   "w": "nn.CrossEntropyLoss",
+   "say": "크로스 엔트로피 로스 · 여러 종류 분류 손실",
+   "mean": "PyTorch의 여러 종류 분류용 손실. 모델이 낸 점수를 안에서 softmax로 확률로 바꾸고, 정답 칸 확률에 −log를 씌운다. 정답 칸 확률이 1에 가까울수록 0에 가깝다.",
+   "code": "import math\nprobs = [0.787, 0.1065, 0.1065]\nprint(round(-math.log(probs[0]), 4), round(-math.log(1 / 3), 4))",
+   "out": "0.2395 1.0986",
+   "day": 43
+  },
+  {
+   "g": "머신러닝",
+   "w": "logit (점수)",
+   "say": "로짓 · softmax 전의 날것 점수",
+   "mean": "분류 모델 마지막 층이 내는, 아직 확률로 바꾸지 않은 점수. 음수도 되고 합이 1이 아니다. PyTorch 분류 손실은 이 점수를 그대로 받으므로 모델 끝에 nn.Softmax를 넣지 않는다.",
+   "code": "scores = [2.0, -1.0, 0.5]\nprint(scores.index(max(scores)), sum(scores))",
+   "out": "0 1.5",
+   "day": 43
+  },
+  {
+   "g": "머신러닝",
+   "w": "nn.BCEWithLogitsLoss",
+   "say": "비씨이 위드 로짓 로스 · 이진 분류 손실",
+   "mean": "출력 1칸 점수를 받아 안에서 sigmoid로 ‘1일 확률’ p를 만든 뒤, 정답이 1이면 −log(p), 0이면 −log(1 − p)를 벌점으로 준다. 정답은 (건수, 1) 모양의 실수로 준다.",
+   "code": "import math\np = 1 / (1 + math.exp(-0.5))\nprint(round(p, 4), round(-math.log(1 - p), 4))",
+   "out": "0.6225 0.9741",
+   "day": 43
+  },
+  {
+   "g": "머신러닝",
+   "w": "dtype=torch.long (정수 정답)",
+   "say": "롱 · 64비트 정수",
+   "mean": "CrossEntropyLoss에 주는 정답은 [1, 0, 0] 같은 표가 아니라 칸 번호 정수 하나씩이다. 그래서 정답 텐서를 torch.tensor(y, dtype=torch.long)로 만들고 1차원으로 둔다.",
+   "code": "y = [0, 2, 1]\nprint([int(v) for v in y], len(y))",
+   "out": "[0, 2, 1] 3",
+   "day": 43
+  },
+  {
+   "g": "머신러닝",
+   "w": "nn.Conv2d / nn.MaxPool2d",
+   "say": "콘브 투디 · 맥스풀 투디",
+   "mean": "PyTorch의 합성곱 층과 최대 풀링 층. nn.Conv2d(들어오는 채널, 필터 수, 크기, padding=1)처럼 들어오는 채널 수를 직접 적고, ReLU는 nn.ReLU()로 따로 둔다. 이미지 모양은 (건수, 채널, 세로, 가로).",
+   "code": "size = 8 // 2\nprint(size, 32 * size * size)",
+   "out": "4 512",
+   "day": 43
   }
  ]
 }

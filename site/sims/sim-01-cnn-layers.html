@@ -107,7 +107,7 @@ kbd{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line2);borde
 /* ── 흐름도 ───────────────────────────── */
 .flowpanel{padding-bottom:10px}
 .flowscroll{overflow-x:auto;overflow-y:hidden;padding:8px 2px 12px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;-webkit-overflow-scrolling:touch}
-.flowinner{display:flex;align-items:stretch;position:relative;width:max-content;padding:4px 2px 2px}
+.flowinner{display:flex;align-items:stretch;justify-content:center;position:relative;width:max-content;min-width:100%;padding:4px 2px 2px}
 .node{position:relative;flex:0 0 auto;width:128px;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:8px 8px 8px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2);text-align:left;min-height:190px;transition:border-color .15s,box-shadow .15s,transform .15s,background .15s}
 .node:hover{border-color:var(--y)}
 .node.active{border-color:var(--y);box-shadow:0 0 0 1px var(--y),0 0 24px rgba(255,230,0,.30);background:#0f0d00;transform:translateY(-3px)}

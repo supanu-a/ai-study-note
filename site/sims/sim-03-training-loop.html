@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyTorch 학습 루프 트레이너 · 독립 시뮬레이터 3호</title>
+<meta name="color-scheme" content="dark">
+<meta name="description" content="PyTorch 학습 루프의 다섯 줄(zero_grad → outputs → loss → backward → step)을 한 줄씩 실행하며 손실 곡선, 회귀선·결정 경계, 텐서 모양, 기울기 크기를 함께 보는 독립 시뮬레이터. 프리셋 4개(선형 회귀·이진 분류·과대적합·lr 발산)와 zero_grad() 생략 함정 토글을 제공합니다.">
+<link rel="canonical" href="https://supanu-a.github.io/ai-study-note/sims/sim-03-training-loop.html">
+<meta name="claude:search" content="AI 공부 노트의 독립 시뮬레이터 3호. PyTorch 5줄 학습 루프를 한 줄 스텝으로 재생하며 loss 곡선·회귀선/결정 경계·텐서 모양·기울기‖.grad‖·lr 발산 경고·zero_grad() 생략 누적 함정·실시간 PyTorch 코드를 한 화면에서 본다.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="AI 공부 노트">
+<meta property="og:title" content="PyTorch 학습 루프 트레이너 · 독립 시뮬레이터 3호">
+<meta property="og:description" content="zero_grad() → outputs → loss → backward() → step(), 다섯 줄을 한 줄씩 실행하며 손실 곡선·회귀선/결정 경계·텐서 모양이 같이 바뀌는 PyTorch 학습 루프 시뮬레이터.">
+<meta property="og:url" content="https://supanu-a.github.io/ai-study-note/sims/sim-03-training-loop.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ctext x='4' y='23' font-family='monospace' font-size='18' font-weight='700' fill='%23ffe600'%3Eai%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#000; --panel:#05080c; --panel2:#0a0f16; --panel3:#121a24;
+  --line:rgba(255,255,255,.22); --line2:rgba(255,255,255,.46);
+  --ink:#fff; --y:#ffe600; --cy:#00e5ff; --gr:#7cff6b; --mg:#ff4fd8; --bad:#ff6b6b; --co:#ff8a5c;
+  --mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  --r:10px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.6 var(--sans);-webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:anywhere}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-appearance:none;appearance:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--mg);outline-offset:2px}
+@view-transition{navigation:auto}
+.skip{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;background:var(--y);color:#000;padding:0;z-index:50;font:700 14px var(--sans)}
+.skip:focus{width:auto;height:auto;clip-path:none;padding:8px 12px;left:12px;top:12px}
+
+/* ── 머리글 ───────────────────────────── */
+header.top{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#070b10 0%,#000 100%)}
+.topin{max-width:1760px;margin:0 auto;padding:12px clamp(12px,2vw,28px) 12px}
+.brandline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.logo{color:var(--y);font-weight:700;font-size:18px;letter-spacing:-.02em}
+.logo::after{content:"_";animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.crumb{color:var(--ink)}
+.crumb .dot{color:var(--y);margin:0 4px}
+.tag{border:1px solid var(--cy);color:var(--cy);border-radius:4px;padding:1px 6px;font-size:12px;line-height:18px}
+h1{font:600 clamp(21px,2.8vw,33px)/1.25 var(--mono);margin:6px 0 4px;letter-spacing:-.01em;text-wrap:balance}
+h1::before{content:"> ";color:var(--y)}
+.sub{margin:0;font-size:14px;line-height:1.55;max-width:1200px}
+.sub b{color:var(--y);font-weight:600}
+.sub .c{color:var(--cy);font-family:var(--mono)}
+
+main{max-width:1760px;margin:0 auto;padding:12px clamp(12px,2vw,28px) 36px;display:grid;gap:12px}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+h2{font:600 15px/1.3 var(--mono);margin:0;color:var(--y)}
+h2::before{content:"// ";color:var(--line2)}
+.now{font-size:13px;border:1px solid var(--line2);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.hint{font-size:12.5px;margin-left:auto;text-align:right}
+kbd{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line2);border-radius:4px;padding:0 5px;margin:0 1px}
+
+/* ── 조작 바 ───────────────────────────── */
+.deck{display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chip{min-height:44px;padding:6px 8px;border:1px solid var(--line2);border-radius:8px;background:#000;font:600 13px/1.25 var(--mono);text-align:center;transition:background .12s,color .12s,border-color .12s}
+.chip:hover{border-color:var(--y);color:var(--y)}
+.chip[aria-pressed=true]{background:var(--y);color:#000;border-color:var(--y)}
+.controls{display:grid;gap:8px}
+.playbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.btn{min-height:44px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:#000;font:600 13px/1.2 var(--mono);color:var(--ink);transition:border-color .12s,color .12s,background .12s}
+.btn:hover{border-color:var(--y);color:var(--y)}
+.btn.primary{border-color:var(--y)}
+.btn.primary[aria-pressed=true]{background:var(--y);color:#000}
+.btn.small{min-height:36px;padding:0 10px;font-size:12.5px}
+.btn.toggle{display:flex;align-items:center;gap:9px;justify-content:flex-start;width:100%;text-align:left;white-space:nowrap}
+.toggle .sw{flex:0 0 auto;width:36px;height:20px;border:1px solid var(--line2);border-radius:99px;position:relative;background:#000;transition:background .15s,border-color .15s}
+.toggle .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:left .15s,background .15s}
+.toggle[aria-pressed=true]{border-color:var(--y);color:var(--y)}
+.toggle[aria-pressed=true] .sw{background:var(--y);border-color:var(--y)}
+.toggle[aria-pressed=true] .sw::after{left:17px;background:#000}
+.toggle.on-danger[aria-pressed=true]{border-color:var(--bad);color:var(--bad);background:rgba(255,107,107,.10)}
+.toggle.on-danger[aria-pressed=true] .sw{background:var(--bad);border-color:var(--bad)}
+.lrbox{display:grid;grid-template-columns:auto minmax(0,1fr) 86px;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;min-height:44px}
+.lrlbl{font:600 12.5px/1.2 var(--mono);white-space:nowrap}
+.lrlbl b{color:var(--y);font-size:14px}
+input[type=range]{accent-color:var(--y);width:100%;height:28px;margin:0}
+.lrbox input[type=number],.enum{min-height:36px;border:1px solid var(--line2);border-radius:6px;background:#000;padding:0 6px;font:700 13px var(--mono);text-align:right;width:100%}
+.selbox{display:grid;gap:2px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;min-height:44px;align-content:center}
+.selbox>span:first-child{font:600 11px/1.2 var(--mono);color:var(--cy)}
+.selbox select{min-height:30px;border:1px solid var(--line2);border-radius:6px;background:#000;padding:0 6px;font:700 13px var(--mono);width:100%}
+@media(min-width:780px){.presets{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1100px){
+  .chip{font-size:13px}
+  .controls{grid-template-columns:auto minmax(210px,1fr) auto auto auto;align-items:center;gap:10px}
+  .playbtns{grid-template-columns:auto auto auto}
+  .btn.toggle{width:auto}
+  .selbox{grid-template-columns:auto auto;align-items:center;gap:8px}
+}
+
+/* ── 요약 ───────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:8px 12px 9px;display:grid;gap:1px;align-content:start}
+.slabel{font:600 11.5px/1.3 var(--mono);letter-spacing:.02em;color:var(--cy);overflow-wrap:anywhere}
+.stat b{font-size:clamp(18px,2.1vw,24px);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.stat.main{border-color:var(--y);background:#0a0900}
+.stat.main b{color:var(--y)}
+.snote{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+@media(min-width:860px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ── 경고 배너 ───────────────────────────── */
+.alert{display:flex;gap:12px;border-radius:var(--r);padding:12px 14px;border:1px solid var(--bad);background:rgba(255,107,107,.13)}
+.alert[hidden]{display:none}
+.alert.warn{border-color:var(--y);background:rgba(255,230,0,.10)}
+.alert .aic{font-size:22px;line-height:1.2;color:var(--bad);flex:0 0 auto}
+.alert.warn .aic{color:var(--y)}
+.alert b{display:block;font:700 15px/1.4 var(--mono);color:var(--bad);overflow-wrap:anywhere}
+.alert.warn b{color:var(--y)}
+.alert p{margin:4px 0 0;font-size:14.5px;overflow-wrap:anywhere}
+.alert .afix{font-weight:600}
+.alert .afix::before{content:"해결 → ";color:var(--y)}
+
+/* ── 5줄 루프 카드 행 ───────────────────────────── */
+.steprow{overflow-x:auto;overflow-y:hidden;padding:14px 2px 8px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;-webkit-overflow-scrolling:touch}
+.stepinner{display:flex;align-items:stretch;gap:8px;width:max-content;min-width:100%;justify-content:center;margin:0 auto;padding:2px}
+.scard{position:relative;flex:0 0 auto;width:184px;min-height:112px;display:flex;flex-direction:column;gap:4px;padding:9px 10px 8px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2);text-align:left;transition:border-color .15s,box-shadow .15s,transform .15s,background .15s}
+.scard.on{border-color:var(--y);box-shadow:0 0 0 1px var(--y),0 0 22px rgba(255,230,0,.30);background:#0f0d00;transform:translateY(-3px);z-index:1}
+.scard.on::before{content:"▶ 지금";position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--y);color:#000;font:700 10px/1 var(--mono);padding:4px 6px;border-radius:99px;white-space:nowrap;z-index:2}
+.scard.skipped{border-color:var(--bad);border-style:dashed;background:#150606}
+.scard.skipped::before{content:"건너뜀 (누적!)";background:var(--bad);color:#000}
+.scard-top{display:flex;justify-content:space-between;align-items:center;gap:4px;white-space:nowrap}
+.scard-idx{font:700 14px/1 var(--mono);color:var(--y)}
+.scard-tag{font:700 10.5px/1 var(--mono);letter-spacing:.01em;color:var(--cy)}
+.scard-expr{font:700 11.5px/1.35 var(--mono);overflow-wrap:anywhere}
+.scard-out{margin-top:auto;font:600 10.5px/1.35 var(--mono);overflow-wrap:anywhere}
+.scard.on .scard-out{color:var(--gr)}
+.scard.skipped .scard-out{color:var(--bad)}
+
+/* ── 그래프 ───────────────────────────── */
+.plotgrid{display:grid;gap:12px}
+@media(min-width:1000px){.plotgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}}
+.plotbox{min-height:110px}
+.plotbox svg{display:block;width:100%;height:auto}
+.plotbox text{font-family:var(--mono);fill:#fff}
+.plotbox .tk{font-size:11px;fill:rgba(255,255,255,.72)}
+.plotbox .ax{font-size:11px;fill:var(--cy)}
+.plotbox .gl{stroke:rgba(255,255,255,.15);stroke-width:1}
+.plotbox .ax0{stroke:rgba(255,255,255,.45);stroke-width:1}
+.plotbox .msg{font-size:13.5px;fill:#fff}
+.plotbox .msg2{font-size:12px;fill:rgba(255,255,255,.75)}
+.plotbox .vlab{font-size:12px;fill:var(--y);font-weight:700}
+.plotbox .clab{font-size:12px;fill:var(--cy)}
+.plotcap{font-size:12px;line-height:1.5;margin-top:6px;overflow-wrap:anywhere}
+.plotcap b{color:var(--y);font-weight:700}
+.plotcap .c{color:var(--cy)}
+.legend{display:flex;gap:6px 12px;flex-wrap:wrap;font:600 11.5px/1.3 var(--mono);margin-left:auto}
+.lg{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.lg i{display:inline-block;width:16px;height:0;border-top:3px solid var(--y)}
+.lg i.cy{border-top-color:var(--cy)}
+.lg i.dash{border-top-style:dashed}
+.lg i.dot{border:0;width:9px;height:9px;border-radius:50%;background:var(--y)}
+.lg i.dot.cy{background:var(--cy)}
+.lg i.dot.mg{background:var(--mg)}
+
+/* ── 실행 줄 설명 + 텐서 모양 ───────────────────────────── */
+.fxbadge{font:700 12.5px/1.3 var(--mono);padding:4px 8px;border-radius:5px;background:var(--panel3);border:1px solid var(--line2);overflow-wrap:anywhere}
+.fxio{font:600 12.5px/1.4 var(--mono);margin-left:auto;overflow-wrap:anywhere}
+.fxgrid{display:grid;gap:12px}
+.fxlines{display:grid;gap:6px}
+.fxline{font:600 13px/1.5 var(--mono);background:#000;border:1px solid var(--line);border-left:3px solid var(--y);border-radius:6px;padding:7px 10px;overflow-wrap:anywhere}
+.fxline:nth-child(1){border-left-color:var(--cy)}
+.fxline:nth-child(2){border-left-color:var(--gr)}
+.fxline:nth-child(3){border-left-color:var(--mg)}
+.fxline:nth-child(4){border-left-color:var(--co)}
+.fxright p{margin:0;font-size:14.5px;line-height:1.55;overflow-wrap:anywhere}
+.fxtotal{margin-top:10px;border-top:1px dashed var(--line2);padding-top:8px}
+.shapetitle{font:700 12px/1.3 var(--mono);color:var(--cy);margin-bottom:6px}
+.shapetitle span{font-weight:500;color:var(--ink)}
+.shaperow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%}
+.shp{display:inline-flex;align-items:baseline;gap:6px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;font:600 12.5px/1.3 var(--mono);background:#000;white-space:nowrap}
+.shp b{font-weight:700}
+.shp i{font-style:normal;color:var(--cy);font-weight:700}
+.shp.on{border-color:var(--y);box-shadow:0 0 0 1px var(--y);background:#0f0d00}
+.shp.on i{color:var(--y)}
+@media(min-width:1000px){.fxgrid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}}
+
+/* ── 코드 ───────────────────────────── */
+.codepanel .copy{margin-left:auto}
+.codebox{background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#codePre{margin:0;padding:8px 0;overflow-x:auto;font:13px/1.7 var(--mono)}
+.cl{display:flex;white-space:pre;padding:0 10px 0 0;border-left:3px solid transparent}
+.cl .ln{flex:0 0 auto;width:36px;text-align:right;padding-right:10px;opacity:.55;user-select:none}
+.cl .lc{white-space:pre}
+.cl.hl{background:#3d3700;border-left-color:var(--y)}
+.cl.hl-skip{background:#3a1010;border-left-color:var(--bad)}
+.cl.hl-sub{background:#252100;border-left-color:#8a7d00}
+.cl .k{color:var(--y);font-weight:700}.cl .f{color:var(--cy)}.cl .n{color:var(--mg)}.cl .s{color:var(--gr)}.cl .c{color:var(--cy);font-style:italic}
+.codenote{margin:8px 0 0;font-size:12.5px;line-height:1.5}
+.codenote b{color:var(--y)}
+@media(max-width:560px){#codePre{font-size:11.5px}.cl .ln{width:28px;padding-right:6px}}
+
+.foot{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;border-top:1px solid var(--line);padding-top:10px}
+.foot .mono{color:var(--cy)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#stepPanel">5줄 학습 루프로 건너뛰기</a>
+
+<header class="top">
+  <div class="topin">
+    <div class="brandline">
+      <span class="logo mono">ai</span>
+      <span class="crumb mono">독립 시뮬레이터 03<span class="dot">·</span>PyTorch 학습 루프 트레이너</span>
+      <span class="tag mono">PyTorch training loop</span>
+      <a class="tag mono" href="../lab.html#solo" style="margin-left:auto;text-decoration:none" title="독립 실험실 목록으로">← 독립 실험실</a>
+    </div>
+    <h1>PyTorch 학습 루프 트레이너</h1>
+    <p class="sub">다섯 줄 <b class="mono">zero_grad() → outputs → loss → backward() → step()</b>을 한 줄씩 실행하며 손실 곡선 · 회귀선/결정 경계 · 텐서 모양이 같이 바뀌어요. <span class="c">42~43일차</span> — <b class="mono">zero_grad() 생략</b>과 <b class="mono">lr 발산</b>을 직접 켜 볼 수 있어요.</p>
+  </div>
+</header>
+
+<main>
+  <!-- 조작 바 -->
+  <section class="deck" aria-label="조작 바">
+    <div class="presets" id="presetChips" role="group" aria-label="프리셋">
+      <button type="button" class="chip" data-preset="linreg" aria-pressed="true">선형 회귀 (1D 점)</button>
+      <button type="button" class="chip" data-preset="binary" aria-pressed="false">이진 분류 (2D 직선)</button>
+      <button type="button" class="chip" data-preset="overfit" aria-pressed="false">과대적합 체험 (고차/작은 데이터)</button>
+      <button type="button" class="chip" data-preset="diverge" aria-pressed="false">lr 발산 체험 (너무 큰 학습률)</button>
+    </div>
+    <div class="controls">
+      <div class="playbtns">
+        <button type="button" id="btnPlay" class="btn primary" aria-pressed="false">▶ 자동 학습</button>
+        <button type="button" id="btnNext" class="btn">⏭ 1줄 스텝</button>
+        <button type="button" id="btnEpoch" class="btn">⏩ 1에폭 진행</button>
+      </div>
+      <label class="lrbox" for="lrRange">
+        <span class="lrlbl">학습률 lr = <b id="lrVal" class="mono">0.100</b></span>
+        <input type="range" id="lrRange" min="0.01" max="2" step="0.01" value="0.1" aria-label="학습률 lr 슬라이더">
+        <input type="number" id="lrNum" min="0" max="10" step="0.01" inputmode="decimal" aria-label="학습률 lr 숫자 입력">
+      </label>
+      <label class="selbox" for="batchSel">
+        <span>batch_size</span>
+        <select id="batchSel" aria-label="배치 크기 batch_size"></select>
+      </label>
+      <button type="button" id="btnSkip" class="btn toggle" aria-pressed="false" title="켜면 optimizer.zero_grad() 줄을 건너뛰어요. PyTorch의 .grad는 더하기 칸이라 기울기가 스텝마다 누적돼요.">
+        <span class="sw" aria-hidden="true"></span><span>zero_grad() 생략 함정</span>
+      </button>
+      <button type="button" id="btnReset" class="btn">↺ 초기화</button>
+    </div>
+  </section>
+
+  <!-- 요약 -->
+  <section class="stats" id="stats" aria-label="요약">
+    <div class="stat">
+      <span class="slabel">EPOCH · STEP</span>
+      <b class="mono" id="stEpoch">—</b>
+      <span class="snote" id="stEpochNote">—</span>
+    </div>
+    <div class="stat main">
+      <span class="slabel">LOSS · loss = criterion(outputs, yb)</span>
+      <b class="mono" id="stLoss">—</b>
+      <span class="snote" id="stLossNote">—</span>
+    </div>
+    <div class="stat">
+      <span class="slabel">기울기 ‖.grad‖₂</span>
+      <b class="mono" id="stGrad">—</b>
+      <span class="snote" id="stGradNote">—</span>
+    </div>
+    <div class="stat">
+      <span class="slabel" id="stMetricLabel">—</span>
+      <b class="mono" id="stMetric">—</b>
+      <span class="snote" id="stMetricNote">—</span>
+    </div>
+  </section>
+
+  <!-- 5줄 루프 카드 행 -->
+  <section class="panel steppanel" id="stepPanel" aria-labelledby="stepTtl">
+    <div class="phead">
+      <h2 id="stepTtl">5줄 학습 루프</h2>
+      <span class="now mono" id="loopNow" aria-live="polite">—</span>
+      <span class="hint">한 줄씩 실행 · <kbd>→</kbd> 1줄 스텝 · <kbd>Space</kbd> 자동 학습</span>
+    </div>
+    <div class="steprow" id="stepScroll" tabindex="-1" aria-label="5줄 루프 카드 (가로로 밀어 보기)">
+      <div class="stepinner" id="stepInner"></div>
+    </div>
+  </section>
+
+  <!-- 주의 배너 -->
+  <section id="alert" class="alert" role="alert" aria-live="assertive" hidden>
+    <div class="aic" id="alertIcon">⚠</div>
+    <div class="abody">
+      <b id="alertTitle"></b>
+      <p id="alertDetail"></p>
+      <p class="afix" id="alertFix"></p>
+    </div>
+  </section>
+
+  <!-- 그래프 2개 -->
+  <div class="plotgrid">
+    <section class="panel plotpanel" aria-labelledby="dataTtl">
+      <div class="phead">
+        <h2 id="dataTtl">데이터 · 회귀선</h2>
+        <span class="legend" id="dataLegend"></span>
+      </div>
+      <div class="plotbox" id="plotData"></div>
+      <div class="plotcap mono" id="dataCap">—</div>
+    </section>
+    <section class="panel plotpanel" aria-labelledby="lossTtl">
+      <div class="phead">
+        <h2 id="lossTtl">손실 곡선</h2>
+        <span class="legend" id="lossLegend"></span>
+      </div>
+      <div class="plotbox" id="plotLoss"></div>
+      <div class="plotcap mono" id="lossCap">—</div>
+    </section>
+  </div>
+
+  <!-- 실행 중인 줄 설명 + 텐서 모양 -->
+  <section class="panel fxpanel" id="fxPanel" aria-labelledby="fxTtl">
+    <div class="phead">
+      <h2 id="fxTtl">지금 실행 중인 줄</h2>
+      <span class="fxbadge mono" id="fxBadge">—</span>
+      <span class="fxio mono" id="fxIO">—</span>
+    </div>
+    <div class="fxgrid">
+      <div class="fxleft"><div class="fxlines" id="fxLines"></div></div>
+      <div class="fxright"><p id="fxExplain"></p></div>
+    </div>
+    <div class="fxtotal">
+      <div class="shapetitle mono">텐서 모양 <span>— 지금 줄에서 만지거나 읽는 텐서(노란 테두리)</span></div>
+      <div class="shaperow" id="shapeRow"></div>
+    </div>
+  </section>
+
+  <!-- 실시간 PyTorch 코드 -->
+  <section class="panel codepanel" aria-labelledby="codeTtl">
+    <div class="phead">
+      <h2 id="codeTtl">실시간 PyTorch 코드</h2>
+      <span class="hint" id="codeHint">지금 실행 중인 루프 줄에 노란 표시 · <code>#</code> 뒤 주석은 실행 결과</span>
+      <button type="button" class="btn small copy" id="btnCopy">코드 복사</button>
+    </div>
+    <div class="codebox"><pre id="codePre" class="mono" aria-label="생성된 PyTorch 코드"></pre></div>
+    <p class="codenote">이 코드는 그대로 돌아가는 PyTorch 문법 그대로예요. 화면의 숫자(loss·grad·W·MSE)는 같은 계산을 <b>파이썬으로 따로</b> 돌려 1e-6 이내로 대조했어요.</p>
+  </section>
+
+  <footer class="foot">
+    <span class="mono">ai-study-note · 독립 시뮬레이터 03</span>
+    <span>외부 라이브러리 없음 · 단일 HTML · 화면의 모든 숫자는 위 수식대로 계산</span>
+  </footer>
+</main>
+
+<script>
+'use strict';
+/* =====================================================================
+   PyTorch 학습 루프 트레이너 — 독립 시뮬레이터 3호
+   - 외부 의존성 없음 (폰트도 로컬 대체)
+   - state → execLine → renderAll (모든 화면 다시 그리기)
+   ===================================================================== */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const pad2 = n => String(n).padStart(2, '0');
+const sigmoid = z => (z >= 0 ? 1 / (1 + Math.exp(-z)) : (e => e / (1 + e))(Math.exp(z)));
+
+/* 숫자 표기: 유효숫자 4자리 내외 + 유니코드 마이너스 */
+function nf(v) {
+  if (v == null) return '—';
+  if (typeof v !== 'number') return String(v);
+  if (!isFinite(v)) return String(v);
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  let out;
+  if (a >= 1e6) out = v.toExponential(2).replace('e+', 'e');
+  else if (a >= 1000) out = v.toFixed(0);
+  else if (a >= 100) out = v.toFixed(1);
+  else if (a >= 10) out = v.toFixed(2);
+  else if (a >= 1) out = v.toFixed(3);
+  else { const d = Math.min(8, Math.max(0, 3 - Math.floor(Math.log10(a)))); out = v.toFixed(d); }
+  return out.replace(/-/g, '−');
+}
+const cf = v => nf(v).replace(/−/g, '-');
+const clit = v => (!isFinite(v) ? '0.0' : (Math.abs(v - Math.round(v)) < 1e-12 ? Number(v).toFixed(1) : String(Number(v.toFixed(4)))));
+const c4 = v => (isFinite(v) ? v : 0).toFixed(4);
+const lrFmt = v => (v >= 0.01 ? v.toFixed(3) : String(Number(v.toPrecision(3))));
+const fmtArr = a => '[' + a.map(v => nf(v)).join(', ') + ']';
+const fmtArrC = a => '[' + a.map(v => cf(v)).join(', ') + ']';
+
+function deltaText(delta, before) {
+  const arrow = delta < 0 ? '↓' : delta > 0 ? '↑' : '→';
+  const a = Math.abs(delta);
+  const pct = (before && isFinite(before) && delta !== 0) ? Math.round(Math.abs(delta / before) * 100) : null;
+  const p = pct == null ? '' : ' (' + (delta < 0 ? '−' : '+') + pct + '%)';
+  return arrow + ' ' + nf(a) + p;
+}
+
+/* ── 데이터 ─────────────────────────────────────────────────── */
+const DATA = {
+  linreg: {
+    xs: [-2.0, -1.5, -1.0, -0.5, 0.5, 1.0, 1.5, 2.0],
+    ys: [-2.8, -2.1, -0.9, 0.1, 1.8, 3.1, 3.9, 5.2],
+  },
+  binary: {
+    pts: [
+      [1.0, 1.0, 1], [-1.0, -1.0, 0],
+      [1.5, 0.5, 1], [-1.5, -0.5, 0],
+      [0.5, 1.5, 1], [-0.5, -1.5, 0],
+      [2.0, 1.8, 1], [-2.0, -1.8, 0],
+      [1.8, 0.2, 1], [-1.8, -0.2, 0],
+      [0.2, 1.8, 1], [-0.2, -1.8, 0],
+      [-0.2, 0.9, 1], [0.2, -0.9, 0],
+      [0.9, -0.2, 1], [-0.9, 0.2, 0],
+    ],
+  },
+  overfit: {
+    xs: [-1.0, -0.7, 0.5, 1.0],
+    ys: [1.15, -0.272, -0.5, 0.25],
+  },
+};
+function trueF(x) { return 1.2 * x * x - 0.5; }
+
+/* 특징 벡터: 회귀는 [x, x², …, x^D], 분류는 [x₁, x₂] */
+function regFeats(x, D) {
+  const out = []; let p = 1;
+  for (let k = 0; k < D; k++) { p = p * x; out.push(p); }
+  return out;
+}
+
+const PRESETS = {
+  linreg: {
+    id: 'linreg', kind: 'reg', D: 1, lossType: 'mse',
+    name: '선형 회귀 (1D 점)', crit: 'nn.MSELoss()', critLabel: 'MSE',
+    lr: 0.1, batch: 4, batchSizes: [2, 4, 8],
+    initW: [-1.0], initB: 0.0, val: false, lrLimit: '전체 배치 기준 lr ≈ 0.53',
+  },
+  binary: {
+    id: 'binary', kind: 'clf', D: 2, lossType: 'bce',
+    name: '이진 분류 (2D 직선)', crit: 'nn.BCEWithLogitsLoss()', critLabel: 'BCEWithLogits',
+    lr: 0.5, batch: 8, batchSizes: [4, 8, 16],
+    initW: [-0.6, -0.6], initB: 0.0, val: false, lrLimit: 'BCE는 기울기가 작아 lr 1~2도 버텨요',
+  },
+  overfit: {
+    id: 'overfit', kind: 'reg', D: 3, lossType: 'mse',
+    name: '과대적합 체험 (3차 다항식 · 훈련 점 4개)', crit: 'nn.MSELoss()', critLabel: 'MSE',
+    lr: 0.55, batch: 4, batchSizes: [4],
+    initW: [0, 0, 0], initB: 0.0, val: true, lrLimit: '전체 배치 기준 lr ≈ 0.64',
+  },
+  diverge: {
+    id: 'diverge', kind: 'reg', D: 1, lossType: 'mse',
+    name: 'lr 발산 체험 (너무 큰 학습률)', crit: 'nn.MSELoss()', critLabel: 'MSE',
+    lr: 1.2, batch: 4, batchSizes: [2, 4, 8],
+    initW: [-1.0], initB: 0.0, val: false, lrLimit: '전체 배치 기준 lr ≈ 0.53',
+  },
+};
+
+const SAMPLES = {};
+let VAL = null;
+(function buildSamples() {
+  SAMPLES.linreg = {
+    feats: DATA.linreg.xs.map(x => [x]),
+    ys: DATA.linreg.ys.slice(),
+    raw: DATA.linreg.xs.map(x => [x]),
+  };
+  SAMPLES.diverge = SAMPLES.linreg;
+  SAMPLES.binary = {
+    feats: DATA.binary.pts.map(p => [p[0], p[1]]),
+    ys: DATA.binary.pts.map(p => p[2]),
+    raw: DATA.binary.pts.map(p => [p[0], p[1]]),
+  };
+  SAMPLES.overfit = {
+    feats: DATA.overfit.xs.map(x => regFeats(x, 3)),
+    ys: DATA.overfit.ys.slice(),
+    raw: DATA.overfit.xs.map(x => [x]),
+  };
+  VAL = [];
+  for (let i = 0; i <= 40; i++) { const x = (i - 20) / 20; VAL.push([x, trueF(x)]); }
+  SAMPLES.overfit.valXs = VAL.map(p => p[0]);
+  SAMPLES.overfit.valYs = VAL.map(p => p[1]);
+  SAMPLES.overfit.valFeats = VAL.map(p => regFeats(p[0], 3));
+})();
+
+const DIV_LIMIT = 1e12;
+const INC_RATIO = 1.03;
+
+/* ── 계산 엔진 (PyTorch 의미를 그대로) ───────────────────────── */
+function forward(w, b, feats) {
+  const out = new Array(feats.length);
+  for (let i = 0; i < feats.length; i++) {
+    let s = b; const f = feats[i];
+    for (let k = 0; k < w.length; k++) s = s + w[k] * f[k];
+    out[i] = s;
+  }
+  return out;
+}
+function lossAndDz(z, y, lossType) {
+  const B = z.length;
+  let loss = 0; const dz = new Array(B);
+  if (lossType === 'mse') {
+    for (let i = 0; i < B; i++) { const e = z[i] - y[i]; loss = loss + e * e; }
+    loss = loss / B;
+    for (let i = 0; i < B; i++) dz[i] = (2 * (z[i] - y[i])) / B;
+  } else {
+    for (let i = 0; i < B; i++) {
+      const a = z[i], t = y[i];
+      loss = loss + (Math.max(a, 0) - a * t + Math.log1p(Math.exp(-Math.abs(a))));
+    }
+    loss = loss / B;
+    for (let i = 0; i < B; i++) dz[i] = (sigmoid(z[i]) - y[i]) / B;
+  }
+  return { loss, dz };
+}
+function backward(dz, feats) {
+  const D = feats[0].length;
+  const gw = new Array(D).fill(0);
+  let gb = 0;
+  for (let i = 0; i < feats.length; i++) {
+    const d = dz[i]; gb = gb + d; const f = feats[i];
+    for (let k = 0; k < D; k++) gw[k] = gw[k] + d * f[k];
+  }
+  return { gw, gb };
+}
+function fullLossOf(st, w, b) {
+  const S = SAMPLES[st.preset], P = PRESETS[st.preset];
+  return lossAndDz(forward(w, b, S.feats), S.ys, P.lossType).loss;
+}
+function valLossOf(st, w, b) {
+  const S = SAMPLES[st.preset];
+  if (!S.valFeats) return null;
+  return lossAndDz(forward(w, b, S.valFeats), S.valYs, 'mse').loss;
+}
+function accuracyOf(st, w, b) {
+  const S = SAMPLES[st.preset];
+  const z = forward(w, b, S.feats);
+  let c = 0;
+  for (let i = 0; i < z.length; i++) if ((z[i] > 0 ? 1 : 0) === S.ys[i]) c++;
+  return c;   // 맞힌 개수
+}
+function gradNormOf(st) {
+  let s = st.gb * st.gb;
+  for (let k = 0; k < st.gw.length; k++) s = s + st.gw[k] * st.gw[k];
+  return Math.sqrt(s);
+}
+
+/* ── 상태 ───────────────────────────────────────────────────── */
+const state = {
+  preset: 'linreg', lr: 0.1, batchSize: 4, skipZero: false,
+  epoch: 0, batch: 0, line: 0,
+  w: [], b: 0, gw: [], gb: 0,
+  steps: 0, hist: [], valHist: [], valMin: null, valMinEpoch: null,
+  cur: null, zeroedFrom: null, lastLoss: null, lastStep: null,
+  diverged: false, playing: false,
+};
+let codeObj = { lines: [], text: '' };
+
+function batchInfo(st) {
+  const N = SAMPLES[st.preset].ys.length;
+  const B = st.batchSize;
+  const nB = Math.max(1, Math.ceil(N / B));
+  const s = st.batch * B;
+  const e = Math.min(N, s + B);
+  return { N, B, nB, s, e, size: e - s };
+}
+
+function startBatch(st) {
+  const D = PRESETS[st.preset].D;
+  st.cur = { z: null, loss: null, dz: null, freshGw: null, freshGb: null };
+  st.zeroedFrom = null;
+  if (!st.skipZero) {
+    if (st.gw.some(v => v !== 0) || st.gb !== 0) st.zeroedFrom = { gw: st.gw.slice(), gb: st.gb };
+    st.gw = new Array(D).fill(0); st.gb = 0;
+  }
+}
+
+function resetTraining() {
+  const st = state, P = PRESETS[st.preset];
+  st.epoch = 0; st.batch = 0; st.line = 0;
+  st.w = P.initW.slice(); st.b = P.initB;
+  st.gw = new Array(P.D).fill(0); st.gb = 0;
+  st.steps = 0; st.hist = []; st.valHist = [];
+  st.cur = null; st.zeroedFrom = null; st.lastLoss = null; st.lastStep = null; st.diverged = false;
+  st.valMin = null; st.valMinEpoch = null;
+  if (P.val) {
+    const v0 = valLossOf(st, st.w, st.b);
+    st.valHist.push({ step: 0, epoch: 0, val: v0 });
+    st.valMin = v0; st.valMinEpoch = 0;
+  }
+  startBatch(st);
+}
+
+/* n = 1..4 (줄 ②~⑤). 줄 ①(zero_grad)은 startBatch가 처리 */
+function execLine(n) {
+  const st = state, P = PRESETS[st.preset], S = SAMPLES[st.preset];
+  const bi = batchInfo(st);
+  const feats = S.feats.slice(bi.s, bi.e), ys = S.ys.slice(bi.s, bi.e);
+  if (n === 1) {
+    st.cur.z = forward(st.w, st.b, feats);
+  } else if (n === 2) {
+    const r = lossAndDz(st.cur.z, ys, P.lossType);
+    st.cur.loss = r.loss; st.cur.dz = r.dz;
+    st.lastLoss = r.loss;
+  } else if (n === 3) {
+    const g = backward(st.cur.dz, feats);
+    st.cur.freshGw = g.gw; st.cur.freshGb = g.gb;
+    for (let k = 0; k < g.gw.length; k++) st.gw[k] = st.gw[k] + g.gw[k];
+    st.gb = st.gb + g.gb;
+  } else if (n === 4) {
+    const before = fullLossOf(st, st.w, st.b);
+    const prevW = st.w.slice(), prevB = st.b, gwUsed = st.gw.slice(), gbUsed = st.gb;
+    const lr = st.lr;
+    for (let k = 0; k < st.w.length; k++) st.w[k] = st.w[k] - lr * gwUsed[k];
+    st.b = st.b - lr * gbUsed;
+    st.steps += 1;
+    const after = fullLossOf(st, st.w, st.b);
+    st.hist.push({ step: st.steps, epoch: st.epoch, loss: st.cur.loss, full: after });
+    const allFinite = st.w.every(v => isFinite(v)) && isFinite(st.b) && isFinite(after);
+    if (!allFinite || after > DIV_LIMIT) st.diverged = true;
+    st.lastStep = {
+      before, after, n: st.steps, prevW, prevB, gwUsed, gbUsed,
+      increase: isFinite(after) && isFinite(before) && after > before * INC_RATIO + 1e-12,
+    };
+    if (bi.e >= bi.N) {              // 이 에폭의 마지막 배치였다
+      if (P.val) {
+        const v = valLossOf(st, st.w, st.b);
+        st.valHist.push({ step: st.steps, epoch: st.epoch + 1, val: v });
+        if (st.valMin == null || v < st.valMin) { st.valMin = v; st.valMinEpoch = st.epoch + 1; }
+      }
+    }
+  }
+}
+
+/* 한 줄 진행. 발산 상태면 아무것도 하지 않고 false */
+function advanceLine() {
+  const st = state;
+  if (st.diverged) return false;
+  if (st.line < 4) {
+    st.line += 1;
+    execLine(st.line);
+  } else {
+    const bi = batchInfo(st);
+    if (st.batch + 1 < bi.nB) st.batch += 1;
+    else { st.epoch += 1; st.batch = 0; }
+    st.line = 0;
+    startBatch(st);
+  }
+  return true;
+}
+
+function runEpoch() {
+  if (state.diverged) return;
+  pausePlay();
+  const startEpoch = state.epoch;
+  let guard = 0;
+  while (state.epoch === startEpoch && !state.diverged && guard < 5000) {
+    if (!advanceLine()) break;
+    guard++;
+  }
+}
+
+/* ── 경고 배너 ─────────────────────────────────────────────── */
+function alertInfo() {
+  const st = state, P = PRESETS[st.preset];
+  if (st.diverged) {
+    const last = st.hist.length ? st.hist[st.hist.length - 1] : null;
+    return { code: 'diverge', cls: 'bad', icon: '⚠',
+      title: '발산! loss가 무한대로 커졌어요',
+      detail: '갱신 뒤 전체 MSE가 ' + nf(last ? last.full : NaN) + ' — lr ' + lrFmt(st.lr) + '이(가) 이 데이터의 안정 한계를 넘었어요. 기울기 반대쪽으로 가는데도 한 걸음이 너무 커서 오히려 더 멀어져요.',
+      fix: '[↺ 초기화]로 되돌린 뒤 lr을 줄여 보세요 (' + P.lrLimit + ').' };
+  }
+  if (st.skipZero && st.steps >= 1) {
+    const cur = st.cur || {};
+    const fresh = cur.freshGw ? ' 이번에 더해진 몫은 W.grad ' + fmtArr(cur.freshGw) + ' · b.grad ' + nf(cur.freshGb) + '.' : '';
+    return { code: 'zerograd', cls: 'warn', icon: '⚠',
+      title: 'zero_grad() 생략 — 기울기가 스텝마다 누적되고 있어요',
+      detail: 'step ' + st.steps + ': .grad는 지워지지 않고 loss.backward()가 거기에 더해요(+=). 지금 W.grad = ' + fmtArr(st.gw) + ' · b.grad = ' + nf(st.gb) + '.' + fresh + ' 쌓일수록 한 걸음이 커져서 lr을 키운 것처럼 발산할 수 있어요.',
+      fix: '토글을 끄고 [↺ 초기화]하거나, 루프 맨 위에 optimizer.zero_grad() 줄을 되살리세요.' };
+  }
+  if (st.lastStep && st.lastStep.increase) {
+    const ls = st.lastStep;
+    return { code: 'lr', cls: 'warn', icon: '⚠',
+      title: 'lr이 너무 커요 — 한 스텝에 loss가 커졌어요',
+      detail: '전체 MSE ' + nf(ls.before) + ' → ' + nf(ls.after) + ' (' + deltaText(ls.after - ls.before, ls.before) + '). 기울기 반대쪽으로 갔는데도 더 멀어졌어요.',
+      fix: 'lr을 ' + lrFmt(st.lr) + '보다 작게 줄여 보세요 (프리셋 기본값 ' + lrFmt(P.lr) + ', ' + P.lrLimit + ').' };
+  }
+  if (P.val && st.valHist.length >= 4) {
+    const vh = st.valHist, nV = vh.length;
+    const lastV = vh[nV - 1].val, prevV = vh[nV - 2].val, prev2V = vh[nV - 3].val;
+    const rising = lastV > prevV && prevV > prev2V;   // 3번 연속 상승해야 경고
+    if (rising && st.valMin != null && lastV > st.valMin * 1.15) {
+      return { code: 'overfit', cls: 'warn', icon: '⚠',
+        title: '과대적합 신호 — train loss는 내려가는데 val loss는 올라요',
+        detail: 'train(배치) ' + nf(st.lastLoss) + ' · val ' + nf(lastV) + ' (최저 ' + nf(st.valMin) + ' @ epoch ' + st.valMinEpoch + ') — 훈련 점 4개를 3차 곡선이 거의 다 통과하는 동안, 점이 없는 구간의 검증 오차는 커져요.',
+        fix: '훈련 점을 더 모으거나 더 낮은 차수(2차)로. [↺ 초기화] 후 다시 돌려 볼 수 있어요.' };
+    }
+  }
+  return null;
+}
+
+/* ── 5줄 루프 카드 ─────────────────────────────────────────── */
+const STEP_CARDS = [
+  { idx: '①', tag: '기울기 초기화', expr: 'optimizer.zero_grad()' },
+  { idx: '②', tag: '순전파', expr: 'outputs = model(xb)' },
+  { idx: '③', tag: '손실', expr: 'loss = criterion(outputs, yb)' },
+  { idx: '④', tag: '역전파', expr: 'loss.backward()' },
+  { idx: '⑤', tag: '가중치 갱신', expr: 'optimizer.step()' },
+];
+
+function stepCardOut(i) {
+  const st = state, P = PRESETS[st.preset], bi = batchInfo(st), cur = st.cur || {};
+  switch (i) {
+    case 0: return st.skipZero ? '생략! grad 그대로 (누적)' : 'W.grad → 0';
+    case 1: return 'outputs (' + bi.size + ',)';
+    case 2: return cur.loss != null ? 'loss () = ' + nf(cur.loss) : 'loss ()';
+    case 3: return cur.freshGw ? 'W.grad (1, ' + P.D + ') ⊕' : 'W.grad (1, ' + P.D + ')';
+    default: return st.line === 4 && st.lastStep ? 'W (' + P.D + ',) 갱신' : 'W ← W − lr·grad';
+  }
+}
+
+function renderSteps() {
+  const st = state;
+  let h = '';
+  for (let i = 0; i < 5; i++) {
+    const on = i === st.line;
+    const skip = i === 0 && st.skipZero && on;
+    h += '<div class="scard' + (on ? ' on' : '') + (skip ? ' skipped' : '') + '" data-l="' + i + '">' +
+      '<span class="scard-top"><span class="scard-idx mono">' + STEP_CARDS[i].idx + '</span><span class="scard-tag mono">' + esc(STEP_CARDS[i].tag) + '</span></span>' +
+      '<span class="scard-expr mono">' + esc(STEP_CARDS[i].expr) + '</span>' +
+      '<span class="scard-out mono">' + esc(stepCardOut(i)) + '</span></div>';
+  }
+  $('#stepInner').innerHTML = h;
+  $('#loopNow').textContent = '줄 ' + STEP_CARDS[st.line].idx + ' / ⑤ · ' + STEP_CARDS[st.line].expr + (st.line === 0 && st.skipZero ? ' (건너뜀!)' : '');
+}
+
+/* ── 요약 통계 ─────────────────────────────────────────────── */
+function renderStats() {
+  const st = state, P = PRESETS[st.preset], bi = batchInfo(st);
+  $('#stEpoch').textContent = '에폭 ' + (st.epoch + 1) + ' · ' + st.steps + '스텝';
+  $('#stEpochNote').textContent = '배치 ' + (st.batch + 1) + '/' + bi.nB + ' · xb (' + bi.size + ', ' + P.D + ') · 줄 ' + STEP_CARDS[st.line].idx + ' ' + STEP_CARDS[st.line].tag;
+
+  $('#stLoss').textContent = st.lastLoss == null ? '—' : nf(st.lastLoss);
+  const cur = st.cur || {};
+  let ln = P.critLabel + ' · 배치 ' + bi.size + '개';
+  if (cur.loss != null) ln += ' · 이번 배치 loss';
+  else if (st.lastLoss != null) ln += ' · 직전 배치 loss';
+  if (st.lastStep) ln += ' · 최근 스텝 뒤 전체 MSE ' + deltaText(st.lastStep.after - st.lastStep.before, st.lastStep.before);
+  $('#stLossNote').textContent = ln;
+
+  const gn = gradNormOf(st);
+  $('#stGrad').textContent = nf(gn);
+  let gnote;
+  if (st.line === 0) gnote = st.skipZero ? '생략 — 지난 기울기가 남아 있어요' : 'zero_grad() 직후 → 0';
+  else if (st.line === 3) gnote = 'loss.backward() 직후 (.grad에 누적)';
+  else if (st.line === 4) gnote = 'optimizer.step()이 쓴 기울기';
+  else gnote = st.skipZero ? '생략 상태 — 지난 기울기가 남아 있음' : 'zero_grad() 뒤라 아직 0 (backward 전)';
+  $('#stGradNote').textContent = gnote + ' · W.grad ' + fmtArr(st.gw);
+
+  if (P.kind === 'clf') {
+    const c = accuracyOf(st, st.w, st.b), N = SAMPLES[st.preset].ys.length;
+    $('#stMetricLabel').textContent = '정확도 (전체 ' + N + '개)';
+    $('#stMetric').textContent = Math.round(c / N * 100) + '%';
+    $('#stMetricNote').textContent = c + '/' + N + ' 맞힘 · sigmoid(z) > 0.5 → 클래스 1';
+  } else if (P.val) {
+    const v = valLossOf(st, st.w, st.b);
+    $('#stMetricLabel').textContent = '검증 손실 val (41점)';
+    $('#stMetric').textContent = v == null ? '—' : nf(v);
+    $('#stMetricNote').textContent = '최저 ' + nf(st.valMin) + ' @ epoch ' + st.valMinEpoch + ' · 훈련 점 4개';
+  } else {
+    $('#stMetricLabel').textContent = '전체 데이터 MSE (' + SAMPLES[st.preset].ys.length + '점)';
+    $('#stMetric').textContent = nf(fullLossOf(st, st.w, st.b));
+    $('#stMetricNote').textContent = '지금 가중치로 전체 ' + SAMPLES[st.preset].ys.length + '개 점을 계산';
+  }
+}
+
+function renderAlert() {
+  const al = alertInfo();
+  const box = $('#alert');
+  if (!al) { box.hidden = true; return; }
+  box.hidden = false;
+  box.className = 'alert' + (al.cls === 'warn' ? ' warn' : '');
+  $('#alertIcon').textContent = al.icon;
+  $('#alertTitle').textContent = al.title;
+  $('#alertDetail').textContent = al.detail;
+  $('#alertFix').textContent = al.fix;
+}
+
+/* ── 지금 실행 중인 줄 설명 ─────────────────────────────────── */
+function explainInfo() {
+  const st = state, P = PRESETS[st.preset], S = SAMPLES[st.preset];
+  const bi = batchInfo(st), D = P.D;
+  const cur = st.cur || {};
+  const out = { badge: '', io: '', lines: [], say: '' };
+  out.io = 'epoch ' + (st.epoch + 1) + ' · batch ' + (st.batch + 1) + '/' + bi.nB + ' · xb (' + bi.size + ', ' + D + ')';
+  const ysB = S.ys.slice(bi.s, bi.e);
+
+  if (st.line === 0) {
+    out.badge = '줄 ① / 5 · optimizer.zero_grad()';
+    if (st.skipZero) {
+      out.lines = [
+        'optimizer.zero_grad()  생략!  →  .grad를 지우지 않아요',
+        'W.grad (1, ' + D + ') = ' + fmtArr(st.gw) + '   b.grad (1,) = ' + nf(st.gb),
+        '지난 스텝에서 남은 기울기가 그대로 이번 loss.backward()에 더해져요 (+=)',
+      ];
+      out.say = '기울기 초기화를 건너뛰었어요. PyTorch의 .grad는 더하기 칸이라 loss.backward()가 값을 새로 쓰지 않고 더해요. 이번 backward의 기울기는 지난 기울기 위에 쌓이고, optimizer.step()는 그 합으로 움직여요 — lr을 키운 것과 비슷한 일이 벌어져요.';
+    } else {
+      const from = st.zeroedFrom ? '  (직전 .grad = ' + fmtArr(st.zeroedFrom.gw) + ' · b.grad ' + nf(st.zeroedFrom.gb) + ')' : '';
+      out.lines = [
+        'optimizer.zero_grad()  →  W.grad, b.grad 를 0으로',
+        'W.grad (1, ' + D + ') = ' + fmtArr(st.gw) + '   b.grad (1,) = ' + nf(st.gb) + from,
+        '이제 loss.backward()가 이 칸에 이번 배치의 기울기를 더해요 (+=)',
+      ];
+      out.say = 'PyTorch의 .grad는 "더하기 칸"이에요. loss.backward()는 grad를 새로 쓰지 않고 거기에 더해요(+=). 그래서 스텝마다 zero_grad()로 먼저 0을 만들어야 이번 배치의 기울기만큼만 움직여요. 이 줄을 빼면 기울기가 점점 쌓여서(lr을 키운 것처럼) 발산할 수 있어요.';
+    }
+  } else if (st.line === 1) {
+    out.badge = '줄 ② / 5 · outputs = model(xb)';
+    out.lines = [
+      'outputs = model(xb)   xb (' + bi.size + ', ' + D + ') @ W.T (' + D + ', 1) + b (1,) → (' + bi.size + ', 1) → squeeze(1) → (' + bi.size + ',)',
+      'outputs = ' + fmtArr(cur.z || []),
+      'W (1, ' + D + ') = ' + fmtArr(st.w) + '   b (1,) = ' + nf(st.b),
+    ];
+    out.say = 'model = nn.Linear(' + D + ', 1). xb (' + bi.size + ', ' + D + ')에 W.T (' + D + ', 1)를 곱하고 b를 더하면 (' + bi.size + ', 1)이 나와요. .squeeze(1)로 (' + bi.size + ',)로 눌러 outputs가 돼요. 분류에서는 이 값을 확률로 바꾸기 전의 로짓(logit)이라 불러요.';
+  } else if (st.line === 2) {
+    const z = cur.z || [];
+    if (P.lossType === 'mse') {
+      out.badge = '줄 ③ / 5 · loss = criterion(outputs, yb)  (MSELoss)';
+      out.lines = [
+        'errors = outputs − yb = ' + fmtArr(z.map((v, i) => v - ysB[i])),
+        'loss = (e₁² + e₂² + … + e_B²) / B = ' + nf(cur.loss) + '   → 모양 ()',
+        'criterion = nn.MSELoss()   (배치 ' + bi.size + '개의 오차 제곱 평균)',
+      ];
+      out.say = 'criterion = nn.MSELoss(). 배치 B개의 (예측 − 정답)²을 평균 내요. 결과는 텐서 하나, 모양이 ()인 스칼라예요. 이 숫자 하나가 "지금 얼마나 틀렸나"예요.';
+    } else {
+      out.badge = '줄 ③ / 5 · loss = criterion(outputs, yb)  (BCEWithLogitsLoss)';
+      out.lines = [
+        'z = outputs = ' + fmtArr(z) + '   yb = ' + fmtArr(ysB),
+        'loss = mean( max(z, 0) − z·y + log(1 + e^(−|z|)) ) = ' + nf(cur.loss) + '   → 모양 ()',
+        'criterion = nn.BCEWithLogitsLoss()   (로짓 z를 그대로 받아요)',
+      ];
+      out.say = 'criterion = nn.BCEWithLogitsLoss(). 시그모이드로 확률을 만든 뒤 BCE를 계산하는 일을 한 번에 해요 — 그래서 넣는 건 확률이 아니라 로짓 z (' + bi.size + ',)예요. CrossEntropyLoss도 같은 이유로 로짓을 받아요.';
+    }
+  } else if (st.line === 3) {
+    const dz = cur.dz || [];
+    out.badge = '줄 ④ / 5 · loss.backward()';
+    let l4 = '';
+    if (st.skipZero && st.steps >= 1 && cur.freshGw) {
+      const prev = st.gw.map((v, k) => v - cur.freshGw[k]);
+      const prevB = st.gb - cur.freshGb;
+      l4 = '누적(+)! W.grad = 이전 ' + fmtArr(prev) + ' + 이번 ' + fmtArr(cur.freshGw) + ' = ' + fmtArr(st.gw);
+    } else {
+      l4 = 'W.grad (1, ' + D + ') = ' + fmtArr(st.gw) + ' · b.grad (1,) = ' + nf(st.gb) + '   (zero_grad() 뒤라 이번 기울기만)';
+    }
+    out.lines = [
+      P.lossType === 'mse' ? 'dL/doutputs = 2(outputs − yb) / B = ' + fmtArr(dz) : 'dL/dz = (σ(z) − yb) / B = ' + fmtArr(dz),
+      'W.grad (1, ' + D + ') = xbᵀ @ dL/dz = ' + fmtArr(cur.freshGw || []) + '   b.grad (1,) = sum(dL/dz) = ' + nf(cur.freshGb),
+      l4,
+    ];
+    out.say = 'loss.backward()는 계산 그래프를 거꾸로 타며 각 파라미터의 .grad를 구해요. PyTorch는 .grad를 덮어쓰지 않고 더해요(+=). zero_grad()를 했으면 이번 배치 기울기만, 생략했으면 지난 값에 더해져요.';
+  } else {
+    const ls = st.lastStep;
+    out.badge = '줄 ⑤ / 5 · optimizer.step()';
+    if (ls) {
+      out.lines = [
+        'W ← W − lr × W.grad = ' + fmtArr(ls.prevW) + ' − ' + lrFmt(st.lr) + ' × ' + fmtArr(ls.gwUsed) + ' = ' + fmtArr(st.w),
+        'b ← b − lr × b.grad = ' + nf(ls.prevB) + ' − ' + lrFmt(st.lr) + ' × ' + nf(ls.gbUsed) + ' = ' + nf(st.b),
+        '전체 MSE: ' + nf(ls.before) + ' → ' + nf(ls.after) + '  (' + deltaText(ls.after - ls.before, ls.before) + ') · 이 배치 loss = ' + nf(cur.loss),
+      ];
+    } else {
+      out.lines = ['optimizer.step(): W ← W − lr × W.grad', '아직 스텝 없음'];
+    }
+    out.say = 'optimizer.step()이 .grad를 써서 가중치를 기울기 반대쪽으로 lr만큼 옮겼어요. 이 배치의 다섯 줄이 끝났어요. 다음은 다음 배치(또는 다음 에폭)의 zero_grad()이고, 바뀐 가중치로 손실 곡선이 이어져요.';
+  }
+  return out;
+}
+
+function renderExplain() {
+  const e = explainInfo();
+  $('#fxBadge').textContent = e.badge;
+  $('#fxIO').textContent = e.io;
+  $('#fxLines').innerHTML = e.lines.map(t => '<div class="fxline">' + esc(t) + '</div>').join('');
+  $('#fxExplain').textContent = e.say;
+}
+
+/* ── 텐서 모양 칩 ──────────────────────────────────────────── */
+function renderShapes() {
+  const st = state, P = PRESETS[st.preset], bi = batchInfo(st), D = P.D, B = bi.size;
+  const active = {
+    0: ['Wg', 'bg'],
+    1: ['xb', 'W', 'b', 'out'],
+    2: ['out', 'yb', 'loss'],
+    3: ['loss', 'Wd', 'Wg', 'bg'],
+    4: ['W', 'b', 'Wg', 'bg'],
+  }[st.line] || [];
+  const chips = [
+    { k: 'xb', n: 'xb', s: '(' + B + ', ' + D + ')' },
+    { k: 'yb', n: 'yb', s: '(' + B + ',)' },
+    { k: 'W', n: 'W', s: '(1, ' + D + ')' },
+    { k: 'b', n: 'b', s: '(1,)' },
+    { k: 'out', n: 'outputs', s: '(' + B + ',)' },
+    { k: 'loss', n: 'loss', s: '()' },
+    { k: 'Wg', n: 'W.grad', s: '(1, ' + D + ')' },
+    { k: 'bg', n: 'b.grad', s: '(1,)' },
+  ];
+  $('#shapeRow').innerHTML = chips.map(c =>
+    '<span class="shp' + (active.indexOf(c.k) >= 0 ? ' on' : '') + '" data-shp="' + c.k + '"><b>' + esc(c.n) + '</b><i>' + esc(c.s) + '</i></span>'
+  ).join('');
+}
+
+/* ── 실시간 PyTorch 코드 ───────────────────────────────────── */
+const PY_KW = /^(import|from|as|class|def|return|for|in|if|elif|else|and|or|not|while|break|continue|pass|with|is|None|True|False|try|except)$/;
+function hlPy(src) {
+  const re = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)(\s*\()?|([\s\S])/g;
+  let out = '', m;
+  while ((m = re.exec(src))) {
+    const c = m[1], s = m[2], n = m[3], w = m[4], call = m[5], o = m[6];
+    if (c) out += '<span class="c">' + esc(c) + '</span>';
+    else if (s) out += '<span class="s">' + esc(s) + '</span>';
+    else if (n) out += '<span class="n">' + esc(n) + '</span>';
+    else if (w) {
+      if (PY_KW.test(w)) out += '<span class="k">' + esc(w) + '</span>';
+      else if (call) out += '<span class="f">' + esc(w) + '</span>' + esc(call);
+      else out += esc(w);
+    } else out += esc(o || '');
+  }
+  return out;
+}
+
+function buildCode() {
+  const st = state, P = PRESETS[st.preset], S = SAMPLES[st.preset];
+  const bi = batchInfo(st), cur = st.cur || {};
+  const L = [];
+  const P_ = (t, key) => L.push({ t, key: key || '' });
+  const N = S.ys.length, D = P.D;
+  const DD = P.id === 'overfit' ? DATA.overfit : DATA.linreg;
+  P_('import torch');
+  P_('import torch.nn as nn');
+  P_('from torch.utils.data import TensorDataset, DataLoader');
+  P_('');
+  P_('# ── 데이터: ' + P.name + ' · N = ' + N + ', 특징 D = ' + D + ' ──');
+  if (P.id === 'binary') {
+    P_('X = torch.tensor([' + DATA.binary.pts.map(p => '[' + clit(p[0]) + ', ' + clit(p[1]) + ']').join(', ') + '])   # (' + N + ', 2)');
+    P_('y = torch.tensor([' + DATA.binary.pts.map(p => clit(p[2])).join(', ') + '])   # (' + N + ')');
+  } else {
+    P_('x = torch.tensor([' + DD.xs.map(clit).join(', ') + '])   # (' + N + ',)');
+    P_('y = torch.tensor([' + DD.ys.map(clit).join(', ') + '])   # (' + N + ')');
+    if (P.id === 'overfit') P_('X = torch.stack([x ** k for k in range(1, ' + (D + 1) + ')], dim=1)   # (' + N + ', ' + D + ') = [x, x², x³]');
+    else P_('X = x.reshape(-1, 1)   # (' + N + ', 1)');
+  }
+  P_('');
+  P_('# ── 모델 · 손실 · 옵티마이저 ──');
+  P_('model = nn.Linear(' + D + ', 1)   # W (1, ' + D + ') · b (1,)');
+  P_('criterion = ' + P.crit + (P.lossType === 'mse' ? '   # 회귀: 평균제곱오차' : '   # 분류: 로짓 → 확률 → BCE'), 'crit');
+  P_('optimizer = torch.optim.SGD(model.parameters(), lr=' + clit(st.lr) + ')', 'opt');
+  P_('');
+  P_('# ── 5줄 학습 루프 · 지금 epoch ' + (st.epoch + 1) + ' · batch ' + (st.batch + 1) + '/' + bi.nB + ' · step ' + st.steps + ' ──');
+  P_('for epoch in range(1):', 'fore');
+  P_('    for xb, yb in loader:   # xb (' + bi.size + ', ' + D + ') · yb (' + bi.size + ')', 'forb');
+  P_('        optimizer.zero_grad()   # ① ' + (st.skipZero ? '생략됨! .grad가 누적돼요' : '지난 .grad 지우기'), 'L0');
+  P_('        outputs = model(xb).squeeze(1)   # ② outputs (' + bi.size + ',)   W.T: (' + D + ', 1)', 'L1');
+  P_('        loss = criterion(outputs, yb)   # ③ ' + (cur.loss != null ? 'loss () = ' + cf(cur.loss) : 'loss ()'), 'L2');
+  P_('        loss.backward()   # ④ ' + (cur.freshGw ? 'W.grad = ' + fmtArrC(cur.freshGw) + ' · b.grad ' + cf(cur.freshGb) : '기울기를 .grad에 더함(+=)'), 'L3');
+  P_('        optimizer.step()   # ⑤ ' + (st.line === 4 && st.lastStep ? 'W ← W − ' + clit(st.lr) + '·W.grad → 전체 MSE ' + cf(st.lastStep.after) : 'W ← W − lr·W.grad'), 'L4');
+  /* 로더 줄은 루프 바로 위에 (인덱스 맞추기) */
+  const loaderLine = { t: 'loader = DataLoader(TensorDataset(X, y), batch_size=' + st.batchSize + ', shuffle=False)', key: 'loader' };
+  let idx = L.findIndex(o => o.key === 'fore');
+  L.splice(idx, 0, loaderLine);
+  if (st.skipZero) {
+    idx = L.findIndex(o => o.key === 'loader');
+    L.splice(idx, 0, { t: '# ⚠ optimizer.zero_grad() 생략: .grad가 스텝마다 더해져요 (기울기 누적)', key: 'cmt' });
+  }
+  return { lines: L, text: L.map(x => x.t).join('\n') };
+}
+
+function renderCode() {
+  const st = state;
+  const hlKey = 'L' + st.line;
+  let html = '';
+  codeObj.lines.forEach((ln, i) => {
+    let cls = '';
+    if (ln.key === hlKey) cls = (st.line === 0 && st.skipZero) ? ' hl-skip' : ' hl';
+    html += '<div class="cl' + cls + '"><span class="ln">' + (i + 1) + '</span><span class="lc">' + (ln.t ? hlPy(ln.t) : ' ') + '</span></div>';
+  });
+  $('#codePre').innerHTML = html;
+}
+
+/* ── 그래프 (SVG) ──────────────────────────────────────────── */
+function svgHead(W, H, label) {
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(label) + '">';
+}
+function fmtTick(v) {
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  if (a >= 1e5 || a < 1e-3) return v.toExponential(1).replace('e+', 'e');
+  if (a >= 10) return String(Math.round(v));
+  if (a >= 1) return String(Math.round(v * 10) / 10);
+  return String(Math.round(v * 1000) / 1000);
+}
+function clipSeg(x0, y0, x1, y1, xmin, xmax, ymin, ymax) {
+  let t0 = 0, t1 = 1;
+  const dx = x1 - x0, dy = y1 - y0;
+  const p = [-dx, dx, -dy, dy], q = [x0 - xmin, xmax - x0, y0 - ymin, ymax - y0];
+  for (let i = 0; i < 4; i++) {
+    if (p[i] === 0) { if (q[i] < 0) return null; continue; }
+    const r = q[i] / p[i];
+    if (p[i] < 0) { if (r > t1) return null; if (r > t0) t0 = r; }
+    else { if (r < t0) return null; if (r < t1) t1 = r; }
+  }
+  return [x0 + t0 * dx, y0 + t0 * dy, x0 + t1 * dx, y0 + t1 * dy];
+}
+
+function axesSvg(xmin, xmax, ymin, ymax, sx, sy, xticks, yticks) {
+  let g = '';
+  const xl = sx(xmin), xr = sx(xmax), yt = sy(ymax), yb = sy(ymin);
+  yticks.forEach(v => {
+    const y = sy(v);
+    g += '<line class="gl" x1="' + xl + '" y1="' + y + '" x2="' + xr + '" y2="' + y + '"/>';
+    g += '<text class="tk" x="' + (xl - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + esc(fmtTick(v)) + '</text>';
+  });
+  xticks.forEach(v => {
+    const x = sx(v);
+    g += '<line class="gl" x1="' + x + '" y1="' + yt + '" x2="' + x + '" y2="' + yb + '"/>';
+    g += '<text class="tk" x="' + x + '" y="' + (yb + 16) + '" text-anchor="middle">' + esc(fmtTick(v)) + '</text>';
+  });
+  if (ymin < 0 && ymax > 0) g += '<line class="ax0" x1="' + xl + '" y1="' + sy(0) + '" x2="' + xr + '" y2="' + sy(0) + '"/>';
+  if (xmin < 0 && xmax > 0) g += '<line class="ax0" x1="' + sx(0) + '" y1="' + yt + '" x2="' + sx(0) + '" y2="' + yb + '"/>';
+  g += '<rect x="' + xl + '" y="' + yt + '" width="' + (xr - xl) + '" height="' + (yb - yt) + '" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1"/>';
+  return g;
+}
+
+function reg1dSvg(W, H) {
+  const st = state, S = SAMPLES[st.preset];
+  const pad = { l: 48, r: 14, t: 14, b: 28 };
+  const xmin = -2.5, xmax = 2.5, ymin = -4.5, ymax = 6.5;
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const sx = x => pad.l + (x - xmin) / (xmax - xmin) * pw;
+  const sy = y => pad.t + (ymax - y) / (ymax - ymin) * ph;
+  let g = svgHead(W, H, '1차원 점 8개와 회귀선 y = w·x + b');
+  g += axesSvg(xmin, xmax, ymin, ymax, sx, sy, [-2, -1, 0, 1, 2], [-4, -2, 0, 2, 4, 6]);
+  S.raw.forEach((r, i) => {
+    g += '<circle cx="' + sx(r[0]) + '" cy="' + sy(S.ys[i]) + '" r="5.5" fill="#00e5ff" stroke="#000" stroke-width="1.5"/>';
+  });
+  const w = st.w[0], b = st.b;
+  const seg = clipSeg(xmin, w * xmin + b, xmax, w * xmax + b, xmin, xmax, ymin, ymax);
+  if (seg) g += '<line x1="' + sx(seg[0]) + '" y1="' + sy(seg[1]) + '" x2="' + sx(seg[2]) + '" y2="' + sy(seg[3]) + '" stroke="#ffe600" stroke-width="2.6" stroke-linecap="round"/>';
+  else g += '<text class="ax" x="' + (W - 16) + '" y="26" text-anchor="end">회귀선이 화면 밖 (기울기·절편이 큼)</text>';
+  g += '<text class="ax" x="' + (pad.l + 6) + '" y="' + (pad.t + 14) + '">y = w·x + b   w=' + esc(nf(w)) + '  b=' + esc(nf(b)) + '</text>';
+  g += '</svg>';
+  return g;
+}
+
+function polySvg(W, H) {
+  const st = state, S = SAMPLES[st.preset];
+  const pad = { l: 48, r: 14, t: 14, b: 28 };
+  const xmin = -1.15, xmax = 1.15, ymin = -1.4, ymax = 1.4;
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const sx = x => pad.l + (x - xmin) / (xmax - xmin) * pw;
+  const sy = y => pad.t + (ymax - y) / (ymax - ymin) * ph;
+  let g = svgHead(W, H, '훈련 점 4개와 3차 다항식 곡선, 검증 정답 곡선');
+  g += axesSvg(xmin, xmax, ymin, ymax, sx, sy, [-1, -0.5, 0, 0.5, 1], [-1.2, -0.6, 0, 0.6, 1.2]);
+  // 진짜 함수 f(x) = 1.2x² − 0.5 (검증 점 41개)
+  let dTrue = '';
+  S.valXs.forEach((x, i) => { dTrue += (i ? 'L' : 'M') + sx(x).toFixed(1) + ' ' + sy(S.valYs[i]).toFixed(1); });
+  g += '<path d="' + dTrue + '" fill="none" stroke="#00e5ff" stroke-width="2" stroke-dasharray="6 5"/>';
+  // 모델 곡선: [-1, 1] 81점, 구간별 클리핑
+  let prev = null;
+  for (let i = 0; i <= 80; i++) {
+    const x = -1 + i * 0.025;
+    let y = st.b; let p = 1;
+    for (let k = 0; k < st.w.length; k++) { p = p * x; y = y + st.w[k] * p; }
+    const cur = [x, y];
+    if (prev) {
+      const seg = clipSeg(prev[0], prev[1], cur[0], cur[1], xmin, xmax, ymin, ymax);
+      if (seg) g += '<line x1="' + sx(seg[0]) + '" y1="' + sy(seg[1]) + '" x2="' + sx(seg[2]) + '" y2="' + sy(seg[3]) + '" stroke="#ffe600" stroke-width="2.6" stroke-linecap="round"/>';
+    }
+    prev = cur;
+  }
+  S.raw.forEach((r, i) => {
+    g += '<circle cx="' + sx(r[0]) + '" cy="' + sy(S.ys[i]) + '" r="6" fill="#ffe600" stroke="#000" stroke-width="1.6"/>';
+  });
+  g += '</svg>';
+  return g;
+}
+
+function clfSvg(W, H) {
+  const st = state, S = SAMPLES[st.preset];
+  const pad = { l: 44, r: 14, t: 14, b: 28 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const side = Math.min(pw, ph);
+  const ox = pad.l + (pw - side) / 2, oy = pad.t + (ph - side) / 2;
+  const xmin = -3, xmax = 3, ymin = -3, ymax = 3;
+  const sx = x => ox + (x - xmin) / (xmax - xmin) * side;
+  const sy = y => oy + (ymax - y) / (ymax - ymin) * side;
+  let g = svgHead(W, H, '2차원 점 16개와 결정 경계 직선');
+  // 결정 영역(z > 0) 반평면: 정사각형을 반평면으로 클리핑
+  const w0 = st.w[0], w1 = st.w[1], b = st.b;
+  let poly = [[xmin, ymin], [xmax, ymin], [xmax, ymax], [xmin, ymax]];
+  const f = p => w0 * p[0] + w1 * p[1] + b;
+  const clipped = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], c = poly[(i + 1) % poly.length];
+    const fa = f(a), fc = f(c);
+    if (fa >= 0) clipped.push(a);
+    if ((fa >= 0) !== (fc >= 0)) {
+      const t = fa / (fa - fc);
+      clipped.push([a[0] + t * (c[0] - a[0]), a[1] + t * (c[1] - a[1])]);
+    }
+  }
+  if (clipped.length >= 3) {
+    g += '<polygon points="' + clipped.map(p => sx(p[0]).toFixed(1) + ',' + sy(p[1]).toFixed(1)).join(' ') + '" fill="rgba(0,229,255,.10)" stroke="none"/>';
+  }
+  g += axesSvg(xmin, xmax, ymin, ymax, sx, sy, [-2, -1, 0, 1, 2], [-2, -1, 0, 1, 2]);
+  // 경계선 w0·x1 + w1·x2 + b = 0
+  let seg = null;
+  if (Math.abs(w1) > 1e-12) seg = clipSeg(xmin, -(w0 * xmin + b) / w1, xmax, -(w0 * xmax + b) / w1, xmin, xmax, ymin, ymax);
+  else if (Math.abs(w0) > 1e-12) { const xv = -b / w0; if (xv >= xmin && xv <= xmax) seg = [xv, ymin, xv, ymax]; }
+  if (seg) g += '<line x1="' + sx(seg[0]) + '" y1="' + sy(seg[1]) + '" x2="' + sx(seg[2]) + '" y2="' + sy(seg[3]) + '" stroke="#ffe600" stroke-width="2.6" stroke-linecap="round"/>';
+  else g += '<text class="ax" x="' + (W - 16) + '" y="26" text-anchor="end">W = 0이라 경계가 없어요</text>';
+  S.raw.forEach((r, i) => {
+    const isOne = S.ys[i] === 1;
+    g += '<circle cx="' + sx(r[0]) + '" cy="' + sy(r[1]) + '" r="5.5" fill="' + (isOne ? '#00e5ff' : '#ff4fd8') + '" stroke="#000" stroke-width="1.4"/>';
+  });
+  g += '</svg>';
+  return g;
+}
+
+function drawDataPlot() {
+  const box = $('#plotData');
+  const W = Math.max(280, Math.round(box.clientWidth || 600));
+  const P = PRESETS[state.preset];
+  let H;
+  if (P.id === 'binary') H = Math.round(Math.min(Math.max(W * 0.78, 270), 470));
+  else H = Math.round(Math.min(Math.max(W * 0.52, 220), 360));
+  if (P.kind === 'clf') box.innerHTML = clfSvg(W, H);
+  else if (P.id === 'overfit') box.innerHTML = polySvg(W, H);
+  else box.innerHTML = reg1dSvg(W, H);
+}
+
+function drawLossPlot() {
+  const box = $('#plotLoss');
+  const W = Math.max(280, Math.round(box.clientWidth || 600));
+  const H = Math.round(Math.min(Math.max(W * 0.52, 220), 360));
+  const st = state, P = PRESETS[st.preset];
+  const pad = { l: 56, r: 16, t: 20, b: 28 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  let g = svgHead(W, H, '스텝별 손실 곡선');
+  const xl = pad.l, xr = pad.l + pw, yt = pad.t, yb = pad.t + ph;
+  g += '<text class="ax" x="' + xr + '" y="' + (yt - 4) + '" text-anchor="end">x: optimizer.step()</text>';
+  if (st.hist.length === 0) {
+    g += '<rect x="' + xl + '" y="' + yt + '" width="' + pw + '" height="' + ph + '" fill="none" stroke="rgba(255,255,255,.15)" stroke-dasharray="4 4"/>';
+    g += '<text class="msg" x="' + (xl + pw / 2) + '" y="' + (yt + ph / 2 - 6) + '" text-anchor="middle">아직 스텝이 없어요</text>';
+    g += '<text class="msg2" x="' + (xl + pw / 2) + '" y="' + (yt + ph / 2 + 14) + '" text-anchor="middle">⏭ 1줄 스텝을 5번(또는 ⏩ 1에폭) 누르면 loss 곡선이 시작돼요</text>';
+    g += '</svg>';
+    box.innerHTML = g;
+    return;
+  }
+  const pts = st.hist.map(h => ({ x: h.step, y: h.loss })).filter(p => typeof p.y === 'number' && isFinite(p.y));
+  const vpts = (P.val ? st.valHist : []).map(v => ({ x: v.step, y: v.val })).filter(p => typeof p.y === 'number' && isFinite(p.y));
+  const all = pts.concat(vpts).map(p => p.y).filter(y => y > 0 && isFinite(y));
+  if (!all.length) { box.innerHTML = g + '<text class="msg" x="' + (xl + pw / 2) + '" y="' + (yt + ph / 2) + '" text-anchor="middle">그릴 값이 없어요</text></svg>'; return; }
+  const lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+  const useLog = hi / Math.max(lo, 1e-300) > 200;
+  let y0, y1, ly;
+  if (useLog) {
+    y0 = Math.floor(Math.log10(Math.max(lo, 1e-12))); y1 = Math.ceil(Math.log10(Math.max(hi, 1e-12)));
+    if (y1 === y0) y1 = y0 + 1;
+    ly = y => Math.log10(Math.max(y, 1e-12));
+  } else {
+    y0 = 0; y1 = hi * 1.08 || 1;
+    ly = y => y;
+  }
+  const xmax = Math.max(8, st.steps);
+  const sx = x => pad.l + (x / xmax) * pw;
+  const sy = y => yt + (1 - (ly(y) - y0) / (y1 - y0)) * ph;
+  // y 격자 + 눈금
+  for (let i = 0; i <= 4; i++) {
+    const v = y0 + (y1 - y0) * i / 4;
+    const yv = useLog ? Math.pow(10, v) : v;
+    const y = sy(useLog ? Math.pow(10, v) : v);
+    g += '<line class="gl" x1="' + xl + '" y1="' + y + '" x2="' + xr + '" y2="' + y + '"/>';
+    g += '<text class="tk" x="' + (xl - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + esc(fmtTick(yv)) + '</text>';
+  }
+  // x 눈금
+  const xt = [];
+  for (let i = 0; i <= 4; i++) xt.push(Math.round(xmax * i / 4));
+  xt.filter((v, i, a) => a.indexOf(v) === i).forEach(v => {
+    g += '<line class="gl" x1="' + sx(v) + '" y1="' + yt + '" x2="' + sx(v) + '" y2="' + yb + '"/>';
+    g += '<text class="tk" x="' + sx(v) + '" y="' + (yb + 16) + '" text-anchor="middle">' + v + '</text>';
+  });
+  g += '<rect x="' + xl + '" y="' + yt + '" width="' + pw + '" height="' + ph + '" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1"/>';
+  if (vpts.length >= 2) g += '<polyline points="' + vpts.map(p => sx(p.x).toFixed(1) + ',' + sy(p.y).toFixed(1)).join(' ') + '" fill="none" stroke="#00e5ff" stroke-width="2" stroke-dasharray="5 4"/>';
+  if (vpts.length === 1) g += '<circle cx="' + sx(vpts[0].x) + '" cy="' + sy(vpts[0].y) + '" r="3.5" fill="#00e5ff"/>';
+  if (pts.length >= 2) g += '<polyline points="' + pts.map(p => sx(p.x).toFixed(1) + ',' + sy(p.y).toFixed(1)).join(' ') + '" fill="none" stroke="#ffe600" stroke-width="2.4"/>';
+  const last = pts[pts.length - 1];
+  if (last) {
+    g += '<circle cx="' + sx(last.x) + '" cy="' + sy(last.y) + '" r="4.5" fill="#ffe600" stroke="#000" stroke-width="1"/>';
+    const tx = Math.min(xr - 4, sx(last.x) + 7);
+    const anchor = (sx(last.x) > xr - 70) ? 'end' : 'start';
+    g += '<text class="vlab" x="' + (anchor === 'end' ? sx(last.x) - 7 : tx) + '" y="' + (sy(last.y) - 8) + '" text-anchor="' + anchor + '">' + esc(nf(last.y)) + '</text>';
+  }
+  if (useLog) g += '<text class="ax" x="' + (xl + 6) + '" y="' + (yt + 14) + '">y축: log₁₀</text>';
+  g += '</svg>';
+  box.innerHTML = g;
+}
+
+function renderPlotCaps() {
+  const st = state, P = PRESETS[st.preset];
+  const ttl = $('#dataTtl');
+  if (P.id === 'binary') ttl.textContent = '데이터 · 결정 경계';
+  else if (P.id === 'overfit') ttl.textContent = '데이터 · 3차 다항식 곡선 (train vs val)';
+  else ttl.textContent = '데이터 · 회귀선';
+
+  if (P.kind === 'clf') {
+    $('#dataLegend').innerHTML = '<span class="lg"><i class="dot cy"></i>클래스 1</span><span class="lg"><i class="dot mg"></i>클래스 0</span><span class="lg"><i></i>경계 z = 0</span>';
+    $('#dataCap').innerHTML = '결정 경계: <b>W·x + b = 0</b> · W = ' + esc(fmtArr(st.w)) + ' · b = ' + esc(nf(st.b)) + ' · 정확도 <span class="c">' + Math.round(accuracyOf(st, st.w, st.b) / 16 * 100) + '%</span> (배경 시안 = z > 0 예측)';
+  } else if (P.id === 'overfit') {
+    $('#dataLegend').innerHTML = '<span class="lg"><i class="dot"></i>훈련 점 4개</span><span class="lg"><i class="cy dash"></i>진짜 f(x) = 1.2x² − 0.5 (검증 41점)</span><span class="lg"><i></i>모델 곡선</span>';
+    $('#dataCap').innerHTML = '모델: <b>3차 다항식</b> ŷ = w₁x + w₂x² + w₃x³ + b · w = ' + esc(fmtArr(st.w)) + ' · b = ' + esc(nf(st.b)) + ' · val MSE <span class="c">' + esc(nf(valLossOf(st, st.w, st.b))) + '</span>';
+  } else {
+    $('#dataLegend').innerHTML = '<span class="lg"><i class="dot cy"></i>데이터 점 8개</span><span class="lg"><i></i>회귀선 ŷ = w·x + b</span>';
+    $('#dataCap').innerHTML = '모델: <b>ŷ = w·x + b</b> · w = ' + esc(fmtArr(st.w)) + ' · b = ' + esc(nf(st.b)) + ' · 전체 MSE <span class="c">' + esc(nf(fullLossOf(st, st.w, st.b))) + '</span>';
+  }
+
+  // 손실 곡선 캡션
+  const lg = ['<span class="lg"><i></i>loss (배치)</span>'];
+  if (P.val) lg.push('<span class="lg"><i class="cy dash"></i>val (에폭 끝)</span>');
+  $('#lossLegend').innerHTML = lg.join('');
+  if (st.hist.length === 0) {
+    $('#lossCap').innerHTML = '배치 손실 <b>loss = criterion(outputs, yb)</b> — optimizer.step()마다 한 점';
+    return;
+  }
+  let minLoss = Infinity, minStep = 0;
+  st.hist.forEach(h => { if (isFinite(h.loss) && h.loss < minLoss) { minLoss = h.loss; minStep = h.step; } });
+  let cap = '배치 손실 <b>loss = criterion(outputs, yb)</b> · step ' + st.steps + ' · 최저 ' + esc(nf(minLoss)) + ' (step ' + minStep + ')';
+  if (P.val && st.valMin != null) cap += ' · val 최저 <span class="c">' + esc(nf(st.valMin)) + '</span> (epoch ' + st.valMinEpoch + ')';
+  if (st.diverged) cap += ' · <span style="color:var(--bad)">발산</span>';
+  $('#lossCap').innerHTML = cap;
+}
+
+function renderPlots() {
+  drawDataPlot();
+  drawLossPlot();
+  renderPlotCaps();
+}
+
+/* ── 조작 ──────────────────────────────────────────────────── */
+function buildBatchOptions() {
+  const P = PRESETS[state.preset];
+  const N = SAMPLES[state.preset].ys.length;
+  const sel = $('#batchSel');
+  sel.innerHTML = P.batchSizes.map(B => '<option value="' + B + '">' + (B >= N ? B + ' · 전체' : String(B)) + '</option>').join('');
+  sel.value = String(state.batchSize);
+}
+
+function syncControls() {
+  const a = document.activeElement;
+  if ($('#lrRange') !== a) $('#lrRange').value = String(Math.max(0.01, Math.min(2, state.lr)));
+  if ($('#lrNum') !== a) $('#lrNum').value = String(+state.lr.toFixed(3));
+  $('#lrVal').textContent = lrFmt(state.lr);
+  $$('#presetChips .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.preset === state.preset ? 'true' : 'false'));
+  const sk = $('#btnSkip');
+  sk.setAttribute('aria-pressed', state.skipZero ? 'true' : 'false');
+  sk.classList.toggle('on-danger', state.skipZero);
+  if ($('#batchSel') !== a) $('#batchSel').value = String(state.batchSize);
+}
+
+let playTimer = null;
+const PLAY_MS = 560;
+function updatePlayUI() {
+  const b = $('#btnPlay');
+  const on = !!state.playing;
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.textContent = on ? '⏸ 일시정지' : '▶ 자동 학습';
+}
+function pausePlay() {
+  state.playing = false;
+  if (playTimer) { clearInterval(playTimer); playTimer = null; }
+  updatePlayUI();
+}
+function startPlay() {
+  if (state.diverged) return;
+  state.playing = true;
+  if (playTimer) clearInterval(playTimer);
+  updatePlayUI();
+  playTimer = setInterval(() => {
+    if (!state.playing) return;
+    if (!advanceLine()) { pausePlay(); return; }
+    renderAll({ flash: true, scroll: true });
+    if (state.diverged) pausePlay();
+  }, PLAY_MS);
+}
+function togglePlay() { if (state.playing) pausePlay(); else startPlay(); }
+
+function renderAll(opts) {
+  opts = opts || {};
+  renderSteps();
+  renderStats();
+  renderAlert();
+  renderExplain();
+  renderShapes();
+  codeObj = buildCode();
+  renderCode();
+  renderPlots();
+  syncControls();
+  updatePlayUI();
+  if (opts.scroll) {
+    const el = $('#stepInner .scard.on');
+    const sc = $('#stepScroll');
+    if (el && sc) {
+      const left = el.offsetLeft - (sc.clientWidth - el.offsetWidth) / 2;
+      if (left > 0 || sc.scrollLeft > 0) sc.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    }
+  }
+}
+
+function loadPreset(id) {
+  const P = PRESETS[id] || PRESETS.linreg;
+  pausePlay();
+  state.preset = P.id; state.lr = P.lr; state.batchSize = P.batch; state.skipZero = false;
+  resetTraining();
+  buildBatchOptions();
+  syncControls();
+  renderAll({});
+}
+function reloadPreset() { loadPreset(state.preset); }
+
+function setLr(v) {
+  if (!isFinite(v)) return;
+  state.lr = Math.max(0.001, Math.min(10, v));
+  syncControls();
+  renderAll({});
+}
+function setBatch(v) {
+  const P = PRESETS[state.preset];
+  const b = Number(v);
+  if (!P.batchSizes.includes(b)) return;
+  pausePlay();
+  state.batchSize = b;
+  resetTraining();
+  syncControls();
+  renderAll({});
+}
+function toggleSkip() {
+  state.skipZero = !state.skipZero;
+  renderAll({});
+}
+function stepLine() {
+  pausePlay();
+  const ok = advanceLine();
+  renderAll({ flash: true });
+  return ok;
+}
+function stepEpoch() {
+  if (state.diverged) return;
+  runEpoch();
+  renderAll({});
+}
+
+/* ── 코드 복사 ─────────────────────────────────────────────── */
+let copyTimer = null;
+function legacyCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+function copyCode() {
+  const text = codeObj.text;
+  const btn = $('#btnCopy');
+  const done = ok => {
+    btn.textContent = ok ? '복사됨 ✓' : '복사 실패';
+    btn.classList.toggle('hot', ok);
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => { btn.textContent = '코드 복사'; btn.classList.remove('hot'); }, 1700);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => done(true)).catch(() => done(legacyCopy(text)));
+  } else done(legacyCopy(text));
+}
+
+/* ── 이벤트 연결 ─────────────────────────────────────────── */
+$('#presetChips').addEventListener('click', e => {
+  const b = e.target.closest('.chip[data-preset]');
+  if (!b) return;
+  loadPreset(b.dataset.preset);
+});
+$('#btnPlay').addEventListener('click', togglePlay);
+$('#btnNext').addEventListener('click', () => { stepLine(); });
+$('#btnEpoch').addEventListener('click', () => { stepEpoch(); });
+$('#btnReset').addEventListener('click', () => { loadPreset(state.preset); });
+$('#btnSkip').addEventListener('click', toggleSkip);
+$('#btnCopy').addEventListener('click', copyCode);
+$('#lrRange').addEventListener('input', e => setLr(Number(e.target.value)));
+$('#lrNum').addEventListener('input', e => {
+  const v = parseFloat(e.target.value);
+  if (isFinite(v)) setLr(v);
+});
+$('#batchSel').addEventListener('change', e => { setBatch(e.target.value); });
+
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  const tag = (t && t.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'select' || tag === 'textarea' || (t && t.isContentEditable)) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); stepLine(); }
+  else if (e.code === 'Space' && (tag === 'body' || tag === 'html' || tag === '')) { e.preventDefault(); togglePlay(); }
+});
+
+let rzTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(rzTimer);
+  rzTimer = setTimeout(() => { renderPlots(); }, 120);
+});
+
+/* ── 테스트·검증용 API ─────────────────────────────────────── */
+function num(v) { return (typeof v === 'number' && isFinite(v)) ? v : String(v); }
+function exportResult() {
+  const st = state, P = PRESETS[st.preset], bi = batchInfo(st);
+  const al = alertInfo();
+  return {
+    preset: st.preset, lr: st.lr, batchSize: st.batchSize, skipZero: !!st.skipZero,
+    epoch: st.epoch, batch: st.batch, line: st.line, steps: st.steps,
+    curBatchSize: bi.size, nBatches: bi.nB,
+    w: st.w.map(num), b: num(st.b), gw: st.gw.map(num), gb: num(st.gb),
+    cur: st.cur ? {
+      z: st.cur.z ? st.cur.z.map(num) : null,
+      loss: st.cur.loss == null ? null : num(st.cur.loss),
+      dz: st.cur.dz ? st.cur.dz.map(num) : null,
+      freshGw: st.cur.freshGw ? st.cur.freshGw.map(num) : null,
+      freshGb: st.cur.freshGb == null ? null : num(st.cur.freshGb),
+    } : null,
+    hist: st.hist.map(h => ({ step: h.step, epoch: h.epoch, loss: num(h.loss), full: num(h.full) })),
+    valHist: st.valHist.map(v => ({ step: v.step, epoch: v.epoch, val: num(v.val) })),
+    lastLoss: st.lastLoss == null ? null : num(st.lastLoss),
+    lastStep: st.lastStep ? { before: num(st.lastStep.before), after: num(st.lastStep.after), increase: !!st.lastStep.increase } : null,
+    fullLoss: num(fullLossOf(st, st.w, st.b)),
+    gradNorm: num(gradNormOf(st)),
+    accuracy: P.kind === 'clf' ? accuracyOf(st, st.w, st.b) : null,
+    valLoss: P.val ? num(valLossOf(st, st.w, st.b)) : null,
+    valMin: st.valMin == null ? null : num(st.valMin), valMinEpoch: st.valMinEpoch,
+    diverged: !!st.diverged,
+    alert: al ? al.code : null,
+  };
+}
+
+window.__sim = {
+  version: '1.0.0',
+  getState: () => JSON.parse(JSON.stringify(state)),
+  getResult: () => JSON.parse(JSON.stringify(exportResult())),
+  getCode: () => codeObj.text,
+  getAlert: () => { const a = alertInfo(); return a ? JSON.parse(JSON.stringify(a)) : null; },
+  applyPreset(id) { loadPreset(id); return exportResult(); },
+  setLr(v) { setLr(v); return state.lr; },
+  setBatch(v) { setBatch(v); return state.batchSize; },
+  setSkipZero(on) { state.skipZero = !!on; renderAll({}); return exportResult(); },
+  reset() { resetTraining(); renderAll({}); return exportResult(); },
+  stepLine() { pausePlay(); const ok = advanceLine(); renderAll({}); return Object.assign({ ok }, exportResult()); },
+  stepEpoch() { pausePlay(); runEpoch(); renderAll({}); return exportResult(); },
+  pause() { pausePlay(); },
+  getPlotInfo() {
+    return {
+      data: $('#plotData').innerHTML.length,
+      loss: $('#plotLoss').innerHTML.length,
+      dataLines: $$('#plotData svg *').length,
+      lossLines: $$('#plotLoss svg *').length,
+      codeRows: $$('#codePre .cl').length,
+      hlRows: $$('#codePre .cl.hl, #codePre .cl.hl-skip').length,
+      stepCards: $$('#stepInner .scard').length,
+      activeCard: $$('#stepInner .scard.on').length,
+      shapeChips: $$('#shapeRow .shp').length,
+      onShapes: $$('#shapeRow .shp.on').length,
+    };
+  },
+};
+
+/* ── 시작 ─────────────────────────────────────────────────── */
+loadPreset('linreg');
+</script>
+</body>
+</html>

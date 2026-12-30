@@ -1549,6 +1549,52 @@ EX.push({id: '2026-12-29-ml-43-pytorch-classify', g: 3, day: '43일차', t: 'PyT
       `<p><b>지금 결과:</b> 정답 ${N43[r.ans]} 칸 확률 ${(r.probs[r.ans] * 100).toFixed(1)}%, 벌점 <b>${r.loss.toFixed(4)}</b>. 예측은 ${N43[r.pick]}(${r.ok ? '맞음' : '틀림'}). ${r.twice ? '첫 softmax가 낸 0~1 사이 확률이 두 번째 softmax의 점수가 돼요. 점수 차이가 최대 1이라 정답 칸 확률은 e / (e + 2) = 57.6%를 넘지 못하고, 벌점은 0.5514에서 멈춰요. 오류도 안 나고 예측도 맞으니 놓치기 쉬운 실수예요.' : (r.ok ? '정답 칸 점수가 다른 칸보다 클수록 확률이 1에 가까워지고 벌점은 0으로 내려가요.' : '틀린 칸에 점수를 더 주면 정답 칸 확률이 작아져 벌점이 커져요. 자신 있게 틀릴수록 벌점이 가파르게 올라가요.')}</p>` +
       `<p><b>그래서 PyTorch에서는 모델 끝에 nn.Softmax를 넣지 않아요.</b> Keras는 <code>Dense(3, activation="softmax")</code>로 확률을 내고 손실이 확률을 받지만, PyTorch 손실은 점수를 받아요. 확률을 보고 싶을 때만 모델 밖에서 <code>torch.softmax(scores, dim=1)</code>를 불러요. 예측 칸은 softmax가 순서를 바꾸지 않으니 점수에서 바로 <code>torch.argmax</code>로 골라요.</p>` +
       `<p><b>종류가 둘이면</b> 출력 1칸 + <code>nn.BCEWithLogitsLoss()</code>도 돼요. 이것도 점수를 받아 안에서 sigmoid를 하고, 정답은 (건수, 1) 모양의 실수로 줘요. 예측은 <code>torch.sigmoid(score) >= 0.5</code> — 점수가 0 이상이면 1과 같아요.</p>`; }});
+
+/* ---------- 44일차: 미니배치 — 묶음 평균을 또 평균하면 마지막 작은 묶음이 손실 기록을 흔든다 ---------- */
+const L44 = [0.2, 0.4, 0.1, 0.3, 0.5, 0.3, 0.2, 0.2, 1.8, 2.0];
+const O44 = {'그대로': [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], '섞기 A': [8, 9, 0, 1, 2, 3, 4, 5, 6, 7], '섞기 B': [3, 7, 1, 9, 5, 0, 8, 2, 6, 4]};
+function mbRun(s) {                       // Python 코드와 같은 순서로 계산한다(더하기도 왼쪽부터 한 번씩)
+  const order = O44[s.ord], bs = s.bs, batches = [], means = [];
+  let total = 0;
+  for (let start = 0; start < order.length; start += bs) {
+    const idx = order.slice(start, start + bs); let t = 0;
+    for (const i of idx) t += L44[i];
+    const m = t / idx.length; batches.push(idx); means.push(m); total += m * idx.length;
+  }
+  let ms = 0; for (const m of means) ms += m;
+  return {order, batches, means, wrong: ms / means.length, right: total / order.length};
+}
+EX.push({id: '2026-12-30-ml-44-minibatch-loss', g: 3, day: '44일차', t: '미니배치: 묶음 평균을 또 평균하면 마지막 작은 묶음이 손실 기록을 흔든다',
+  q: '10건을 DataLoader로 batch_size씩 나눠 학습한다. criterion은 묶음마다 평균 벌점 하나를 돌려준다. 이 평균들을 그냥 평균 내면 한 에폭의 손실이 될까?', hint: 'batch_size 4 · 그대로에서 시작하세요. 마지막 묶음이 2건뿐이라 평균의 평균이 0.8167로 부풀어요. batch_size를 5로 바꾸면 0.6000이 되고, 다시 4로 두고 섞기 A로 바꾸면 0.5333으로 줄어요. 에폭 손실(건수 곱해 나누기)은 늘 0.6000이에요.',
+  controls: [{k: 'bs', type: 'range', label: 'batch_size', min: 1, max: 10, step: 1, def: 4},
+             {k: 'ord', type: 'choice', label: '꺼내는 순서 (shuffle)', def: '그대로', options: [['그대로', '그대로 — shuffle=False'], ['섞기 A', '섞기 A — 큰 벌점이 앞으로'], ['섞기 B', '섞기 B']]}],
+  viz(s) { const r = mbRun(s), cols = ['#ffe600', '#00e5ff', '#7cff6b', '#ff4fd8'], CW = 58, X0 = 16, T = 40;
+    let g = `<text x="${X0}" y="24" fill="#fff" font-size="13">꺼내는 순서대로 10건 (칸 안 숫자 = 벌점, 아래 = 번호)</text>`;
+    let pos = 0;
+    r.batches.forEach((idx, b) => { const col = cols[b % 4];
+      idx.forEach(i => { const x = X0 + pos * (CW + 4);
+        g += `<rect x="${x}" y="${T}" width="${CW}" height="34" fill="#000" stroke="${col}" stroke-width="2"/><text x="${x + CW / 2}" y="${T + 22}" fill="#fff" font-size="13" text-anchor="middle" font-weight="${L44[i] > 1 ? 700 : 400}">${L44[i]}</text><text x="${x + CW / 2}" y="${T + 50}" fill="${col}" font-size="11" text-anchor="middle">#${i}</text>`; pos++; }); });
+    const BT = T + 96, BH = 120, bw = Math.min(56, (W - 32) / r.means.length - 6), ymax = 2.2, yv = v => BT + BH - v / ymax * BH;
+    g += `<text x="${X0}" y="${BT - 8}" fill="#fff" font-size="13">묶음마다 criterion이 돌려준 평균 (step ${r.means.length}번)</text>`;
+    g += `<line x1="${X0}" y1="${BT + BH}" x2="${W - 16}" y2="${BT + BH}" stroke="#fff"/>`;
+    r.means.forEach((m, b) => { const x = X0 + b * (bw + 6), col = cols[b % 4];
+      g += `<rect x="${x.toFixed(1)}" y="${yv(m).toFixed(1)}" width="${bw.toFixed(1)}" height="${(BT + BH - yv(m)).toFixed(1)}" fill="${col}"/><text x="${(x + bw / 2).toFixed(1)}" y="${(yv(m) - 4).toFixed(1)}" fill="#fff" font-size="11" text-anchor="middle">${m.toFixed(2)}</text><text x="${(x + bw / 2).toFixed(1)}" y="${BT + BH + 14}" fill="#fff" font-size="11" text-anchor="middle">${r.batches[b].length}건</text>`; });
+    g += `<line x1="${X0}" y1="${yv(r.right).toFixed(1)}" x2="${W - 16}" y2="${yv(r.right).toFixed(1)}" stroke="#7cff6b" stroke-width="2"/><line x1="${X0}" y1="${yv(r.wrong).toFixed(1)}" x2="${W - 16}" y2="${yv(r.wrong).toFixed(1)}" stroke="#ff4fd8" stroke-width="2" stroke-dasharray="6 4"/>`;
+    const LY = BT + BH + 38;
+    g += `<text x="${X0}" y="${LY}" fill="#7cff6b" font-size="13" font-weight="700">━ 에폭 손실(건수 곱해 나누기) ${r.right.toFixed(4)}</text><text x="${X0 + 320}" y="${LY}" fill="#ff4fd8" font-size="13" font-weight="700">╍ 평균의 평균 ${r.wrong.toFixed(4)}</text>`;
+    return svg(LY + 16, g, `batch_size ${s.bs}, 순서 ${s.ord}: 묶음 ${r.means.length}개, 평균의 평균 ${r.wrong.toFixed(4)}, 에폭 손실 ${r.right.toFixed(4)}`); },
+  stats(s) { const r = mbRun(s);
+    return [['에폭 손실 (건수 곱해 나누기)', r.right.toFixed(4), 1], ['평균의 평균', r.wrong.toFixed(4)], ['step 횟수 (묶음 수)', String(r.means.length)], ['묶음 크기', r.batches.map(b => b.length).join(' · ')]]; },
+  code: s => [`»order = [${O44[s.ord].join(', ')}]   # DataLoader가 꺼내는 순서 (${s.ord})`, `»batch_size = ${s.bs}`, 'losses = [0.2, 0.4, 0.1, 0.3, 0.5, 0.3, 0.2, 0.2, 1.8, 2.0]   # 10건 각각의 벌점', '',
+    'means = []', 'total = 0', 'for start in range(0, len(order), batch_size):', '    idx = order[start:start + batch_size]   # 마지막 묶음은 남은 만큼만', '    t = 0', '    for i in idx:', '        t += losses[i]', '    m = t / len(idx)                        # criterion이 돌려주는 묶음 평균', '    means.append(m)', '    total += m * len(idx)                   # batch_loss.item() * len(images)', '    print(f"step {len(means)}: {len(idx)}건 평균 {m:.4f}")', '',
+    'ms = 0', 'for m in means:', '    ms += m', 'print(f"평균의 평균 {ms / len(means):.4f}")', 'print(f"에폭 손실 {total / len(order):.4f}")'],
+  out(s) { const r = mbRun(s);
+    return [...r.means.map((m, b) => `step ${b + 1}: ${r.batches[b].length}건 평균 ${m.toFixed(4)}`), `평균의 평균 ${r.wrong.toFixed(4)}`, `에폭 손실 ${r.right.toFixed(4)}`].join('\n'); },
+  why(s) { const r = mbRun(s), even = r.batches.every(b => b.length === r.batches[0].length);
+    return `<p><b>미니배치 학습은 묶음 하나마다 5총사 한 바퀴.</b> <code>DataLoader(TensorDataset(X, y), batch_size=${s.bs}, shuffle=True)</code>를 for로 돌리면 (images, labels) 묶음이 나오고, 묶음마다 zero_grad → 예측 → 손실 → backward → step을 해요. 지금은 10건을 ${r.batches.map(b => b.length).join('·')}건으로 나눠 한 에폭에 가중치를 <b>${r.means.length}번</b> 고쳐요.</p>` +
+      `<p><b>지금 결과:</b> 평균의 평균 ${r.wrong.toFixed(4)}, 에폭 손실 <b>${r.right.toFixed(4)}</b>. ${even ? '묶음 크기가 모두 같아서 묶음마다 같은 표를 받는 게 공평해요 — 그래서 두 값이 같아요.' : `마지막 묶음이 ${r.batches[r.batches.length - 1].length}건뿐인데 ${r.batches[0].length}건짜리와 똑같은 한 표를 받아요. 그 묶음에 큰 벌점이 들어가면 기록이 부풀고, 작은 벌점이 들어가면 줄어요 — 순서를 바꿔 보세요.`}</p>` +
+      `<p><b>그래서 에폭 손실은 ‘평균 × 건수’를 더해 둔다.</b> criterion은 묶음 평균을 돌려주니 <code>total_loss += batch_loss.item() * len(images)</code>로 벌점 합으로 되돌려 두고, 에폭 끝에 <code>total_loss / len(X_train)</code>으로 한 번만 나눠요. 그러면 batch_size·shuffle과 상관없이 늘 0.6000이에요. 정확도도 묶음마다 맞힌 개수를 더했다가 전체 건수로 나눠요.</p>` +
+      `<p><b>가장 좋았던 순간을 저장:</b> 에폭이 끝날 때마다 검증 손실을 재서 <code>best_loss</code>보다 낮을 때만 <code>torch.save(model.state_dict(), …)</code>를 해요. 처음 값은 <code>float("inf")</code>(무한대)라 첫 에폭은 꼭 저장돼요.</p>`; }});
 /* ======================================================================
    화면
    ====================================================================== */

@@ -1647,6 +1647,60 @@
    "code": "size = 8 // 2\nprint(size, 32 * size * size)",
    "out": "4 512",
    "day": 43
+  },
+  {
+   "g": "머신러닝",
+   "w": "TensorDataset / DataLoader",
+   "say": "텐서 데이터셋 · 데이터 로더",
+   "mean": "TensorDataset(X, y)는 X[i]와 y[i]를 한 건으로 짝짓는 상자, DataLoader(상자, batch_size=64, shuffle=True)는 거기서 64건씩(마지막은 남은 만큼) 꺼내 주는 반복 도구. for images, labels in loader: 한 바퀴가 묶음 하나, step 한 번.",
+   "code": "n, bs = 10, 4\nprint([min(bs, n - s) for s in range(0, n, bs)])",
+   "out": "[4, 4, 2]",
+   "day": 44
+  },
+  {
+   "g": "머신러닝",
+   "w": "에폭 손실 누적 (batch_loss.item() * len)",
+   "say": "에폭 로스 · 묶음 평균에 건수 곱하기",
+   "mean": "criterion은 묶음의 평균 벌점을 돌려준다. 마지막 묶음이 작을 수 있으니 평균 × 건수를 더해 두었다가 에폭 끝에 전체 건수로 한 번 나눠야 정확한 에폭 손실이 된다.",
+   "code": "means, sizes = [0.25, 0.3, 1.9], [4, 4, 2]\nprint(round(sum(means) / 3, 4), round(sum(m * n for m, n in zip(means, sizes)) / 10, 4))",
+   "out": "0.8167 0.6",
+   "day": 44
+  },
+  {
+   "g": "머신러닝",
+   "w": "permute",
+   "say": "퍼뮤트 · 축 자리 바꾸기",
+   "mean": "텐서의 축 순서만 바꾸는 함수. X.permute(0, 3, 1, 2)는 Keras 모양 (건수, 세로, 가로, 채널)을 PyTorch 모양 (건수, 채널, 세로, 가로)로 바꾼다. reshape는 숫자를 앞에서부터 다시 채워 사진이 뒤섞이니 대신 쓰면 안 된다.",
+   "code": "shape = (1200, 32, 32, 3)\nprint(tuple(shape[i] for i in (0, 3, 1, 2)))",
+   "out": "(1200, 3, 32, 32)",
+   "day": 44
+  },
+  {
+   "g": "머신러닝",
+   "w": "best_loss (가장 좋은 모델 저장)",
+   "say": "베스트 로스 · 최고 기록 저장",
+   "mean": "best_loss = float(\"inf\")로 시작해 검증 손실이 그보다 낮아질 때만 기록을 바꾸고 torch.save(model.state_dict(), …)로 저장한다. 마지막이 아니라 가장 좋았던 에폭의 가중치가 남는다.",
+   "code": "best = float(\"inf\")\nfor v in [0.9, 0.5, 0.7, 0.4]:\n    if v < best:\n        best = v\n        print(\"저장\", v)",
+   "out": "저장 0.9\n저장 0.5\n저장 0.4",
+   "day": 44
+  },
+  {
+   "g": "머신러닝",
+   "w": "ImageFolder",
+   "say": "이미지 폴더",
+   "mean": "‘정답 이름 폴더’ 안에 사진을 넣어 두면(train/circle/000.png) 사진과 정답 번호를 짝지어 읽어 주는 torchvision 도구. 정답 번호는 폴더 이름의 알파벳 순서(classes)이고, 흑백 사진도 3채널로 읽는다.",
+   "code": "print(sorted([\"triangle\", \"circle\", \"rectangle\"]))",
+   "out": "['circle', 'rectangle', 'triangle']",
+   "day": 44
+  },
+  {
+   "g": "머신러닝",
+   "w": "transforms (ToTensor · Compose · 데이터 증강)",
+   "say": "트랜스폼 · 읽을 때 할 일",
+   "mean": "사진을 읽으면서 할 일의 목록. ToTensor()는 0~255를 0~1로 나누고 (채널, 세로, 가로)로 바꾼다. Compose([RandomRotation(15), ColorJitter(brightness=0.5), ToTensor()])처럼 묶으면 읽을 때마다 조금씩 돌리고 밝기를 바꾸는 데이터 증강이 된다. 학습용에만 쓰고 ToTensor는 맨 끝.",
+   "code": "print(round(255 / 255, 1), round(51 / 255, 1))",
+   "out": "1.0 0.2",
+   "day": 44
   }
  ]
 }

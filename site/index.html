@@ -81,6 +81,7 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
 .side{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
 .side.none{border-style:dashed;color:var(--mut)}
 textarea{width:100%;min-height:110px;font:16px/1.5 "IBM Plex Sans KR",sans-serif;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .notice{border:1.5px dashed #fff;border-radius:12px;padding:12px 14px;font-size:15px}
 .empty{border:1.5px dashed var(--line);border-radius:12px;padding:18px;color:var(--mut)}
@@ -442,6 +443,7 @@ function home() {
   <p class="prompt"><b>$</b> cat today.md<span class="cur" aria-hidden="true">_</span></p>
   <h1>오늘 다시 풀 문제부터</h1>
   <p class="mut">예상을 먼저 적고, 펼쳐서 확인하는 복습 노트와 공식 원문으로 확인한 AI 소식.</p>
+  <h2 class="sr-only">오늘의 복습과 AI 동향</h2>
   <div class="hero">
     <div class="cards">
       ${n ? `<a class="card" href="#note-${esc(n.id)}"><div class="kick">최근 수업 복습 · 자료 기준일 ${esc(n.date)} ${kindTag(n.kind)}</div>

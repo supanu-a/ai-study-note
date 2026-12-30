@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Softmax · Cross-Entropy 실험실 · 독립 시뮬레이터 4호</title>
+<meta name="color-scheme" content="dark">
+<meta name="description" content="로짓(logit)을 직접 움직여 Softmax 확률과 −log p(정답) 손실을 계산하는 독립 시뮬레이터. 프리셋 4개(자신 있는 정답·애매한 예측·틀린 확신·Softmax 중복 실수), Temperature T, 전체 로짓 +c 평행 이동(shift-invariant), 모델 끝 softmax 중복 적용 함정(바닥 0.5514)을 체험하고 nn.CrossEntropyLoss PyTorch 코드를 확인한다.">
+<link rel="canonical" href="https://supanu-a.github.io/ai-study-note/sims/sim-04-softmax-ce.html">
+<meta name="claude:search" content="AI 공부 노트의 독립 시뮬레이터 4호. 43일차 딥러닝 분류의 로짓(logit)→exp(z−max)→Softmax 확률(%)→−log p(정답) 손실 4단 막대 흐름도에서 로짓 슬라이더·정답 클래스·Temperature T·전체 로짓 +c 평행 이동(확률·손실 불변)·모델 끝 softmax 중복 적용 함정(정답을 맞혀도 벌점이 0.5514 아래로 못 내려감)을 직접 움직이고 nn.CrossEntropyLoss(로짓을 받는다) PyTorch 코드와 비교한다.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="AI 공부 노트">
+<meta property="og:title" content="Softmax · Cross-Entropy 실험실 · 독립 시뮬레이터 4호">
+<meta property="og:description" content="로짓 → exp(z−max) → Softmax 확률 → −log p(정답) 손실. 로짓을 모두 +c 해도 확률·손실은 그대로이고, 모델 끝에 softmax 를 또 넣으면 정답을 맞혀도 벌점이 0.5514 아래로 내려가지 않는다.">
+<meta property="og:url" content="https://supanu-a.github.io/ai-study-note/sims/sim-04-softmax-ce.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ctext x='4' y='23' font-family='monospace' font-size='18' font-weight='700' fill='%23ffe600'%3Eai%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#000; --panel:#05080c; --panel2:#0a0f16; --panel3:#121a24;
+  --line:rgba(255,255,255,.22); --line2:rgba(255,255,255,.46);
+  --ink:#fff; --y:#ffe600; --cy:#00e5ff; --gr:#7cff6b; --mg:#ff4fd8; --bad:#ff6b6b; --co:#ff8a5c;
+  --mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  --r:10px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.6 var(--sans);-webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:anywhere}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-appearance:none;appearance:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--mg);outline-offset:2px}
+@view-transition{navigation:auto}
+.skip{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;background:var(--y);color:#000;padding:0;z-index:50;font:700 14px var(--sans)}
+.skip:focus{width:auto;height:auto;clip-path:none;padding:8px 12px;left:12px;top:12px}
+
+/* ── 머리글 ───────────────────────────── */
+header.top{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#070b10 0%,#000 100%)}
+.topin{max-width:1760px;margin:0 auto;padding:12px clamp(12px,2vw,28px) 12px}
+.brandline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.logo{color:var(--y);font-weight:700;font-size:18px;letter-spacing:-.02em}
+.logo::after{content:"_";animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.crumb{color:var(--ink)}
+.crumb .dot{color:var(--y);margin:0 4px}
+.tag{border:1px solid var(--cy);color:var(--cy);border-radius:4px;padding:1px 6px;font-size:12px;line-height:18px}
+a.tag{text-decoration:none}
+h1{font:600 clamp(21px,2.8vw,33px)/1.25 var(--mono);margin:6px 0 4px;letter-spacing:-.01em;text-wrap:balance}
+h1::before{content:"> ";color:var(--y)}
+.sub{margin:0;font-size:14px;line-height:1.55;max-width:1200px}
+.sub b{color:var(--y);font-weight:600}
+.sub .c{color:var(--cy);font-family:var(--mono)}
+
+main{max-width:1760px;margin:0 auto;padding:12px clamp(12px,2vw,28px) 36px;display:grid;gap:12px}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+h2{font:600 15px/1.3 var(--mono);margin:0;color:var(--y)}
+h2::before{content:"// ";color:var(--line2)}
+.now{font-size:13px;border:1px solid var(--line2);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.hint{font-size:12.5px;margin-left:auto;text-align:right}
+
+/* ── 조작 바 ───────────────────────────── */
+.deck{display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chip{min-height:44px;padding:6px 8px;border:1px solid var(--line2);border-radius:8px;background:#000;font:600 13px/1.25 var(--mono);text-align:center;transition:background .12s,color .12s,border-color .12s}
+.chip:hover{border-color:var(--y);color:var(--y)}
+.chip[aria-pressed=true]{background:var(--y);color:#000;border-color:var(--y)}
+.btn{min-height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:#000;font:600 13.5px/1.2 var(--mono);color:var(--ink);transition:border-color .12s,color .12s,background .12s}
+.btn:hover{border-color:var(--y);color:var(--y)}
+.btn.small{min-height:36px;padding:0 10px;font-size:12.5px}
+.btn.hot{border-color:var(--y);background:rgba(255,230,0,.12);color:var(--y)}
+.controls{display:grid;gap:8px}
+.segbox{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.seglbl{font:700 12px/1.2 var(--mono);color:var(--cy)}
+.seg[aria-pressed=true]{background:var(--cy);color:#000;border-color:var(--cy)}
+.seg[aria-pressed=true]:hover{color:#000}
+.slbox{display:grid;grid-template-columns:minmax(0,1fr) 72px;grid-template-areas:"lbl num" "range range";align-items:center;gap:2px 8px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;min-height:44px}
+.lrlbl{grid-area:lbl;font:600 12.5px/1.2 var(--mono);white-space:nowrap}
+.lrlbl b{color:var(--y);font-size:14px}
+.slbox input[type=range]{grid-area:range}
+.slbox input[type=number]{grid-area:num}
+input[type=range]{accent-color:var(--y);width:100%;height:28px;margin:0}
+.slbox input[type=number]{min-height:36px;border:1px solid var(--line2);border-radius:6px;background:#000;padding:0 6px;font:700 13px var(--mono);text-align:right;width:100%}
+.btn.trap{border-color:var(--line2)}
+.btn.trap[aria-pressed=true]{border-color:var(--bad);background:rgba(255,107,107,.14);color:var(--bad)}
+.btn.trap[aria-pressed=true]:hover{background:rgba(255,107,107,.24);color:#fff}
+@media(min-width:780px){.presets{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:700px){.slbox{grid-template-columns:auto minmax(0,1fr) 72px;grid-template-areas:"lbl range num"}}
+@media(min-width:1180px){
+  .chip{font-size:13px}
+  .controls{grid-template-columns:auto minmax(220px,1fr) minmax(220px,1fr) auto;align-items:center;gap:10px}
+}
+
+/* ── 요약 ───────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:8px 12px 9px;display:grid;gap:1px}
+.slabel{font:600 11.5px/1.3 var(--mono);letter-spacing:.02em;color:var(--cy)}
+.stat b{font-size:clamp(18px,2.1vw,24px);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.stat.main{border-color:var(--y);background:#0a0900}
+.stat.main .slabel{color:var(--y)}
+.stat.main b{color:var(--y)}
+.stat.bad{border-color:var(--bad);background:#170606}
+.stat.bad .slabel{color:var(--bad)}
+.stat.bad b{color:var(--bad)}
+.snote{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.sbadge{font:700 12px/1.35 var(--mono)}
+.sbadge.good{color:var(--gr)}
+.sbadge.bad{color:var(--bad)}
+.sbadge.flat{color:var(--ink)}
+@media(min-width:860px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ── 경고 배너 ───────────────────────────── */
+.alert{display:flex;gap:12px;border-radius:var(--r);padding:12px 14px;border:1px solid var(--bad);background:rgba(255,107,107,.13)}
+.alert[hidden]{display:none}
+.alert .aic{font-size:22px;line-height:1.2;color:var(--bad);flex:0 0 auto}
+.alert b{display:block;font:700 15px/1.4 var(--mono);color:var(--bad);overflow-wrap:anywhere}
+.alert p{margin:4px 0 0;font-size:14.5px;overflow-wrap:anywhere}
+.alert .afix{font-weight:600}
+.alert .afix::before{content:"해결 → ";color:var(--y)}
+
+/* ── 4단 막대 흐름도 ───────────────────────────── */
+.c0{--cc:var(--y)}
+.c1{--cc:var(--cy)}
+.c2{--cc:var(--gr)}
+.c3{--cc:var(--mg)}
+.flowpanel{padding-bottom:10px}
+.flowscroll{overflow-x:auto;overflow-y:hidden;padding:10px 2px 12px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;-webkit-overflow-scrolling:touch}
+.flowinner{display:flex;align-items:stretch;position:relative;width:max-content;min-width:100%;justify-content:center;margin:0 auto;padding:2px 2px}
+.stage{flex:0 0 auto;width:234px;display:flex;flex-direction:column;gap:6px;padding:8px 8px 7px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2)}
+.stage[data-stage="4"]{border-color:var(--mg)}
+.sthead{display:flex;align-items:center;gap:5px;flex-wrap:wrap;border-bottom:1px dashed var(--line2);padding-bottom:5px;min-height:29px}
+.stnum{font:700 10px/1 var(--mono);color:var(--cy)}
+.stttl{font:700 12px/1.2 var(--mono);color:var(--y)}
+.stsub{font:600 9.5px/1.2 var(--mono);color:var(--cy);margin-left:auto;white-space:nowrap}
+.strows{display:grid;gap:4px;align-content:start}
+.stfoot{margin-top:auto;border-top:1px dashed var(--line2);padding-top:4px;font:600 10px/1.4 var(--mono);overflow-wrap:anywhere}
+.frow{display:grid;gap:3px;width:100%;padding:5px 6px 5px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);text-align:left;transition:border-color .12s}
+.frow:hover{border-color:var(--cc)}
+.frow.tgt{border-color:var(--cc);box-shadow:inset 3px 0 0 var(--cc);background:#0b1018}
+.fmeta{display:flex;justify-content:space-between;align-items:baseline;gap:4px;min-width:0}
+.fcls{font:700 11.5px/1.25 var(--mono);color:var(--cc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fval{font-size:12px;font-weight:700;white-space:nowrap}
+.star{font-style:normal;color:var(--cc)}
+.track{position:relative;display:block;height:10px;border-radius:3px;background:var(--panel3);overflow:hidden}
+.track .fill{position:absolute;top:0;bottom:0;left:0;background:var(--cc);border-radius:3px;min-width:2px}
+.track.div .zero{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line2)}
+.track .fill.neg{left:auto;right:50%}
+.fnote{font:600 10px/1.3 var(--mono);overflow-wrap:anywhere}
+.flink{flex:0 0 auto;width:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.opchip{font:700 9px/1.25 var(--mono);color:var(--cy);border:1px solid var(--line2);border-radius:5px;padding:2px 4px;text-align:center;white-space:nowrap}
+.arr{font:700 16px/1 var(--mono);color:var(--y)}
+.lossrow{display:grid;gap:3px;border:1px solid var(--line);border-radius:6px;padding:4px 6px 5px}
+.lossrow.main{border-color:var(--y);background:#0d0b00}
+.lossrow.ok{border-color:var(--gr);background:rgba(124,255,107,.06)}
+.lossrow.bad{border-color:var(--bad);background:rgba(255,107,107,.10)}
+.lrowtop{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0}
+.llbl{font:700 10px/1.3 var(--mono);overflow-wrap:anywhere}
+.lossrow.main .llbl,.lossrow.main .lval{color:var(--y)}
+.lossrow.ok .llbl,.lossrow.ok .lval{color:var(--gr)}
+.lossrow.bad .llbl,.lossrow.bad .lval{color:var(--bad)}
+.lval{font-size:15px;font-weight:700;white-space:nowrap}
+.gauge{position:relative;display:block;height:10px;border-radius:3px;background:var(--panel3)}
+.gauge .fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;max-width:100%}
+.gauge.main .fill{background:var(--y)}
+.gauge.ok .fill{background:var(--gr)}
+.gauge.bad .fill{background:var(--bad)}
+.gauge .floor{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--y)}
+.lfoot{font:600 10px/1.4 var(--mono);overflow-wrap:anywhere}
+
+/* ── 실시간 수식 ───────────────────────────── */
+.fxbadge{font:700 12.5px/1 var(--mono);padding:4px 8px;border-radius:5px;background:var(--panel3);border:1px solid var(--line2);white-space:nowrap}
+.fxio{font:600 13px/1.4 var(--mono);margin-left:auto;overflow-wrap:anywhere}
+.fxgrid{display:grid;gap:12px}
+.fxlines{display:grid;gap:6px}
+.fxline{font:600 13px/1.5 var(--mono);background:#000;border:1px solid var(--line);border-left:3px solid var(--y);border-radius:6px;padding:7px 10px;overflow-wrap:anywhere}
+.fxline:nth-child(1){border-left-color:var(--cy)}
+.fxline:nth-child(2){border-left-color:var(--gr)}
+.fxline:nth-child(3){border-left-color:var(--mg)}
+.fxline:nth-child(4){border-left-color:var(--y)}
+.fxline:nth-child(5){border-left-color:var(--bad)}
+.fxright p{margin:0;font-size:14.5px;line-height:1.55;overflow-wrap:anywhere}
+.fxtotal{margin-top:10px;border-top:1px dashed var(--line2);padding-top:8px;font:600 12.5px/1.55 var(--mono);overflow-wrap:anywhere}
+.fxtotal b{color:var(--y)}
+.fxtotal.bad{color:var(--bad)}
+.fxtotal.bad b{color:var(--bad)}
+@media(min-width:1000px){.fxgrid{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:16px}}
+
+/* ── 편집 + 코드 ───────────────────────────── */
+.cols{display:grid;gap:12px}
+@media(min-width:1080px){.cols{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);align-items:start}}
+.updbadge{font:700 12px/1.35 var(--mono);margin-left:auto;border:1px solid var(--line2);border-radius:10px;padding:3px 10px;overflow-wrap:anywhere}
+.editor{display:grid;gap:6px}
+.erow{display:grid;grid-template-columns:minmax(0,1fr) 78px auto;grid-template-areas:"lab num tgt" "range range range" "info info info";gap:4px 8px;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:6px 8px}
+.erow.tgt{border-color:var(--cc);box-shadow:inset 3px 0 0 var(--cc)}
+.elab{grid-area:lab;display:flex;align-items:center;gap:6px;min-width:0}
+.elab b{font:700 13px/1.25 var(--mono);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--cc);display:inline-block;flex:0 0 auto}
+.esub{font-size:10.5px;line-height:1.3;white-space:nowrap}
+.erow .erange{grid-area:range}
+.enum{grid-area:num;min-height:36px;border:1px solid var(--line2);border-radius:6px;background:#000;padding:0 6px;font:700 13px var(--mono);text-align:right;width:100%}
+.tgtbtn{grid-area:tgt;min-height:36px;padding:0 8px;border:1px solid var(--line2);border-radius:6px;background:#000;font:700 12px/1.1 var(--mono);white-space:nowrap}
+.tgtbtn:hover{border-color:var(--y);color:var(--y)}
+.tgtbtn[aria-pressed=true]{border-color:var(--cc);color:#000;background:var(--cc)}
+.tgtbtn[aria-pressed=true]:hover{color:#000;background:var(--cc)}
+.einfo{grid-area:info;font:600 11px/1.45 var(--mono);color:var(--cy);overflow-wrap:anywhere}
+.ednote{font-size:12.5px;line-height:1.5;margin:8px 0 0}
+.ednote b{color:var(--y)}
+@media(min-width:620px){
+  .erow{grid-template-columns:minmax(84px,auto) minmax(0,1fr) 84px auto;grid-template-areas:"lab range num tgt" "info info info info"}
+}
+
+.codepanel .copy{margin-left:auto}
+.codebox{background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#codePre{margin:0;padding:8px 0;overflow-x:auto;font:13px/1.7 var(--mono)}
+.cl{display:flex;white-space:pre;padding:0 10px 0 0;border-left:3px solid transparent}
+.cl .ln{flex:0 0 auto;width:36px;text-align:right;padding-right:10px;opacity:.55;user-select:none}
+.cl .lc{white-space:pre}
+.cl.hl{background:#3d3700;border-left-color:var(--y)}
+.cl.bad{background:#3d0808;border-left-color:var(--bad)}
+.cl .k{color:var(--y);font-weight:700}.cl .f{color:var(--cy)}.cl .n{color:var(--mg)}.cl .s{color:var(--gr)}.cl .c{color:var(--cy);font-style:italic}
+@media(max-width:560px){#codePre{font-size:12px}.cl .ln{width:28px;padding-right:6px}}
+
+.foot{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;border-top:1px solid var(--line);padding-top:10px}
+.foot .mono{color:var(--cy)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#flowPanel">4단 막대 흐름도로 건너뛰기</a>
+
+<header class="top">
+  <div class="topin">
+    <div class="brandline">
+      <span class="logo mono">ai</span>
+      <span class="crumb mono">독립 시뮬레이터 04<span class="dot">·</span>Softmax · Cross-Entropy 실험실</span>
+      <span class="tag mono">PyTorch CrossEntropyLoss</span>
+      <a class="tag mono" href="../lab.html#solo" style="margin-left:auto" title="독립 실험실 목록으로">← 독립 실험실</a>
+    </div>
+    <h1>Softmax · Cross-Entropy 실험실</h1>
+    <p class="sub">모델은 확률이 아니라 <b>원점수(logit)</b>를 내요. <span class="c">nn.CrossEntropyLoss</span> 가 내부에서 <span class="c">log_softmax</span> 를 해 주기 때문에, 모델 끝에 <span class="c">softmax</span> 를 또 넣으면 정답을 맞혀도 벌점이 <b>0.5514</b> 아래로 내려가지 않아요. <span class="c">43일차</span> — 로짓 3~4개를 직접 만져 확률과 손실이 바뀌는 걸 보세요.</p>
+  </div>
+</header>
+
+<main>
+  <!-- 조작 바 -->
+  <section class="deck" aria-label="조작 바">
+    <div class="presets" id="presetChips" role="group" aria-label="프리셋">
+      <button type="button" class="chip" data-preset="confident" aria-pressed="true">자신 있는 정답</button>
+      <button type="button" class="chip" data-preset="uniform" aria-pressed="false">애매한 예측 (균등)</button>
+      <button type="button" class="chip" data-preset="wrong" aria-pressed="false">틀린 확신 (큰 벌점)</button>
+      <button type="button" class="chip" data-preset="trap" aria-pressed="false">Softmax 중복 실수 체험 (바닥 0.5514)</button>
+    </div>
+    <div class="controls">
+      <div class="segbox" role="group" aria-label="클래스 수">
+        <span class="seglbl mono">클래스</span>
+        <button type="button" class="btn small seg" data-k="3" aria-pressed="true">3 · 고양이/개/새</button>
+        <button type="button" class="btn small seg" data-k="4" aria-pressed="false">4 · +물고기</button>
+      </div>
+      <label class="slbox" for="tRange">
+        <span class="lrlbl">Temperature T = <b id="tVal" class="mono">1.00</b></span>
+        <input type="range" id="tRange" min="0.1" max="3" step="0.05" value="1" aria-label="Temperature T 슬라이더">
+        <input type="number" id="tNum" min="0.05" max="5" step="0.05" inputmode="decimal" aria-label="Temperature T 숫자 입력">
+      </label>
+      <label class="slbox" for="cRange">
+        <span class="lrlbl">전체 로짓 +c = <b id="cVal" class="mono">+0.0</b></span>
+        <input type="range" id="cRange" min="-5" max="5" step="0.1" value="0" aria-label="전체 로짓 평행 이동 c 슬라이더">
+        <input type="number" id="cNum" min="-5" max="5" step="0.1" inputmode="decimal" aria-label="전체 로짓 평행 이동 c 숫자 입력">
+      </label>
+      <button type="button" id="btnTrap" class="btn trap" aria-pressed="false">모델 끝에 softmax 중복 적용 — 꺼짐</button>
+    </div>
+  </section>
+
+  <!-- 주의 배너 -->
+  <section id="alert" class="alert" role="alert" aria-live="assertive" hidden>
+    <div class="aic" id="alertIcon">⚠</div>
+    <div class="abody">
+      <b id="alertTitle"></b>
+      <p id="alertDetail"></p>
+      <p class="afix" id="alertFix"></p>
+    </div>
+  </section>
+
+  <!-- 요약 -->
+  <section class="stats" id="stats" aria-label="요약">
+    <div class="stat">
+      <span class="slabel" id="stPLabel">정답 클래스 확률 p(고양이)</span>
+      <b class="mono" id="stP">—</b>
+      <span class="snote" id="stPNote">—</span>
+    </div>
+    <div class="stat main" id="stLossCard">
+      <span class="slabel" id="stLossLabel">손실 L = −ln p(정답)</span>
+      <b class="mono" id="stLoss">—</b>
+      <span class="snote" id="stLossNote">—</span>
+    </div>
+    <div class="stat">
+      <span class="slabel">이중 softmax CE (함정)</span>
+      <b class="mono" id="stDouble">—</b>
+      <span class="snote" id="stDoubleNote">—</span>
+    </div>
+    <div class="stat">
+      <span class="slabel">전체 로짓 +c 평행 이동</span>
+      <b class="mono" id="stShift">—</b>
+      <span class="sbadge mono" id="stShiftBadge">—</span>
+    </div>
+  </section>
+
+  <!-- 4단 막대 흐름도 -->
+  <section class="panel flowpanel" id="flowPanel" aria-labelledby="flowTtl">
+    <div class="phead">
+      <h2 id="flowTtl">4단 막대 흐름도</h2>
+      <span class="now mono" id="flowNow" aria-live="polite">—</span>
+      <span class="hint">logit → exp(z−max) → Softmax 확률 → −log p(정답) · 막대를 누르면 정답 클래스가 바뀌어요</span>
+    </div>
+    <div class="flowscroll" id="flowScroll" tabindex="-1" aria-label="4단 막대 흐름도 (가로로 밀어 보기)">
+      <div class="flowinner" id="flowInner"></div>
+    </div>
+  </section>
+
+  <!-- 실시간 수식 -->
+  <section class="panel fxpanel" id="fxPanel" aria-labelledby="fxTtl">
+    <div class="phead">
+      <h2 id="fxTtl">실시간 수식 · 설명</h2>
+      <span class="fxbadge mono" id="fxBadge">—</span>
+      <span class="fxio mono" id="fxIO">—</span>
+    </div>
+    <div class="fxgrid">
+      <div class="fxleft"><div class="fxlines" id="fxLines"></div></div>
+      <div class="fxright"><p id="fxExplain"></p></div>
+    </div>
+    <div class="fxtotal mono" id="fxTotal"></div>
+  </section>
+
+  <!-- 편집 + 코드 -->
+  <div class="cols">
+    <section class="panel edpanel" aria-labelledby="edTtl">
+      <div class="phead">
+        <h2 id="edTtl">로짓 직접 편집 · 정답 선택</h2>
+        <span class="updbadge mono" id="edBadge">—</span>
+        <button type="button" class="btn small" id="btnReset">↺ 초기화</button>
+      </div>
+      <div class="editor" id="editorRows"></div>
+      <p class="ednote">슬라이더나 숫자칸으로 <b>로짓 z</b>를 바꾸거나 <b>★ 정답</b> 버튼으로 정답 클래스를 고르세요. 각 행 아래에 <b>s = (z+c)/T</b>, <b>exp(s−max)</b>, softmax 확률 <b>p</b>, 정상 CE 의 기울기 <b>∂L/∂z = (p − y)/T</b> 가 바로 다시 계산돼요.</p>
+    </section>
+
+    <section class="panel codepanel" aria-labelledby="codeTtl">
+      <div class="phead">
+        <h2 id="codeTtl">PyTorch 코드</h2>
+        <span class="hint" id="codeHint">지금 상태가 그대로 코드가 돼요 · <code>#</code> 뒤 주석은 실행 결과</span>
+        <button type="button" class="btn small copy" id="btnCopy">코드 복사</button>
+      </div>
+      <div class="codebox"><pre id="codePre" class="mono" aria-label="생성된 PyTorch 코드"></pre></div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span class="mono">ai-study-note · 독립 시뮬레이터 04</span>
+    <span>외부 라이브러리 없음 · 단일 HTML · 화면의 모든 숫자는 위 수식대로 계산</span>
+    <span>43일차 · Softmax · CrossEntropyLoss · Temperature · shift-invariant</span>
+  </footer>
+</main>
+
+<script>
+'use strict';
+/* =====================================================================
+   Softmax · Cross-Entropy 실험실 — 독립 시뮬레이터 4호
+   - 외부 의존성 없음 (폰트도 로컬 대체)
+   - state → computeEngine() → buildFormula()/buildCode() → 화면 전부 다시 그리기
+   ===================================================================== */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const CLASS_DEFS = [{ name: '고양이' }, { name: '개' }, { name: '새' }, { name: '물고기' }];
+
+/* ── 숫자 표기 ─────────────────────────────── */
+function nf(v) {
+  if (v == null || !isFinite(v)) return '—';
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  if (a < 1e-4) return v.toExponential(2).replace('-', '−');
+  let out;
+  if (a >= 1000) out = v.toFixed(0);
+  else if (a >= 100) out = v.toFixed(1);
+  else if (a >= 10) out = v.toFixed(2);
+  else if (a >= 1) out = v.toFixed(3);
+  else { const d = Math.min(8, Math.max(0, 3 - Math.floor(Math.log10(a)))); out = v.toFixed(d); }
+  return out.replace('-', '−');
+}
+const f2 = v => {
+  if (v == null || !isFinite(v)) return '—';
+  let s = v.toFixed(2);
+  if (s === '-0.00') s = '0.00';
+  return s.replace('-', '−');
+};
+const clit = v => (!isFinite(v) ? '0.0' : (Math.abs(v - Math.round(v)) < 1e-12 ? Number(v).toFixed(1) : String(Number(v.toFixed(4)))));
+const exp2 = v => {
+  const s = v.toExponential(2);
+  const parts = s.split('e');
+  const sign = parts[1].charAt(0) === '-' ? '-' : '+';
+  const n = Math.abs(parseInt(parts[1], 10));
+  return parts[0] + 'e' + sign + String(n).padStart(2, '0');
+};
+const codeP = p => (p === 0 ? '0.0000' : (p < 1e-4 ? exp2(p) : p.toFixed(4)));
+const codeLoss = v => (v !== 0 && Math.abs(v) < 1e-4 ? exp2(v) : v.toFixed(4));
+function pctFmt(p) {
+  if (!(p > 0)) return '0.00%';
+  const v = p * 100;
+  if (v >= 0.01) return v.toFixed(2) + '%';
+  if (v >= 0.0001) return v.toFixed(5) + '%';
+  const s = v.toExponential(2);
+  const parts = s.split('e');
+  return parts[0] + 'e' + parseInt(parts[1], 10) + '%';
+}
+const tFmt = T => {
+  const r = Math.round(T * 100) / 100;
+  if (Math.abs(T - r) < 1e-9) return r.toFixed(2);
+  return String(Number(T.toFixed(4)));
+};
+const signed1 = v => {
+  const c = Math.abs(v) < 1e-12 ? 0 : v;
+  return ((c > 0 ? '+' : '') + c.toFixed(1)).replace('-', '−');
+};
+const signedDelta = d => (d >= 0 ? '+' : '') + nf(d);
+
+/* ── 프리셋 4개 ─────────────────────────────────────────────── */
+const PRESETS = {
+  confident: { K: 3, logits: [4.0, 0.5, -1.0], target: 0, T: 1, c: 0, trap: false },
+  uniform:   { K: 3, logits: [0, 0, 0], target: 0, T: 1, c: 0, trap: false },
+  wrong:     { K: 3, logits: [0.2, 4.0, 0.5], target: 0, T: 1, c: 0, trap: false },
+  trap:      { K: 3, logits: [10, -10, -10], target: 0, T: 1, c: 0, trap: true },
+};
+
+/* ── 상태 ───────────────────────────────────────────────────── */
+const state = {
+  preset: 'confident',
+  K: 3,
+  logits: [4.0, 0.5, -1.0, 0.0],   // 원점수 z (슬롯 4개; K=3이면 앞 3개만 사용)
+  target: 0,
+  T: 1,
+  c: 0,
+  trap: false,
+};
+let R = null;
+let codeObj = { lines: [], text: '' };
+let FX = { lines: [], explain: '', total: '', totalText: '' };
+
+/* ── 계산 엔진: softmax · CE · 이중 softmax CE · 기울기 ───────── */
+function computeEngine(st) {
+  const K = st.K;
+  const raw = st.logits.slice(0, K);
+  const z = raw.map(v => v + st.c);                 // +c 평행 이동
+  const s = z.map(v => v / st.T);                   // Temperature
+  const m = Math.max.apply(null, s);
+  const ex = s.map(v => Math.exp(v - m));           // exp(s − max)
+  const sum = ex.reduce((a, b) => a + b, 0);
+  const p = ex.map(v => v / sum);
+  const logSum = Math.log(sum);
+  const logp = s.map(v => v - m - logSum);          // log_softmax(s)
+  const t = st.target;
+  const ce = -logp[t];
+  // 모델 끝에 softmax 를 또 넣고 CrossEntropyLoss 에 넣으면: log_softmax(p) 가 한 번 더
+  const pm = Math.max.apply(null, p);
+  const pex = p.map(v => Math.exp(v - pm));
+  const psum = pex.reduce((a, b) => a + b, 0);
+  const plogSum = Math.log(psum);
+  const logq = p.map(v => v - pm - plogSum);
+  const ceDouble = -logq[t];
+  const floor = Math.log(Math.E + K - 1) - 1;       // 정답 확률 100%여도 못 내려가는 바닥
+  let pred = 0;
+  for (let i = 1; i < K; i++) if (s[i] > s[pred]) pred = i;
+  const grad = p.map((v, i) => (v - (i === t ? 1 : 0)) / st.T);   // 정상 CE 의 ∂L/∂z
+  const effective = st.trap ? ceDouble : ce;
+  return {
+    K, target: t, raw, z, s, m, ex, sum, p, logp, ce, logq, ceDouble, floor,
+    pred, pT: p[t], grad, effective, delta: ceDouble - ce,
+  };
+}
+
+/* ── 경고 배너 ─────────────────────────────────────────────── */
+function alertInfo(st, r) {
+  if (!st.trap) return null;
+  return {
+    code: 'double-softmax', cls: 'bad', icon: '⚠',
+    title: '이중 softmax — CrossEntropyLoss 에 확률을 넣었어요',
+    detail: '정상 CE ' + nf(r.ce) + ' → 이중 softmax CE ' + nf(r.ceDouble) + ' (' + signedDelta(r.delta) + '). CrossEntropyLoss 는 입력을 로짓으로 보고 내부에서 log_softmax 를 한 번 더 해요. 그래서 정답 확률이 ' + pctFmt(r.pT) + ' 인데도 이중 CE 는 바닥 ' + nf(r.floor) + ' (ln(e+' + (r.K - 1) + ') − 1) 아래로 내려가지 않아요.',
+    fix: '모델 끝의 nn.Softmax(dim=1) 를 빼고 loss = criterion(logits, target) 으로 로짓을 그대로 넣으세요. 확률은 torch.softmax(logits, dim=1) 로 따로 계산하면 됩니다.',
+  };
+}
+
+/* ── 설명 문장 ─────────────────────────────────────────────── */
+function explainText(st, r) {
+  const K = r.K;
+  const tName = CLASS_DEFS[st.target].name;
+  const predName = CLASS_DEFS[r.pred].name;
+  const out = [];
+  if (st.trap) {
+    out.push('지금은 모델 끝에 softmax 를 또 넣은 함정 상태예요. CrossEntropyLoss 는 입력을 로짓으로 보고 내부에서 log_softmax 를 한 번 더 해요. 그래서 정답 확률이 ' + pctFmt(r.pT) + ' 인데도 손실이 바닥 ' + nf(r.floor) + ' (ln(e+' + (K - 1) + ') − 1) 아래로 내려가지 않아요 — 정상 CE ' + nf(r.ce) + ' 와 나란히 비교해 보세요.');
+  } else if (r.pred === r.target) {
+    out.push(r.pT >= 0.9
+      ? 'argmax 가 정답(' + tName + ') — 맞혔어요. 확률 ' + pctFmt(r.pT) + ' 로 거의 확신해서 벌점 −ln p 가 ' + nf(r.ce) + ' 로 작아요.'
+      : 'argmax 가 정답(' + tName + ') — 맞혔지만 확률이 ' + pctFmt(r.pT) + ' 뿐이라 벌점이 ' + nf(r.ce) + ' 예요. 정답 로짓을 더 키우면 확률이 오르고 벌점이 내려가요.');
+  } else {
+    out.push('argmax 는 ' + predName + ' 인데 정답은 ' + tName + ' — 틀렸어요. 정답 확률이 ' + pctFmt(r.pT) + ' 라서 −ln p = ' + nf(r.ce) + ' 로 벌점이 커요. 모델이 틀린 클래스를 확신할수록 정답 확률은 0에 가까워지고 벌점은 빠르게 커져요.');
+  }
+  if (Math.abs(st.c) > 1e-12) out.push('전체 로짓을 ' + signed1(st.c) + ' 만큼 평행 이동했는데도 확률·손실이 그대로예요. z+c 에서 max 를 빼는 순간 c 가 상쇄돼요(shift-invariant) — 01단 막대만 움직였죠.');
+  else out.push('전체 로짓 +c 슬라이더를 움직여 보세요 — 모든 점수에 같은 수를 더해도 확률과 손실은 그대로예요(shift-invariant).');
+  if (Math.abs(st.T - 1) > 1e-9) out.push('Temperature T = ' + tFmt(st.T) + ' → 로짓을 T 로 나눠 차이가 ' + (st.T < 1 ? '커져' : '작아져') + ' 확률이 ' + (st.T < 1 ? '더 뾰족해졌어요' : '더 평평해졌어요') + '.');
+  else out.push('Temperature T 를 낮추면 로짓 차이가 커져 확률이 뾰족해지고, 높이면 차이가 작아져 평평해져요.');
+  return out.join(' ');
+}
+
+/* ── 실시간 수식 ───────────────────────────────────────────── */
+function buildFormula(st, r) {
+  const K = st.K;
+  const names = CLASS_DEFS.slice(0, K).map(c => c.name);
+  const tName = names[st.target];
+  const lines = [];
+  lines.push('① 로짓 z = [' + r.raw.map(f2).join(', ') + ']   ·   +c ' + signed1(st.c) + ' → z+c = [' + r.z.map(f2).join(', ') + ']   ·   T ' + tFmt(st.T) + ' → s = (z+c)/T = [' + r.s.map(f2).join(', ') + ']');
+  lines.push('② max = ' + nf(r.m) + ' → exp(s − max) = [' + r.ex.map(nf).join(', ') + '] · 합 = ' + nf(r.sum));
+  lines.push('③ p = softmax = exp ÷ 합 = [' + r.p.map(pctFmt).join(', ') + '] · 합 = 100.00% · argmax = ' + names[r.pred]);
+  if (!st.trap) {
+    lines.push('④ L = −ln p(' + tName + ') = −ln ' + nf(r.pT) + ' = ' + nf(r.ce));
+  } else {
+    lines.push('④ 정상 CE = −ln p(' + tName + ') = −ln ' + nf(r.pT) + ' = ' + nf(r.ce));
+    lines.push('⑤ ⚠ 이중 softmax: log_softmax(p) = [' + r.logq.map(nf).join(', ') + '] → L = −log_softmax(p)[' + tName + '] = ' + nf(r.ceDouble) + '   (바닥 ' + nf(r.floor) + ')');
+  }
+  const totalText = st.trap
+    ? '⚠ 함정 켜짐 · 정상 CE ' + nf(r.ce) + ' vs 이중 softmax CE ' + nf(r.ceDouble) + ' (' + signedDelta(r.delta) + ') · 바닥 ln(e+' + (K - 1) + ') − 1 = ' + nf(r.floor) + ' · ∂L/∂z = [' + r.grad.map(nf).join(', ') + ']'
+    : '정상 CE ' + nf(r.ce) + ' · 이중 softmax CE ' + nf(r.ceDouble) + ' (' + signedDelta(r.delta) + ') · 바닥 ln(e+' + (K - 1) + ') − 1 = ' + nf(r.floor) + ' · ∂L/∂z = [' + r.grad.map(nf).join(', ') + ']';
+  const total = st.trap
+    ? '<b>⚠ 함정 켜짐</b> · 정상 CE ' + nf(r.ce) + ' <b>vs</b> 이중 softmax CE ' + nf(r.ceDouble) + ' (' + signedDelta(r.delta) + ') · 바닥 ln(e+' + (K - 1) + ') − 1 = ' + nf(r.floor) + ' · ∂L/∂z = [' + r.grad.map(nf).join(', ') + ']'
+    : '<b>정상 CE</b> ' + nf(r.ce) + ' · 이중 softmax CE ' + nf(r.ceDouble) + ' (' + signedDelta(r.delta) + ') · 바닥 ln(e+' + (K - 1) + ') − 1 = ' + nf(r.floor) + ' · <b>∂L/∂z</b> = [' + r.grad.map(nf).join(', ') + ']';
+  return { lines, explain: explainText(st, r), total, totalText };
+}
+
+/* ── PyTorch 코드 생성 ─────────────────────────────────────── */
+function buildCode(st, r) {
+  const K = st.K;
+  const names = CLASS_DEFS.slice(0, K).map(c => c.name);
+  const tName = names[st.target];
+  const L = [];
+  const P = (t, hl) => L.push({ t, hl: hl || '' });
+  P('# Softmax · CrossEntropyLoss — 로짓 ' + K + '개 (' + names.join(' · ') + ') · 정답 = ' + tName);
+  P('import torch');
+  P('import torch.nn as nn');
+  P('');
+  P('z = torch.tensor([[' + st.logits.slice(0, K).map(clit).join(', ') + ']])   # [1, ' + K + '] 모델이 낸 원점수(logit)');
+  P('target = torch.tensor([' + st.target + '])   # 정답 클래스: ' + tName);
+  if (Math.abs(st.c) > 1e-12) P('z = z + ' + clit(st.c) + '   # 전체 +c 평행 이동 → exp 에서 상쇄, 확률·손실 그대로');
+  P('');
+  P('s = z / ' + clit(st.T) + '   # Temperature T = ' + tFmt(st.T));
+  P('criterion = nn.CrossEntropyLoss()   # 내부에서 log_softmax(s) 를 해 준다');
+  P('');
+  if (!st.trap) {
+    P('loss = criterion(s, target)   # → tensor(' + codeLoss(r.ce) + ')   ← 로짓을 그대로 넣는다!', 'main');
+    P('loss.backward()');
+    P('');
+    P('probs = torch.softmax(s, dim=1)   # 해석용 확률 (손실에는 안 넣음)');
+    P('print(probs)   # tensor([[' + r.p.map(codeP).join(', ') + ']])');
+    P('print(loss)   # tensor(' + codeLoss(r.ce) + ')');
+    P('print(torch.argmax(probs, dim=1))   # tensor([' + r.pred + ']) → ' + names[r.pred]);
+  } else {
+    P('probs = torch.softmax(s, dim=1)   # ⚠ 모델 끝에 softmax 를 또 넣음 → 입력이 확률이 됨');
+    P('loss = criterion(probs, target)   # ⚠ log_softmax(probs) 를 한 번 더 → tensor(' + codeLoss(r.ceDouble) + ')', 'bad');
+    P('loss.backward()');
+    P('');
+    P('print(probs)   # tensor([[' + r.p.map(codeP).join(', ') + ']])');
+    P('print(loss)   # tensor(' + codeLoss(r.ceDouble) + ')  ← 바닥 ' + nf(r.floor) + ' 아래로 못 내려감');
+    P('# 고치기: softmax 줄을 빼고 loss = criterion(s, target) — CrossEntropyLoss 는 로짓을 받는다');
+  }
+  return { lines: L, text: L.map(x => x.t).join('\n') };
+}
+
+/* ── 요약 렌더 ─────────────────────────────────────────────── */
+function renderStats() {
+  const st = state, r = R;
+  const tName = CLASS_DEFS[st.target].name;
+  const predName = CLASS_DEFS[r.pred].name;
+  const on = st.trap;
+  $('#stPLabel').textContent = '정답 클래스 확률 p(' + tName + ')';
+  $('#stP').textContent = pctFmt(r.pT);
+  $('#stPNote').textContent = 'argmax = ' + predName + (r.pred === r.target ? ' (적중)' : ' (오답)') + ' · 합계 100%';
+  $('#stLossLabel').textContent = on ? '⚠ 손실 L (이중 softmax)' : '손실 L = −ln p(정답)';
+  $('#stLoss').textContent = nf(r.effective);
+  $('#stLossNote').textContent = on
+    ? '정상 CE ' + nf(r.ce) + ' → 이중 ' + nf(r.ceDouble) + ' (' + signedDelta(r.delta) + ')'
+    : 'CrossEntropyLoss(s, 정답) · T=' + tFmt(st.T);
+  const card = $('#stLossCard');
+  card.classList.toggle('main', !on);
+  card.classList.toggle('bad', on);
+  $('#stDouble').textContent = nf(r.ceDouble);
+  $('#stDoubleNote').textContent = '정상 CE ' + nf(r.ce) + ' 대비 ' + signedDelta(r.delta) + ' · 바닥 ' + nf(r.floor);
+  $('#stShift').textContent = signed1(st.c);
+  const sb = $('#stShiftBadge');
+  if (Math.abs(st.c) < 1e-12) { sb.textContent = 'c = 0 (기준)'; sb.className = 'sbadge mono flat'; }
+  else { sb.textContent = '확률·손실 그대로 ✓'; sb.className = 'sbadge mono good'; }
+}
+
+function renderAlert() {
+  const al = alertInfo(state, R);
+  const box = $('#alert');
+  if (!al) { box.hidden = true; return; }
+  box.hidden = false;
+  box.className = 'alert';
+  $('#alertIcon').textContent = al.icon;
+  $('#alertTitle').textContent = al.title;
+  $('#alertDetail').textContent = al.detail;
+  $('#alertFix').textContent = al.fix;
+}
+
+/* ── 4단 막대 흐름도 ───────────────────────────────────────── */
+function frowHtml(i, track, val, note) {
+  const isTgt = i === state.target;
+  const nm = CLASS_DEFS[i].name;
+  return '<button type="button" class="frow c' + i + (isTgt ? ' tgt' : '') + '" data-cls="' + i + '" aria-pressed="' + (isTgt ? 'true' : 'false') + '" aria-label="' + nm + (isTgt ? ' 정답' : ' 정답으로 고르기') + '">' +
+    '<span class="fmeta"><span class="fcls">' + nm + (isTgt ? ' <i class="star">★</i>' : '') + '</span><span class="fval mono">' + val + '</span></span>' +
+    track + (note ? '<span class="fnote mono">' + esc(note) + '</span>' : '') + '</button>';
+}
+function stageHtml(no, title, sub, body, foot) {
+  return '<div class="stage" data-stage="' + no + '">' +
+    '<div class="sthead"><span class="stnum mono">' + String(no).padStart(2, '0') + '</span><span class="stttl mono">' + esc(title) + '</span><span class="stsub mono">' + esc(sub) + '</span></div>' +
+    '<div class="strows">' + body + '</div>' +
+    (foot ? '<div class="stfoot mono">' + esc(foot) + '</div>' : '') + '</div>';
+}
+function linkHtml(op) {
+  return '<div class="flink" aria-hidden="true"><span class="opchip mono">' + op + '</span><span class="arr mono">→</span></div>';
+}
+
+function renderFlow() {
+  const st = state, r = R, K = st.K;
+  const dom = Math.max(10, Math.ceil(Math.max.apply(null, r.z.map(v => Math.abs(v)))));
+  let rows1 = '';
+  for (let i = 0; i < K; i++) {
+    const v = r.z[i];
+    const w = Math.min(50, (Math.abs(v) / dom) * 50);
+    const fill = v >= 0
+      ? '<i class="fill" style="left:50%;width:' + w.toFixed(2) + '%"></i>'
+      : '<i class="fill neg" style="right:50%;width:' + w.toFixed(2) + '%"></i>';
+    const note = Math.abs(st.c) > 1e-12 ? 'z ' + f2(r.raw[i]) + (st.c > 0 ? ' + ' : ' − ') + Math.abs(st.c).toFixed(1) : '';
+    rows1 += frowHtml(i, '<span class="track div"><span class="zero"></span>' + fill + '</span>', f2(v), note);
+  }
+  let rows2 = '';
+  for (let i = 0; i < K; i++) {
+    rows2 += frowHtml(i, '<span class="track"><i class="fill" style="width:' + (r.ex[i] * 100).toFixed(2) + '%"></i></span>', nf(r.ex[i]), '');
+  }
+  let rows3 = '';
+  for (let i = 0; i < K; i++) {
+    rows3 += frowHtml(i, '<span class="track"><i class="fill" style="width:' + (r.p[i] * 100).toFixed(2) + '%"></i></span>', pctFmt(r.p[i]), '');
+  }
+  const dom4 = Math.max(1, r.ce * 1.1, r.ceDouble * 1.1);
+  const floorPct = Math.min(100, (r.floor / dom4) * 100);
+  const gauge = (val, cls) =>
+    '<span class="gauge ' + cls + '"><i class="fill" style="width:' + Math.min(100, (val / dom4) * 100).toFixed(2) + '%"></i>' +
+    '<span class="floor" style="left:' + floorPct.toFixed(2) + '%"></span></span>';
+  const tName = CLASS_DEFS[st.target].name;
+  let s4;
+  if (!st.trap) {
+    s4 = '<div class="lossrow main"><div class="lrowtop"><span class="llbl">CrossEntropyLoss(s, y)</span><span class="lval mono">' + nf(r.ce) + '</span></div>' + gauge(r.ce, 'main') + '</div>' +
+      '<div class="lfoot mono">−ln p(' + tName + ') = −ln ' + nf(r.pT) + ' = ' + nf(r.ce) + ' · 노란 점선 = 이중 softmax 바닥 ' + nf(r.floor) + '</div>';
+  } else {
+    s4 = '<div class="lossrow ok"><div class="lrowtop"><span class="llbl">정상 CE · s 그대로</span><span class="lval mono">' + nf(r.ce) + '</span></div>' + gauge(r.ce, 'ok') + '</div>' +
+      '<div class="lossrow bad"><div class="lrowtop"><span class="llbl">⚠ 이중 softmax CE</span><span class="lval mono">' + nf(r.ceDouble) + '</span></div>' + gauge(r.ceDouble, 'bad') + '</div>' +
+      '<div class="lfoot mono">정상보다 ' + signedDelta(r.delta) + ' · 바닥 ' + nf(r.floor) + ' 에 붙음</div>';
+  }
+  $('#flowInner').innerHTML =
+    stageHtml(1, 'logit 원점수', 'z + c', rows1, K + '개 클래스 · +c = ' + signed1(st.c)) +
+    linkHtml('−max<br>exp') +
+    stageHtml(2, 'exp(z−max)', 's = z/T', rows2, 'max = ' + nf(r.m) + ' · 합 = ' + nf(r.sum)) +
+    linkHtml('÷ 합') +
+    stageHtml(3, 'Softmax 확률(%)', 'exp ÷ 합', rows3, '합 = 100.00%') +
+    linkHtml('−ln p') +
+    stageHtml(4, '−log(p_정답) 손실', '−ln p', s4, '');
+  $('#flowNow').textContent = '정답 ★ ' + tName + ' · T ' + tFmt(st.T) + ' · +c ' + signed1(st.c) + (st.trap ? ' · ⚠ 이중 softmax' : '');
+}
+
+function renderFormula() {
+  const st = state, r = R;
+  const tName = CLASS_DEFS[st.target].name;
+  $('#fxBadge').textContent = '정답 ★ ' + tName + ' · T ' + tFmt(st.T) + ' · c ' + signed1(st.c);
+  $('#fxIO').textContent = st.trap ? '⚠ 이중 softmax CE ' + nf(r.ceDouble) : '정상 CE ' + nf(r.ce);
+  $('#fxLines').innerHTML = FX.lines.map(t => '<div class="fxline">' + esc(t) + '</div>').join('');
+  $('#fxExplain').textContent = FX.explain;
+  const ft = $('#fxTotal');
+  ft.innerHTML = FX.total;
+  ft.classList.toggle('bad', !!st.trap);
+}
+
+/* ── 로짓 편집기 ───────────────────────────────────────────── */
+function renderEditor() {
+  const st = state, K = st.K;
+  let h = '';
+  for (let i = 0; i < K; i++) {
+    const nm = CLASS_DEFS[i].name;
+    const isTgt = i === st.target;
+    h += '<div class="erow c' + i + (isTgt ? ' tgt' : '') + '" data-cls="' + i + '">';
+    h += '<div class="elab"><span class="dot"></span><b class="mono">' + nm + '</b><span class="esub">' + (isTgt ? '클래스 ' + i + ' · 정답' : '클래스 ' + i) + '</span></div>';
+    h += '<input class="erange" type="range" data-i="' + i + '" min="-10" max="10" step="0.1" aria-label="' + nm + ' 로짓 슬라이더">';
+    h += '<input class="enum mono" type="number" data-i="' + i + '" min="-20" max="20" step="0.1" inputmode="decimal" aria-label="' + nm + ' 로짓 숫자">';
+    h += '<button type="button" class="tgtbtn" data-target="' + i + '" aria-pressed="' + (isTgt ? 'true' : 'false') + '" aria-label="' + nm + ' 정답으로 고르기">' + (isTgt ? '★ 정답' : '☆ 정답') + '</button>';
+    h += '<span class="einfo mono" data-info="' + i + '"></span>';
+    h += '</div>';
+  }
+  $('#editorRows').innerHTML = h;
+  $('#edBadge').textContent = '정답 = ' + CLASS_DEFS[st.target].name + ' (index ' + st.target + ')';
+  updateEditorDerived();
+}
+
+function updateEditorDerived() {
+  const st = state, r = R;
+  const active = document.activeElement;
+  $$('#editorRows .erow').forEach(row => {
+    const i = +row.dataset.cls;
+    const v = st.logits[i];
+    const range = row.querySelector('.erange');
+    const num = row.querySelector('.enum');
+    if (num !== active) num.value = String(+v.toFixed(2));
+    if (range !== active) range.value = String(Math.max(-10, Math.min(10, v)));
+    const info = row.querySelector('.einfo');
+    info.textContent = 's = ' + f2(r.s[i]) + ' · exp = ' + nf(r.ex[i]) + ' · p = ' + pctFmt(r.p[i]) + ' · ∂L/∂z = ' + nf(r.grad[i]);
+  });
+}
+
+/* ── 컨트롤 동기화 ─────────────────────────────────────────── */
+function syncControls() {
+  const a = document.activeElement;
+  if ($('#tRange') !== a) $('#tRange').value = String(Math.max(0.1, Math.min(3, state.T)));
+  if ($('#tNum') !== a) $('#tNum').value = String(+state.T.toFixed(4));
+  $('#tVal').textContent = tFmt(state.T);
+  if ($('#cRange') !== a) $('#cRange').value = String(Math.max(-5, Math.min(5, state.c)));
+  if ($('#cNum') !== a) $('#cNum').value = String(+state.c.toFixed(2));
+  $('#cVal').textContent = signed1(state.c);
+  $$('#presetChips .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.preset === state.preset ? 'true' : 'false'));
+  $$('.seg[data-k]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === state.K ? 'true' : 'false'));
+  const tb = $('#btnTrap');
+  tb.setAttribute('aria-pressed', state.trap ? 'true' : 'false');
+  tb.textContent = state.trap ? '⚠ 모델 끝에 softmax 중복 적용 — 켜짐' : '모델 끝에 softmax 중복 적용 — 꺼짐';
+}
+
+/* ── 코드 렌더 ─────────────────────────────────────────────── */
+const PY_KW = /^(import|from|as|class|def|return|for|in|if|elif|else|and|or|not|while|break|continue|pass|with|is|None|True|False|try|except)$/;
+function hlPy(src) {
+  const re = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)(\s*\()?|([\s\S])/g;
+  let out = '', m;
+  while ((m = re.exec(src))) {
+    const c = m[1], s = m[2], n = m[3], w = m[4], call = m[5], o = m[6];
+    if (c) out += '<span class="c">' + esc(c) + '</span>';
+    else if (s) out += '<span class="s">' + esc(s) + '</span>';
+    else if (n) out += '<span class="n">' + esc(n) + '</span>';
+    else if (w) {
+      if (PY_KW.test(w)) out += '<span class="k">' + esc(w) + '</span>';
+      else if (call) out += '<span class="f">' + esc(w) + '</span>' + esc(call);
+      else out += esc(w);
+    } else out += esc(o || '');
+  }
+  return out;
+}
+function renderCode() {
+  let html = '';
+  codeObj.lines.forEach((ln, i) => {
+    const cls = ln.hl === 'main' ? ' hl' : ln.hl === 'bad' ? ' bad' : '';
+    html += '<div class="cl' + cls + '"><span class="ln">' + (i + 1) + '</span><span class="lc">' + (ln.t ? hlPy(ln.t) : ' ') + '</span></div>';
+  });
+  $('#codePre').innerHTML = html;
+}
+
+/* ── 다시 계산·그리기 ─────────────────────────────────────── */
+function recompute() {
+  R = computeEngine(state);
+  FX = buildFormula(state, R);
+  codeObj = buildCode(state, R);
+}
+function renderAll() {
+  recompute();
+  renderStats();
+  renderFlow();
+  renderAlert();
+  renderFormula();
+  renderCode();
+  updateEditorDerived();
+  syncControls();
+}
+
+/* ── 조작 ─────────────────────────────────────────────────── */
+function loadPreset(id) {
+  const P = PRESETS[id] || PRESETS.confident;
+  state.preset = PRESETS[id] ? id : 'confident';
+  state.K = P.K;
+  state.logits = [0, 0, 0, 0];
+  P.logits.forEach((v, i) => { state.logits[i] = v; });
+  state.target = P.target;
+  state.T = P.T;
+  state.c = P.c;
+  state.trap = P.trap;
+  syncControls();
+  recompute();
+  renderEditor();
+  renderAll();
+}
+function setK(k) {
+  if (k !== 3 && k !== 4) return;
+  state.K = k;
+  if (state.target >= k) state.target = 0;
+  recompute();
+  renderEditor();
+  renderAll();
+}
+function setTarget(i) {
+  if (!(i >= 0 && i < state.K)) return;
+  state.target = i;
+  recompute();
+  renderEditor();
+  renderAll();
+}
+function setT(v) {
+  if (!isFinite(v)) return;
+  state.T = Math.max(0.05, Math.min(5, v));
+  renderAll();
+}
+function setC(v) {
+  if (!isFinite(v)) return;
+  state.c = Math.max(-5, Math.min(5, v));
+  renderAll();
+}
+function setTrap(on) {
+  state.trap = !!on;
+  renderAll();
+}
+function setLogit(i, v) {
+  if (!(i >= 0 && i < state.K) || !isFinite(v)) return;
+  state.logits[i] = Math.max(-20, Math.min(20, v));
+  renderAll();
+}
+
+/* ── 코드 복사 ─────────────────────────────────────────────── */
+let copyTimer = null;
+function legacyCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+function copyCode() {
+  const text = codeObj.text;
+  const btn = $('#btnCopy');
+  const done = ok => {
+    btn.textContent = ok ? '복사됨 ✓' : '복사 실패';
+    btn.classList.toggle('hot', ok);
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => { btn.textContent = '코드 복사'; btn.classList.remove('hot'); }, 1700);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => done(true)).catch(() => done(legacyCopy(text)));
+  } else done(legacyCopy(text));
+}
+
+/* ── 이벤트 연결 ─────────────────────────────────────────── */
+$('#presetChips').addEventListener('click', e => {
+  const b = e.target.closest('.chip[data-preset]');
+  if (b) loadPreset(b.dataset.preset);
+});
+$('.controls').addEventListener('click', e => {
+  const seg = e.target.closest('.seg[data-k]');
+  if (seg) { setK(+seg.dataset.k); return; }
+  if (e.target.closest('#btnTrap')) setTrap(!state.trap);
+});
+$('#tRange').addEventListener('input', e => setT(Number(e.target.value)));
+$('#tNum').addEventListener('input', e => { const v = parseFloat(e.target.value); if (isFinite(v)) setT(v); });
+$('#cRange').addEventListener('input', e => setC(Number(e.target.value)));
+$('#cNum').addEventListener('input', e => { const v = parseFloat(e.target.value); if (isFinite(v)) setC(v); });
+$('#btnReset').addEventListener('click', () => loadPreset(state.preset));
+$('#btnCopy').addEventListener('click', copyCode);
+$('#flowInner').addEventListener('click', e => {
+  const b = e.target.closest('.frow[data-cls]');
+  if (b) setTarget(+b.dataset.cls);
+});
+$('#editorRows').addEventListener('click', e => {
+  const b = e.target.closest('.tgtbtn[data-target]');
+  if (b) setTarget(+b.dataset.target);
+});
+$('#editorRows').addEventListener('input', e => {
+  const el = e.target.closest('input[data-i]');
+  if (!el) return;
+  let v = parseFloat(el.value);
+  if (!isFinite(v)) return;
+  if (el.classList.contains('erange')) v = Math.max(-10, Math.min(10, v));
+  else v = Math.max(-20, Math.min(20, v));
+  state.logits[+el.dataset.i] = v;
+  renderAll();
+});
+
+/* ── 테스트·검증용 API ─────────────────────────────────────── */
+function exportResult() {
+  const st = state, r = R;
+  const al = alertInfo(st, r);
+  return {
+    preset: st.preset, K: st.K, logits: r.raw.slice(), target: st.target, T: st.T, c: st.c, trap: st.trap,
+    z: r.z.slice(), s: r.s.slice(), max: r.m, ex: r.ex.slice(), exSum: r.sum,
+    p: r.p.slice(), logp: r.logp.slice(), pTarget: r.pT, ce: r.ce,
+    logq: r.logq.slice(), ceDouble: r.ceDouble, delta: r.delta, floor: r.floor,
+    effective: r.effective, pred: r.pred, grad: r.grad.slice(),
+    alert: al ? al.code : null,
+    alertText: al ? { title: al.title, detail: al.detail, fix: al.fix } : null,
+    formula: FX.lines.slice(), explain: FX.explain, totalText: FX.totalText,
+  };
+}
+
+window.__sim = {
+  version: '1.0.0',
+  getState: () => JSON.parse(JSON.stringify(state)),
+  getResult: () => JSON.parse(JSON.stringify(exportResult())),
+  getCode: () => codeObj.text,
+  getFormula: () => JSON.parse(JSON.stringify(FX)),
+  getAlert: () => { const al = alertInfo(state, R); return al ? JSON.parse(JSON.stringify(al)) : null; },
+  setPreset(id) { loadPreset(id); return this.getResult(); },
+  setK(k) { setK(k); return this.getResult(); },
+  setTarget(i) { setTarget(i); return this.getResult(); },
+  setT(v) { setT(v); return this.getResult(); },
+  setC(v) { setC(v); return this.getResult(); },
+  setTrap(on) { setTrap(!!on); return this.getResult(); },
+  setLogit(i, v) { setLogit(i, v); return this.getResult(); },
+  applyScenario(sc) {
+    const base = (sc.preset && PRESETS[sc.preset]) ? sc.preset : 'confident';
+    loadPreset(base);
+    if (sc.K != null) state.K = sc.K;
+    if (sc.logits != null) { state.logits = [0, 0, 0, 0]; sc.logits.slice(0, 4).forEach((v, i) => { state.logits[i] = v; }); }
+    if (sc.target != null) state.target = sc.target;
+    if (sc.T != null) state.T = sc.T;
+    if (sc.c != null) state.c = sc.c;
+    if (sc.trap != null) state.trap = !!sc.trap;
+    if (state.target >= state.K) state.target = state.K - 1;
+    syncControls(); recompute(); renderEditor(); renderAll();
+    return this.getResult();
+  },
+};
+
+/* ── 시작 ─────────────────────────────────────────────────── */
+loadPreset('confident');
+</script>
+</body>
+</html>

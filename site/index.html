@@ -247,7 +247,7 @@ body.modal-open{overflow:hidden}
     <a href="#notes" data-r="notes">notes</a>
     <a href="#words" data-r="words">words</a>
     <a href="#daily" data-r="daily">daily</a>
-    <a href="lab.html?v=f5644c02">lab</a>
+    <a href="lab.html?v=8cfbe136">lab</a>
   </nav>
 </div></header>
 <nav class="jump" id="jump" aria-label="이 페이지 바로가기"></nav>
@@ -298,6 +298,7 @@ const SOLO = [
   {href:'logistic.html', topic:'머신러닝 · 분류', title:'로지스틱 회귀 실험실: 공부 시간으로 합격 확률 예측하기', desc:'가중치·절편·임계값을 움직이면 시그모이드 곡선, 결정 경계, 점별 합격 확률, 로그 손실이 한 화면에서 함께 바뀌고, 학습률을 정해 경사하강법으로 손실이 줄어드는 과정을 직접 돌려 봅니다.'},
   {href:'bce.html', topic:'딥러닝 · 손실함수', title:'Binary Cross-Entropy 실험실: 확신하고 틀리면 벌점이 커진다', desc:'손실 곡선 위의 점을 끌어 예측 확률을 바꾸고, 샘플 6개의 확률을 움직여 평균 손실(BCE)이 어떻게 달라지는지 한 화면에서 봅니다.'},
   {href:'sims/sim-01-cnn-layers.html', topic:'딥러닝 · PyTorch CNN', title:'CNN 층 구성 & 텐서 모양 시뮬레이터: Conv2d·MaxPool2d·Flatten·Linear를 직접 조립', desc:'8×8 손글씨·28×28 MNIST·컬러 프리셋에서 시작해 층을 추가·삭제·수정하면 (N, C, H, W) 텐서 모양, 파라미터 수, nn.Module 코드가 한 번에 다시 계산됩니다.'},
+  {href:'sims/sim-02-backprop.html', topic:'딥러닝 · 역전파', title:'역전파 한 칸 계산기: loss.backward()가 만든 기울기를 체인룰로 따라가기', desc:'단순 1뉴런·ReLU/Sigmoid 2층·기울기 소실 프리셋에서 순전파→역전파를 단계별로 재생하고, 가중치를 움직이면 ∂L/∂w·1스텝 뒤 손실·PyTorch 코드가 바로 다시 계산됩니다.'},
 ];
 const fmtKST = iso => { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return esc(iso);
   return d.toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); };
@@ -520,7 +521,7 @@ function noteView(id) {
     <ol>${(cd.walk||[]).map(w => `<li>${hlInline(w)}</li>`).join('')}</ol></section>` : ''}
   ${lid ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p class="mut">값을 바꾸면 그림·코드·실행 결과가 함께 바뀝니다. 노트 안에서 바로 조작하거나 크게 열어 볼 수 있습니다.</p>
     <div class="labbox">
-      <div class="labbar"><span>// ${esc(n.day_label ? n.day_label + '일차' : '예제')} 실험실 · 손으로 조작</span><span class="row"><button class="btn ghost sm" type="button" id="labBig" aria-haspopup="dialog">크게 보기 (S)</button><a class="btn ghost sm" id="labNewTab" href="lab.html?v=f5644c02#x-${esc(lid)}" target="_blank" rel="noopener">새 탭 ↗</a></span></div>
+      <div class="labbar"><span>// ${esc(n.day_label ? n.day_label + '일차' : '예제')} 실험실 · 손으로 조작</span><span class="row"><button class="btn ghost sm" type="button" id="labBig" aria-haspopup="dialog">크게 보기 (S)</button><a class="btn ghost sm" id="labNewTab" href="lab.html?v=8cfbe136#x-${esc(lid)}" target="_blank" rel="noopener">새 탭 ↗</a></span></div>
       <iframe class="labframe" id="labFrame" title="${esc((n.day_label ? n.day_label + '일차 ' : '') + '실험: ' + n.title)}"></iframe>
     </div></section>` : ''}
   <section class="sec"><h2><i>5</i>내가 다시 만들 수 있나?</h2><p>${esc(x.prompt)}</p>

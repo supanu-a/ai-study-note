@@ -1562,6 +1562,7 @@ const SOLO = [
   {href: 'logistic.html', day: '머신러닝 분류', t: '로지스틱 회귀 실험실: 공부 시간으로 합격 확률 예측하기', q: 'w·b·임계값을 움직이며 시그모이드 곡선·결정 경계·로그 손실을 한 화면에서 보고, 경사하강법으로 직접 학습시켜 봅니다.'},
   {href: 'bce.html', day: '딥러닝 손실함수', t: 'Binary Cross-Entropy 실험실: 확신하고 틀리면 벌점이 커진다', q: '손실 곡선의 점을 끌고 샘플 6개의 확률을 움직여 평균 손실을 확인합니다.'},
   {href: 'sims/sim-01-cnn-layers.html', day: '43일차', t: 'CNN 층 구성 & 텐서 모양 시뮬레이터', q: 'Conv2d·MaxPool2d·Flatten·Linear 층을 바꾸면 (N, C, H, W) 모양, 파라미터 수, nn.Module 코드가 바로 다시 계산됩니다.'},
+  {href: 'sims/sim-02-backprop.html', day: '42일차', t: '역전파 한 칸 계산기', q: 'loss.backward()가 만드는 ∂L/∂w를 체인룰 한 조각씩 따라가며, 순전파→역전파 재생·가중치 편집·1스텝 업데이트 뒤 손실 변화·PyTorch 코드를 봅니다.'},
 ];
 const ORDER = EX.slice().sort((a, b) => a.id.localeCompare(b.id));
 const byId = Object.fromEntries(EX.map(e => [e.id, e]));

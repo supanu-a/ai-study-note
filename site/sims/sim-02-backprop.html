@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>역전파 한 칸 계산기 · 독립 시뮬레이터 2호</title>
+<meta name="color-scheme" content="dark">
+<meta name="description" content="loss.backward()가 만드는 기울기 ∂L/∂w를 체인룰 한 조각씩 따라가며 손으로 계산하는 독립 시뮬레이터. 프리셋 4개(1뉴런·ReLU 2층·Sigmoid 2층·기울기 소실)에서 순전파→역전파를 재생하고, 가중치를 고치면 손실과 PyTorch 코드가 바로 다시 계산된다.">
+<link rel="canonical" href="https://supanu-a.github.io/ai-study-note/sims/sim-02-backprop.html">
+<meta name="claude:search" content="AI 공부 노트의 독립 시뮬레이터 2호. 작은 신경망의 순전파→역전파를 한 단계씩 재생하며 ∂L/∂w 체인룰 계산, 기울기와 1스텝 경사하강법 후 손실 변화, PyTorch loss.backward() 코드를 한 화면에서 본다.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="AI 공부 노트">
+<meta property="og:title" content="역전파 한 칸 계산기 · 독립 시뮬레이터 2호">
+<meta property="og:description" content="loss.backward()가 만드는 기울기 ∂L/∂w를 체인룰 한 조각씩 따라가며 손으로 계산하는 독립 시뮬레이터.">
+<meta property="og:url" content="https://supanu-a.github.io/ai-study-note/sims/sim-02-backprop.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ctext x='4' y='23' font-family='monospace' font-size='18' font-weight='700' fill='%23ffe600'%3Eai%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#000; --panel:#05080c; --panel2:#0a0f16; --panel3:#121a24;
+  --line:rgba(255,255,255,.22); --line2:rgba(255,255,255,.46);
+  --ink:#fff; --y:#ffe600; --cy:#00e5ff; --gr:#7cff6b; --mg:#ff4fd8; --bad:#ff6b6b; --co:#ff8a5c;
+  --mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  --r:10px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.6 var(--sans);-webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:anywhere}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-appearance:none;appearance:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--mg);outline-offset:2px}
+@view-transition{navigation:auto}
+.skip{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;background:var(--y);color:#000;padding:0;z-index:50;font:700 14px var(--sans)}
+.skip:focus{width:auto;height:auto;clip-path:none;padding:8px 12px;left:12px;top:12px}
+
+/* ── 머리글 ───────────────────────────── */
+header.top{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#070b10 0%,#000 100%)}
+.topin{max-width:1760px;margin:0 auto;padding:12px clamp(12px,2vw,28px) 12px}
+.brandline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.logo{color:var(--y);font-weight:700;font-size:18px;letter-spacing:-.02em}
+.logo::after{content:"_";animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.crumb{color:var(--ink)}
+.crumb .dot{color:var(--y);margin:0 4px}
+.tag{border:1px solid var(--cy);color:var(--cy);border-radius:4px;padding:1px 6px;font-size:12px;line-height:18px}
+h1{font:600 clamp(21px,2.8vw,33px)/1.25 var(--mono);margin:6px 0 4px;letter-spacing:-.01em;text-wrap:balance}
+h1::before{content:"> ";color:var(--y)}
+.sub{margin:0;font-size:14px;line-height:1.55;max-width:1200px}
+.sub b{color:var(--y);font-weight:600}
+.sub .c{color:var(--cy);font-family:var(--mono)}
+
+main{max-width:1760px;margin:0 auto;padding:12px clamp(12px,2vw,28px) 36px;display:grid;gap:12px}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+h2{font:600 15px/1.3 var(--mono);margin:0;color:var(--y)}
+h2::before{content:"// ";color:var(--line2)}
+.now{font-size:13px;border:1px solid var(--line2);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.hint{font-size:12.5px;margin-left:auto;text-align:right}
+kbd{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line2);border-radius:4px;padding:0 5px;margin:0 1px}
+
+/* ── 조작 바 ───────────────────────────── */
+.deck{display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chip{min-height:44px;padding:6px 8px;border:1px solid var(--line2);border-radius:8px;background:#000;font:600 13px/1.25 var(--mono);text-align:center;transition:background .12s,color .12s,border-color .12s}
+.chip:hover{border-color:var(--y);color:var(--y)}
+.chip[aria-pressed=true]{background:var(--y);color:#000;border-color:var(--y)}
+.controls{display:grid;gap:8px}
+.playbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{min-height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:#000;font:600 13.5px/1.2 var(--mono);color:var(--ink);transition:border-color .12s,color .12s,background .12s}
+.btn:hover{border-color:var(--y);color:var(--y)}
+.btn.primary{border-color:var(--y)}
+.btn.primary[aria-pressed=true]{background:var(--y);color:#000}
+.btn.small{min-height:36px;padding:0 10px;font-size:12.5px}
+.btn.hot{border-color:var(--y);background:rgba(255,230,0,.12);color:var(--y)}
+.btn.hot:hover{background:rgba(255,230,0,.22);color:#fff}
+.dirbox{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dirpill{flex:1 1 auto;text-align:center;border:1px solid var(--line2);border-radius:99px;padding:6px 10px;font:700 12.5px/1.3 var(--mono);opacity:.5;white-space:nowrap;transition:opacity .15s,border-color .15s,background .15s,color .15s}
+.dirpill.on{opacity:1}
+.dirpill.fwd.on{border-color:var(--cy);color:var(--cy);background:rgba(0,229,255,.12)}
+.dirpill.bwd.on{border-color:var(--co);color:var(--co);background:rgba(255,138,92,.14)}
+.lrbox{display:grid;grid-template-columns:auto minmax(0,1fr) 86px;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;min-height:44px}
+.lrlbl{font:600 12.5px/1.2 var(--mono);white-space:nowrap}
+.lrlbl b{color:var(--y);font-size:14px}
+input[type=range]{accent-color:var(--y);width:100%;height:28px;margin:0}
+.lrbox input[type=number],.enum{min-height:36px;border:1px solid var(--line2);border-radius:6px;background:#000;padding:0 6px;font:700 13px var(--mono);text-align:right;width:100%}
+@media(min-width:780px){.presets{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:980px){
+  .chip{font-size:13.5px}
+  .controls{grid-template-columns:auto auto minmax(250px,1fr) auto auto;align-items:center;gap:10px}
+  .playbtns{grid-template-columns:auto auto}
+  .dirbox{flex-wrap:nowrap}
+  .dirpill{flex:0 0 auto}
+}
+
+/* ── 요약 ───────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:8px 12px 9px;display:grid;gap:1px}
+.slabel{font:600 11.5px/1.3 var(--mono);letter-spacing:.02em;color:var(--cy)}
+.stat b{font-size:clamp(18px,2.1vw,24px);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.stat.main{border-color:var(--y);background:#0a0900}
+.stat.main b{color:var(--y)}
+.snote{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.sbadge{font:700 12px/1.35 var(--mono)}
+.sbadge.good{color:var(--gr)}
+.sbadge.bad{color:var(--bad)}
+.sbadge.flat{color:var(--ink)}
+@media(min-width:860px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ── 계산 그래프 ───────────────────────────── */
+.flowpanel{padding-bottom:10px}
+.flowscroll{overflow-x:auto;overflow-y:hidden;padding:14px 2px 12px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;-webkit-overflow-scrolling:touch}
+.flowinner{display:flex;align-items:stretch;position:relative;width:max-content;min-width:100%;justify-content:center;margin:0 auto;padding:2px 2px 2px}
+.node{position:relative;flex:0 0 auto;width:100px;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:8px 6px 7px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2);text-align:left;min-height:224px;transition:border-color .15s,box-shadow .15s,transform .15s,background .15s}
+.node:hover{border-color:var(--y)}
+.node.active{border-color:var(--y);box-shadow:0 0 0 1px var(--y),0 0 22px rgba(255,230,0,.30);background:#0f0d00;transform:translateY(-3px);z-index:1}
+.node.active.bwd{box-shadow:0 0 0 1px var(--y),0 0 22px rgba(255,138,92,.42)}
+.node.active::before{content:"▶ 지금";position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--y);color:#000;font:700 10px/1 var(--mono);padding:4px 6px;border-radius:99px;white-space:nowrap;z-index:2}
+.node.pop{animation:pop .45s ease}
+.node.active.pop{animation:popa .45s ease}
+@keyframes pop{0%{transform:scale(.95)}55%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes popa{0%{transform:translateY(-3px) scale(.95)}55%{transform:translateY(-3px) scale(1.03)}100%{transform:translateY(-3px) scale(1)}}
+.node-top{display:flex;justify-content:space-between;align-items:center;gap:3px;white-space:nowrap}
+.node-idx{font:700 9.5px/1 var(--mono)}
+.node-kind{font:700 9px/1 var(--mono);letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis}
+.k-in .node-kind{color:var(--cy)}
+.k-param .node-kind{color:var(--y)}
+.k-mid .node-kind,.k-act .node-kind{color:var(--gr)}
+.k-loss .node-kind{color:var(--mg)}
+.node-sym{font:700 15px/1.2 var(--mono);overflow-wrap:anywhere}
+.node-sub{font:600 9px/1.3 var(--mono);min-height:23px}
+.rows{display:grid;gap:1px;margin-top:1px}
+.vrow{display:flex;justify-content:space-between;align-items:baseline;gap:2px;font:600 10px/1.4 var(--mono);white-space:nowrap}
+.vrow .vv{font-weight:700;font-size:10px}
+.rows .vrow .vv{color:var(--gr)}
+.vrow.tbd .vv{color:var(--line2)}
+.gbox{margin-top:auto;border-top:1px dashed var(--line2);padding-top:3px;display:grid;gap:1px}
+.gbox .ghead{font:700 8.5px/1.3 var(--mono);color:var(--co);letter-spacing:.02em}
+.vrow.g .vk,.vrow.g .vv{color:var(--co)}
+.vrow.g.tbd .vv{color:var(--line2)}
+.gbox.on{border-top-color:var(--co)}
+.gbox.on .ghead{color:var(--y)}
+.link{position:relative;flex:0 0 auto;width:18px;min-height:224px}
+.link .ln{position:absolute;left:0;right:5px;top:50%;height:2px;background:var(--line2);border-radius:2px}
+.link .ln::after{content:"";position:absolute;right:-6px;top:-4px;border:5px solid transparent;border-left-color:var(--line2)}
+.link .dot{position:absolute;top:50%;left:0;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--y);box-shadow:0 0 8px var(--y);opacity:0;pointer-events:none}
+.link.flowing .ln{background:repeating-linear-gradient(90deg,var(--y) 0 5px,transparent 5px 10px);animation:dash .5s linear infinite}
+.link.flowing .ln::after{border-left-color:var(--y)}
+.link.flowing .dot{opacity:1;animation:flowdot .8s linear infinite}
+@keyframes dash{to{background-position:10px 0}}
+@keyframes flowdot{0%{left:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:calc(100% - 10px);opacity:0}}
+.link.flowing.back .ln{background:repeating-linear-gradient(90deg,var(--co) 0 5px,transparent 5px 10px);animation:dashback .5s linear infinite}
+.link.flowing.back .ln::after{display:none}
+.link.flowing.back .ln::before{content:"";position:absolute;left:-6px;top:-4px;border:5px solid transparent;border-right-color:var(--co)}
+.link.flowing.back .dot{background:var(--co);box-shadow:0 0 8px var(--co);animation:flowdotback .8s linear infinite}
+@keyframes dashback{to{background-position:-10px 0}}
+@keyframes flowdotback{0%{left:calc(100% - 10px);opacity:0}15%{opacity:1}85%{opacity:1}100%{left:0;opacity:0}}
+.prog{height:4px;background:var(--panel3);border-radius:99px;overflow:hidden;margin-top:2px}
+.prog i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--cy),var(--y));transition:width .2s}
+
+/* ── 경고 배너 ───────────────────────────── */
+.alert{display:flex;gap:12px;border-radius:var(--r);padding:12px 14px;border:1px solid var(--bad);background:rgba(255,107,107,.13)}
+.alert[hidden]{display:none}
+.alert.warn{border-color:var(--y);background:rgba(255,230,0,.10)}
+.alert .aic{font-size:22px;line-height:1.2;color:var(--bad);flex:0 0 auto}
+.alert.warn .aic{color:var(--y)}
+.alert b{display:block;font:700 15px/1.4 var(--mono);color:var(--bad);overflow-wrap:anywhere}
+.alert.warn b{color:var(--y)}
+.alert p{margin:4px 0 0;font-size:14.5px;overflow-wrap:anywhere}
+.alert .afix{font-weight:600}
+.alert .afix::before{content:"해결 → ";color:var(--y)}
+
+/* ── 실시간 수식 ───────────────────────────── */
+.fxbadge{font:700 12.5px/1 var(--mono);padding:4px 8px;border-radius:5px;background:var(--panel3);border:1px solid var(--line2);white-space:nowrap}
+.fxio{font:600 13px/1.4 var(--mono);margin-left:auto;overflow-wrap:anywhere}
+.fxgrid{display:grid;gap:12px}
+.fxlines{display:grid;gap:6px}
+.fxline{font:600 13.5px/1.5 var(--mono);background:#000;border:1px solid var(--line);border-left:3px solid var(--y);border-radius:6px;padding:7px 10px;overflow-wrap:anywhere}
+.fxline:nth-child(1){border-left-color:var(--cy)}
+.fxline:nth-child(2){border-left-color:var(--gr)}
+.fxline:nth-child(3){border-left-color:var(--mg)}
+.fxline:nth-child(4){border-left-color:var(--co)}
+.fxright p{margin:0;font-size:14.5px;line-height:1.55;overflow-wrap:anywhere}
+.fxtotal{margin-top:10px;border-top:1px dashed var(--line2);padding-top:8px;font:600 12.5px/1.55 var(--mono);overflow-wrap:anywhere}
+.fxtotal b{color:var(--y)}
+@media(min-width:1000px){.fxgrid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}}
+
+/* ── 편집 + 코드 ───────────────────────────── */
+.cols{display:grid;gap:12px}
+@media(min-width:1080px){.cols{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);align-items:start}}
+.updbadge{font:700 12px/1.35 var(--mono);margin-left:auto;border:1px solid var(--line2);border-radius:10px;padding:3px 10px;overflow-wrap:anywhere}
+.updbadge.prev{color:var(--cy);border-color:var(--cy)}
+.updbadge.good{color:var(--gr);border-color:var(--gr);background:rgba(124,255,107,.10)}
+.updbadge.bad{color:var(--bad);border-color:var(--bad);background:rgba(255,107,107,.10)}
+.updbadge.flat{color:var(--ink)}
+.editor{display:grid;gap:6px}
+.egroup{font:700 11.5px/1.3 var(--mono);color:var(--cy);margin-top:6px;padding-bottom:2px;border-bottom:1px solid var(--line)}
+.egroup:first-child{margin-top:0}
+.erow{display:grid;grid-template-columns:minmax(92px,auto) minmax(0,1fr) 84px;grid-template-areas:"lab range num" "grad grad next";gap:4px 8px;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:6px 8px}
+.erow .elab{grid-area:lab;display:grid;gap:0;min-width:0}
+.erow .elab b{font:700 13px/1.25 var(--mono)}
+.erow .esub{font-size:10.5px;line-height:1.3}
+.erow .erange{grid-area:range}
+.erow .enum{grid-area:num;min-height:36px}
+.erow .egrad{grid-area:grad;font:600 11.5px/1.4 var(--mono);color:var(--co);overflow-wrap:anywhere}
+.erow .enext{grid-area:next;font:700 11.5px/1.4 var(--mono);text-align:right;color:var(--y);white-space:nowrap}
+.erow.data .egrad{color:var(--cy)}
+.ednote{font-size:12.5px;line-height:1.5;margin:8px 0 0}
+.ednote b{color:var(--y)}
+
+.codepanel .copy{margin-left:auto}
+.codebox{background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#codePre{margin:0;padding:8px 0;overflow-x:auto;font:13px/1.7 var(--mono)}
+.cl{display:flex;white-space:pre;padding:0 10px 0 0;border-left:3px solid transparent}
+.cl .ln{flex:0 0 auto;width:36px;text-align:right;padding-right:10px;opacity:.55;user-select:none}
+.cl .lc{white-space:pre}
+.cl.hl{background:#3d3700;border-left-color:var(--y)}
+.cl.hl-sub{background:#252100;border-left-color:#8a7d00}
+.cl .k{color:var(--y);font-weight:700}.cl .f{color:var(--cy)}.cl .n{color:var(--mg)}.cl .s{color:var(--gr)}.cl .c{color:var(--cy);font-style:italic}
+@media(max-width:560px){#codePre{font-size:12px}.cl .ln{width:28px;padding-right:6px}}
+
+.foot{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;border-top:1px solid var(--line);padding-top:10px}
+.foot .mono{color:var(--cy)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#flowPanel">계산 그래프로 건너뛰기</a>
+
+<header class="top">
+  <div class="topin">
+    <div class="brandline">
+      <span class="logo mono">ai</span>
+      <span class="crumb mono">독립 시뮬레이터 02<span class="dot">·</span>역전파 한 칸 계산기</span>
+      <span class="tag mono">PyTorch autograd</span>
+      <a class="tag mono" href="../lab.html#solo" style="margin-left:auto;text-decoration:none" title="독립 실험실 목록으로">← 독립 실험실</a>
+    </div>
+    <h1>역전파 한 칸 계산기</h1>
+    <p class="sub"><b class="mono">loss.backward()</b>가 만드는 기울기 <b class="mono">∂L/∂w</b>를 체인룰 한 조각씩 따라가며 손으로 계산해요. <span class="c">36·37·42일차</span> — 순전파 값은 초록·시안으로 왼쪽→오른쪽, 기울기는 노랑·코랄로 오른쪽→왼쪽으로 흘러요.</p>
+  </div>
+</header>
+
+<main>
+  <!-- 조작 바 -->
+  <section class="deck" aria-label="조작 바">
+    <div class="presets" id="presetChips" role="group" aria-label="프리셋">
+      <button type="button" class="chip" data-preset="single" aria-pressed="false">단순 1뉴런 (y = wx + b)</button>
+      <button type="button" class="chip" data-preset="relu" aria-pressed="true">2층 신경망 (은닉 ReLU)</button>
+      <button type="button" class="chip" data-preset="sigmoid" aria-pressed="false">2층 신경망 (Sigmoid)</button>
+      <button type="button" class="chip" data-preset="vanish" aria-pressed="false">기울기 소실 체험 (작은 w·Sigmoid)</button>
+    </div>
+    <div class="controls">
+      <div class="playbtns">
+        <button type="button" id="btnPlay" class="btn primary" aria-pressed="false">▶ 순전파→역전파 재생</button>
+        <button type="button" id="btnNext" class="btn">⏭ 다음 단계</button>
+      </div>
+      <div class="dirbox" id="dirBox" aria-label="계산 방향">
+        <span class="dirpill fwd" id="dirFwd">순전파 →</span>
+        <span class="dirpill bwd" id="dirBwd">← 역전파</span>
+      </div>
+      <label class="lrbox" for="lrRange">
+        <span class="lrlbl">학습률 lr = <b id="lrVal" class="mono">0.050</b></span>
+        <input type="range" id="lrRange" min="0.01" max="1" step="0.01" value="0.05" aria-label="학습률 lr 슬라이더">
+        <input type="number" id="lrNum" min="0" max="2" step="0.01" inputmode="decimal" aria-label="학습률 lr 숫자 입력">
+      </label>
+      <button type="button" id="btnUpdate" class="btn hot">1스텝 가중치 업데이트 적용</button>
+      <button type="button" id="btnReset" class="btn">↺ 초기화</button>
+    </div>
+  </section>
+
+  <!-- 요약 -->
+  <section class="stats" id="stats" aria-label="요약">
+    <div class="stat">
+      <span class="slabel">예측 ŷ</span>
+      <b class="mono" id="stYhat">—</b>
+      <span class="snote" id="stYhatNote">—</span>
+    </div>
+    <div class="stat main">
+      <span class="slabel">손실 L = (ŷ − t)²</span>
+      <b class="mono" id="stLoss">—</b>
+      <span class="snote" id="stLossNote">—</span>
+    </div>
+    <div class="stat">
+      <span class="slabel">1스텝 뒤 L′</span>
+      <b class="mono" id="stNext">—</b>
+      <span class="sbadge mono" id="stNextBadge">—</span>
+    </div>
+    <div class="stat">
+      <span class="slabel">지금 단계</span>
+      <b class="mono" id="stStep">—</b>
+      <span class="snote" id="stStepNote">—</span>
+    </div>
+  </section>
+
+  <!-- 계산 그래프 -->
+  <section class="panel flowpanel" id="flowPanel" aria-labelledby="flowTtl">
+    <div class="phead">
+      <h2 id="flowTtl">계산 그래프</h2>
+      <span class="now mono" id="activeNow" aria-live="polite">—</span>
+      <span class="hint">노드를 누르면 그 단계로 점프 · <kbd>←</kbd><kbd>→</kbd> 단계 이동 · <kbd>Space</kbd> 재생</span>
+    </div>
+    <div class="flowscroll" id="flowScroll" tabindex="-1" aria-label="계산 그래프 (가로로 밀어 보기)">
+      <div class="flowinner" id="flowInner"></div>
+    </div>
+    <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
+  </section>
+
+  <!-- 주의 배너 -->
+  <section id="alert" class="alert" role="alert" aria-live="assertive" hidden>
+    <div class="aic" id="alertIcon">⚠</div>
+    <div class="abody">
+      <b id="alertTitle"></b>
+      <p id="alertDetail"></p>
+      <p class="afix" id="alertFix"></p>
+    </div>
+  </section>
+
+  <!-- 실시간 수식 -->
+  <section class="panel fxpanel" id="fxPanel" aria-labelledby="fxTtl">
+    <div class="phead">
+      <h2 id="fxTtl">실시간 수식 · 체인룰</h2>
+      <span class="fxbadge mono" id="fxBadge">—</span>
+      <span class="fxio mono" id="fxIO">—</span>
+    </div>
+    <div class="fxgrid">
+      <div class="fxleft"><div class="fxlines" id="fxLines"></div></div>
+      <div class="fxright"><p id="fxExplain"></p></div>
+    </div>
+    <div class="fxtotal mono" id="fxTotal"></div>
+  </section>
+
+  <!-- 편집 + 코드 -->
+  <div class="cols">
+    <section class="panel edpanel" aria-labelledby="edTtl">
+      <div class="phead">
+        <h2 id="edTtl">데이터·가중치 직접 편집</h2>
+        <span class="updbadge mono" id="updBadge" aria-live="polite"></span>
+      </div>
+      <div class="editor" id="editorRows"></div>
+      <p class="ednote">슬라이더나 숫자 칸을 움직이면 순전파·역전파 숫자가 바로 다시 계산돼요. 각 행 아래에 <b>∂L/∂p</b> 기울기와 <b>lr 한 걸음 뒤 값</b>이 보여요.</p>
+    </section>
+
+    <section class="panel codepanel" aria-labelledby="codeTtl">
+      <div class="phead">
+        <h2 id="codeTtl">PyTorch 코드</h2>
+        <span class="hint" id="codeHint">지금 보는 단계의 줄에 노란 표시 · <code>#</code> 뒤 주석은 실행 결과</span>
+        <button type="button" class="btn small copy" id="btnCopy">코드 복사</button>
+      </div>
+      <div class="codebox"><pre id="codePre" class="mono" aria-label="생성된 PyTorch 코드"></pre></div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span class="mono">ai-study-note · 독립 시뮬레이터 02</span>
+    <span>외부 라이브러리 없음 · 단일 HTML · 화면의 모든 숫자는 위 수식대로 계산</span>
+  </footer>
+</main>
+
+<script>
+'use strict';
+/* =====================================================================
+   역전파 한 칸 계산기 — 독립 시뮬레이터 2호
+   - 외부 의존성 없음 (폰트도 로컬 대체)
+   - state → computeEngine() → buildSteps() → 화면 전부 다시 그리기
+   ===================================================================== */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const pad2 = n => String(n).padStart(2, '0');
+const sigmoid = z => 1 / (1 + Math.exp(-z));
+const SUB = ['', '₁', '₂'];
+
+/* 숫자 표기: 유효숫자 4자리 내외 + 유니코드 마이너스 */
+function nf(v) {
+  if (v == null || !isFinite(v)) return '—';
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  let out;
+  if (a >= 1000) out = v.toFixed(0);
+  else if (a >= 100) out = v.toFixed(1);
+  else if (a >= 10) out = v.toFixed(2);
+  else if (a >= 1) out = v.toFixed(3);
+  else { const d = Math.min(8, Math.max(0, 3 - Math.floor(Math.log10(a)))); out = v.toFixed(d); }
+  return out.replace(/-/g, '−');
+}
+const cf = v => nf(v).replace(/−/g, '-');            // 코드·텐서 표기용 ASCII 마이너스
+const clit = v => (!isFinite(v) ? '0.0' : (Math.abs(v - Math.round(v)) < 1e-12 ? Number(v).toFixed(1) : String(Number(v.toFixed(4)))));
+const c4 = v => (isFinite(v) ? v : 0).toFixed(4);
+const par = v => '(' + nf(v) + ')';
+const addTerm = v => (v < 0 ? '− ' + nf(-v) : '+ ' + nf(v));
+const lrFmt = v => (v >= 0.01 ? v.toFixed(3) : String(v));
+const meanAbs = a => a.reduce((s, v) => s + Math.abs(v), 0) / a.length;
+
+function deltaText(delta, before) {
+  const arrow = delta < 0 ? '↓' : delta > 0 ? '↑' : '→';
+  const a = Math.abs(delta);
+  const pct = (before && isFinite(before) && delta !== 0) ? Math.round(Math.abs(delta / before) * 100) : null;
+  const p = pct == null ? '' : ' (' + (delta < 0 ? '−' : '+') + pct + '%)';
+  return arrow + ' ' + nf(a) + p;
+}
+
+/* ── 프리셋 4개 ─────────────────────────────────────────────── */
+const PRESETS = {
+  single: {
+    id:'single', kind:'single', act:null, x:1, t:1, lr:0.1,
+    init:{ w:[0.5], b:[0.0] },
+    codeName:'단순 1뉴런 (y = w·x + b)',
+  },
+  relu: {
+    id:'relu', kind:'mlp', act:'relu', x:1, t:1, lr:0.05,
+    init:{ w1:[0.8,0.5], b1:[0.0,0.1], w2:[0.6,-0.4], b2:[0.0] },
+    codeName:'2층 신경망 (은닉 ReLU)',
+  },
+  sigmoid: {
+    id:'sigmoid', kind:'mlp', act:'sigmoid', x:1, t:1, lr:0.5,
+    init:{ w1:[0.8,0.5], b1:[0.0,0.1], w2:[0.6,-0.4], b2:[0.0] },
+    codeName:'2층 신경망 (은닉 Sigmoid)',
+  },
+  vanish: {
+    id:'vanish', kind:'mlp', act:'sigmoid', x:1, t:1, lr:0.5,
+    init:{ w1:[0.10,0.08], b1:[0.0,0.0], w2:[0.02,0.015], b2:[0.0] },
+    codeName:'기울기 소실 체험 (작은 w · Sigmoid)',
+  },
+};
+
+/* ── 상태 ───────────────────────────────────────────────────── */
+const state = {
+  preset:'relu', kind:'mlp', act:'relu',
+  x:1, t:1, lr:0.05,
+  w:[0.5], b:[0], w1:[0,0], b1:[0,0], w2:[0,0], b2:[0],
+  step:0, playing:false, updates:0, lastUpdate:null,
+};
+let R = null;          // computeEngine(state)
+let STEPS = [];        // 단계 목록
+let codeObj = { lines: [], text: '' };
+
+/* ── 순전파 + 역전파 계산 엔진 ─────────────────────────────── */
+function computeEngine(st) {
+  const x = st.x, t = st.t;
+  if (st.kind === 'single') {
+    const w = st.w[0], b = st.b[0];
+    const z = w * x + b;
+    const yhat = z;
+    const err = yhat - t;
+    const loss = err * err;
+    const dyhat = 2 * err;
+    const gw = dyhat * x, gb = dyhat;
+    return {
+      single:true, kind:'single', act:'linear', x, t, w, b, z, yhat, err, loss,
+      dyhat, dz:dyhat, gw:[gw], gb:[gb], gx:dyhat * w, gt:-dyhat,
+    };
+  }
+  const act = st.act;
+  const w1 = st.w1, b1 = st.b1, w2 = st.w2, b2 = st.b2;
+  const z1 = [w1[0] * x + b1[0], w1[1] * x + b1[1]];
+  const a1 = z1.map(v => act === 'relu' ? Math.max(0, v) : sigmoid(v));
+  const dact1 = z1.map(v => act === 'relu' ? (v > 0 ? 1 : 0) : sigmoid(v) * (1 - sigmoid(v)));
+  const z2 = w2[0] * a1[0] + w2[1] * a1[1] + b2[0];
+  const yhat = z2;
+  const err = yhat - t;
+  const loss = err * err;
+  const dyhat = 2 * err;
+  const dz2 = dyhat;                                   // ŷ = z₂ (출력 활성화 없음) → ∂ŷ/∂z₂ = 1
+  const gw2 = [dz2 * a1[0], dz2 * a1[1]];
+  const gb2 = [dz2];
+  const da1 = [w2[0] * dz2, w2[1] * dz2];
+  const dz1 = [da1[0] * dact1[0], da1[1] * dact1[1]];
+  const gw1 = [dz1[0] * x, dz1[1] * x];
+  const gb1 = [dz1[0], dz1[1]];
+  const gx = w1[0] * dz1[0] + w1[1] * dz1[1];
+  return {
+    single:false, kind:'mlp', act, x, t, w1, b1, w2, b2,
+    z1, a1, dact1, z2, yhat, err, loss, dyhat, dz2, gw2, gb2, da1, dz1, gw1, gb1, gx, gt:-dyhat,
+  };
+}
+
+/* 가중치를 lr × 기울기만큼 한 걸음 옮긴 새 상태 */
+function updatedParams(st, r) {
+  const lr = st.lr;
+  const c = { kind:st.kind, act:st.act, x:st.x, t:st.t, lr:st.lr,
+    w:st.w.slice(), b:st.b.slice(), w1:st.w1.slice(), b1:st.b1.slice(), w2:st.w2.slice(), b2:st.b2.slice() };
+  if (st.kind === 'single') {
+    c.w = [st.w[0] - lr * r.gw[0]];
+    c.b = [st.b[0] - lr * r.gb[0]];
+  } else {
+    c.w1 = [st.w1[0] - lr * r.gw1[0], st.w1[1] - lr * r.gw1[1]];
+    c.b1 = [st.b1[0] - lr * r.gb1[0], st.b1[1] - lr * r.gb1[1]];
+    c.w2 = [st.w2[0] - lr * r.gw2[0], st.w2[1] - lr * r.gw2[1]];
+    c.b2 = [st.b2[0] - lr * r.gb2[0]];
+  }
+  return c;
+}
+function previewInfo(st, r) {
+  const c = updatedParams(st, r);
+  const after = computeEngine(c).loss;
+  return { after, delta: after - r.loss, params: c };
+}
+
+/* ── 단계 목록 (순전파 → 역전파 → 업데이트 미리보기) ─────────── */
+function pushUpdateStep(S, st, r) {
+  const pre = previewInfo(st, r);
+  const lr = st.lr;
+  const lines = [];
+  if (st.kind === 'single') {
+    lines.push('w ← w − lr × ∂L/∂w = ' + nf(st.w[0]) + ' − ' + lrFmt(lr) + ' × ' + par(r.gw[0]) + ' = ' + nf(st.w[0] - lr * r.gw[0]));
+    lines.push('b ← b − lr × ∂L/∂b = ' + nf(st.b[0]) + ' − ' + lrFmt(lr) + ' × ' + par(r.gb[0]) + ' = ' + nf(st.b[0] - lr * r.gb[0]));
+  } else {
+    lines.push('w ← w − lr × ∂L/∂w   (lr = ' + lrFmt(lr) + ')');
+    lines.push('w₁₁: ' + nf(st.w1[0]) + ' − ' + lrFmt(lr) + ' × ' + par(r.gw1[0]) + ' = ' + nf(st.w1[0] - lr * r.gw1[0]));
+    lines.push('w₂₁: ' + nf(st.w2[0]) + ' − ' + lrFmt(lr) + ' × ' + par(r.gw2[0]) + ' = ' + nf(st.w2[0] - lr * r.gw2[0]));
+  }
+  lines.push('L 미리보기: ' + nf(r.loss) + ' → ' + nf(pre.after) + '   (' + deltaText(pre.delta, r.loss) + ')');
+  const say = pre.delta <= 0
+    ? '기울기의 반대쪽으로 lr만큼 한 걸음 옮겼어요. [1스텝 가중치 업데이트 적용]을 누르면 이 값으로 바뀌고 L도 함께 줄어요.'
+    : '⚠ lr이 너무 커서 한 걸음에 오히려 L이 커졌어요. lr을 줄이면 L이 내려가요.';
+  S.push({ id:'update', phase:'bwd', nodes: st.kind === 'single' ? ['w','b','L'] : ['w1','b1','w2','b2','L'],
+    title:'업데이트 미리보기', badgeTitle:'UPDATE · w ← w − lr × ∂L/∂w', code:'update', lines, say });
+}
+
+function buildSteps(st, r) {
+  const S = [];
+  const add = o => S.push(o);
+  const X = nf(r.x), T = nf(r.t);
+  const dyWord = r.dyhat < 0 ? '음수라서 ŷ를 키우면 L이 줄어요.' : r.dyhat > 0 ? '양수라서 ŷ를 줄이면 L이 줄어요.' : '오차가 0이라 출발 기울기도 0이에요.';
+  if (st.kind === 'single') {
+    add({ id:'x', phase:'fwd', nodes:['x'], title:'입력 x', badgeTitle:'INPUT · 입력 x', code:'x',
+      lines: ['x = ' + X + '   (입력 특징 1개)', 't = ' + T + '   (정답)'],
+      say: '입력 x와 정답 t에서 출발해요. 순전파는 왼쪽 → 오른쪽으로 값이 흘러요.' });
+    add({ id:'z', phase:'fwd', nodes:['z'], title:'가중합 z = ŷ', badgeTitle:'LINEAR · z = w·x + b', code:'z',
+      lines: ['z = w·x + b = ' + nf(r.w) + ' × ' + X + ' ' + addTerm(r.b) + ' = ' + nf(r.z), 'ŷ = z = ' + nf(r.yhat) + '   (활성화 없음)'],
+      say: '뉴런 하나예요. "가중치 × 입력 + 편향"으로 가중합 z를 만들고, 활성화가 없으니 z가 곧 예측값 ŷ예요.' });
+    add({ id:'L', phase:'fwd', nodes:['L'], title:'손실 L', badgeTitle:'LOSS · L = (ŷ − t)²', code:'loss',
+      lines: ['L = (ŷ − t)² = (' + nf(r.yhat) + ' − ' + T + ')² = ' + nf(r.loss), '오차 = ŷ − t = ' + nf(r.err)],
+      say: '정답과 예측의 차이(오차)를 제곱했어요. 이 숫자 하나 L이 "얼마나 틀렸나"예요.' });
+    add({ id:'g_yhat', phase:'bwd', nodes:['z'], title:'∂L/∂ŷ', badgeTitle:'역전파 시작 · ∂L/∂ŷ', code:'backward',
+      lines: ['∂L/∂ŷ = 2 × (ŷ − t) = 2 × (' + nf(r.yhat) + ' − ' + T + ') = ' + nf(r.dyhat)],
+      say: '역전파 출발! 오차 제곱을 ŷ로 미분하면 2 × 오차가 돼요. ' + dyWord + ' 여기부터 기울기가 오른쪽 → 왼쪽으로 흘러요.' });
+    add({ id:'g_w', phase:'bwd', nodes:['w'], title:'∂L/∂w', badgeTitle:'∂L/∂w · 가중치 기울기', code:'w',
+      lines: ['∂L/∂w = ∂L/∂ŷ × ∂ŷ/∂w = ∂L/∂ŷ × x', '= ' + par(r.dyhat) + ' × ' + par(r.x) + ' = ' + nf(r.gw[0])],
+      say: 'ŷ = w·x + b를 w로 미분하면 x예요(∂ŷ/∂w = x). x가 클수록 같은 오차라도 w 기울기가 커져요.' });
+    add({ id:'g_b', phase:'bwd', nodes:['b'], title:'∂L/∂b', badgeTitle:'∂L/∂b · 편향 기울기', code:'b',
+      lines: ['∂L/∂b = ∂L/∂ŷ × ∂ŷ/∂b = ∂L/∂ŷ × 1', '= ' + par(r.dyhat) + ' × 1 = ' + nf(r.gb[0])],
+      say: 'b는 ŷ에 그대로 더해지니 ∂ŷ/∂b = 1이에요. 그래서 b의 기울기는 ∂L/∂ŷ와 같아요.' });
+    pushUpdateStep(S, st, r);
+    return S.map((s, i) => Object.assign(s, { idx:i, total:S.length }));
+  }
+
+  const relu = st.act === 'relu';
+  const w1 = st.w1, b1 = st.b1, w2 = st.w2, b2 = st.b2;
+  const anyDead = relu && (r.dact1[0] === 0 || r.dact1[1] === 0);
+  add({ id:'x', phase:'fwd', nodes:['x'], title:'입력 x', badgeTitle:'INPUT · 입력 x', code:'x',
+    lines: ['x = ' + X + '   (입력 특징 1개)', 't = ' + T + '   (정답)'],
+    say: '입력 x와 정답 t에서 출발해요. 순전파는 왼쪽 → 오른쪽으로 값이 흘러요.' });
+  add({ id:'z1', phase:'fwd', nodes:['z1'], title:'z₁ 가중합', badgeTitle:'LINEAR 1층 · z₁ = w₁·x + b₁', code:'z1',
+    lines: [
+      'z₁₁ = w₁₁·x + b₁₁ = ' + nf(w1[0]) + ' × ' + X + ' ' + addTerm(b1[0]) + ' = ' + nf(r.z1[0]),
+      'z₁₂ = w₁₂·x + b₁₂ = ' + nf(w1[1]) + ' × ' + X + ' ' + addTerm(b1[1]) + ' = ' + nf(r.z1[1]),
+    ],
+    say: '은닉 뉴런 2개가 각자 가중합 z₁을 만들어요. "가중치 × 입력 + 편향" 한 줄이에요.' });
+  if (relu) {
+    add({ id:'a1', phase:'fwd', nodes:['a1'], title:'a₁ 활성화 (ReLU)', badgeTitle:'RELU · a₁ = max(0, z₁)', code:'a1',
+      lines: [
+        'a₁₁ = ReLU(z₁₁) = max(0, ' + nf(r.z1[0]) + ') = ' + nf(r.a1[0]),
+        'a₁₂ = ReLU(z₁₂) = max(0, ' + nf(r.z1[1]) + ') = ' + nf(r.a1[1]),
+      ],
+      say: anyDead ? 'ReLU는 0보다 작은 z를 0으로 잘라요 — 꺼진 뉴런은 활성값도 기울기도 0이 돼요.' : 'ReLU는 음수를 0으로 자르고 양수는 그대로 통과시켜요. 둘 다 양수라 그대로 통과했어요.' });
+  } else {
+    add({ id:'a1', phase:'fwd', nodes:['a1'], title:'a₁ 활성화 (σ)', badgeTitle:'SIGMOID · a₁ = σ(z₁)', code:'a1',
+      lines: [
+        'a₁₁ = σ(z₁₁) = 1 / (1 + e^(' + nf(-r.z1[0]) + ')) = ' + nf(r.a1[0]),
+        'a₁₂ = σ(z₁₂) = 1 / (1 + e^(' + nf(-r.z1[1]) + ')) = ' + nf(r.a1[1]),
+      ],
+      say: '시그모이드는 어떤 수든 0~1 사이로 눌러 담아요. a₁ = σ(z₁)예요.' });
+  }
+  add({ id:'z2', phase:'fwd', nodes:['z2'], title:'z₂ 가중합', badgeTitle:'LINEAR 2층 · z₂ = w₂·a₁ + b₂', code:'z2',
+    lines: ['z₂ = w₂₁·a₁₁ + w₂₂·a₁₂ + b₂ = ' + nf(w2[0]) + ' × ' + nf(r.a1[0]) + ' ' + addTerm(w2[1]) + ' × ' + nf(r.a1[1]) + ' ' + addTerm(b2[0]) + ' = ' + nf(r.z2)],
+    say: '은닉층의 활성값 2개를 다시 가중합해요. 출력 뉴런이 1개라 z₂는 숫자 하나예요.' });
+  add({ id:'yhat', phase:'fwd', nodes:['yhat'], title:'예측 ŷ', badgeTitle:'OUTPUT · ŷ = z₂', code:'yhat',
+    lines: ['ŷ = z₂ = ' + nf(r.yhat) + '   (출력층은 활성화 없음)'],
+    say: '출력층에는 활성화를 씌우지 않아요. 그래서 z₂가 곧 예측값 ŷ이에요.' });
+  add({ id:'L', phase:'fwd', nodes:['L'], title:'손실 L', badgeTitle:'LOSS · L = (ŷ − t)²', code:'loss',
+    lines: ['L = (ŷ − t)² = (' + nf(r.yhat) + ' − ' + T + ')² = ' + nf(r.loss), '오차 = ŷ − t = ' + nf(r.err)],
+    say: '정답과 예측의 차이(오차)를 제곱했어요. 이 숫자 하나 L이 "얼마나 틀렸나"예요.' });
+  add({ id:'g_yhat', phase:'bwd', nodes:['yhat'], title:'∂L/∂ŷ', badgeTitle:'역전파 시작 · ∂L/∂ŷ', code:'backward',
+    lines: ['∂L/∂ŷ = 2 × (ŷ − t) = 2 × (' + nf(r.yhat) + ' − ' + T + ') = ' + nf(r.dyhat)],
+    say: '역전파 출발! 오차 제곱을 ŷ로 미분하면 2 × 오차가 돼요. ' + dyWord + ' 여기부터 기울기가 오른쪽 → 왼쪽으로 흘러요.' });
+  add({ id:'g_z2', phase:'bwd', nodes:['z2'], title:'∂L/∂z₂', badgeTitle:'∂L/∂z₂ · 출력 가중합 기울기', code:'backward',
+    lines: ['∂L/∂z₂ = ∂L/∂ŷ × ∂ŷ/∂z₂ = ' + par(r.dyhat) + ' × 1 = ' + nf(r.dz2)],
+    say: 'ŷ = z₂라서 ∂ŷ/∂z₂ = 1이에요. 출력층이 선형이라 기울기가 그대로 내려와요.' });
+  add({ id:'g_w2b2', phase:'bwd', nodes:['w2','b2'], title:'∂L/∂w₂ · ∂L/∂b₂', badgeTitle:'2층 기울기 · ∂L/∂w₂, ∂L/∂b₂', code:'w2b2',
+    lines: [
+      '∂L/∂w₂₁ = ∂L/∂z₂ × a₁₁ = ' + par(r.dz2) + ' × ' + par(r.a1[0]) + ' = ' + nf(r.gw2[0]),
+      '∂L/∂w₂₂ = ∂L/∂z₂ × a₁₂ = ' + par(r.dz2) + ' × ' + par(r.a1[1]) + ' = ' + nf(r.gw2[1]),
+      '∂L/∂b₂ = ∂L/∂z₂ = ' + nf(r.gb2[0]),
+    ],
+    say: 'z₂ = w₂₁·a₁₁ + w₂₂·a₁₂ + b₂예요. 그래서 ∂L/∂w₂ⱼ = ∂L/∂z₂ × a₁ⱼ, ∂L/∂b₂ = ∂L/∂z₂. loss.backward() 뒤 w2.grad·b2.grad에 이 값이 들어 있어요.' });
+  add({ id:'g_a1', phase:'bwd', nodes:['a1'], title:'∂L/∂a₁', badgeTitle:'∂L/∂a₁ · 은닉 활성값 기울기', code:'backward',
+    lines: [
+      '∂L/∂a₁₁ = ∂L/∂z₂ × w₂₁ = ' + par(r.dz2) + ' × ' + par(w2[0]) + ' = ' + nf(r.da1[0]),
+      '∂L/∂a₁₂ = ∂L/∂z₂ × w₂₂ = ' + par(r.dz2) + ' × ' + par(w2[1]) + ' = ' + nf(r.da1[1]),
+    ],
+    say: '기울기가 은닉층으로 건너가는 다리는 w₂예요. z₂ = w₂₁·a₁₁ + w₂₂·a₁₂ + b₂라서 ∂z₂/∂a₁ⱼ = w₂ⱼ예요.' });
+  if (relu) {
+    add({ id:'g_z1', phase:'bwd', nodes:['z1'], title:'∂L/∂z₁', badgeTitle:'ReLU′ · ∂L/∂z₁ = ∂L/∂a₁ × ReLU′(z₁)', code:'backward',
+      lines: [
+        '∂L/∂z₁₁ = ∂L/∂a₁₁ × ReLU′(z₁₁) = ' + par(r.da1[0]) + ' × ' + nf(r.dact1[0]) + ' = ' + nf(r.dz1[0]),
+        '∂L/∂z₁₂ = ∂L/∂a₁₂ × ReLU′(z₁₂) = ' + par(r.da1[1]) + ' × ' + nf(r.dact1[1]) + ' = ' + nf(r.dz1[1]),
+      ],
+      say: anyDead ? 'z₁ ≤ 0인 뉴런은 ReLU가 완전히 꺼져 미분이 0이에요. 그 뉴런의 기울기도 0이 돼요(죽은 ReLU).' : 'z₁ > 0이면 ReLU의 미분은 1 — 기울기가 그대로 통과해요. z₁ ≤ 0이면 0이 돼요.' });
+  } else {
+    add({ id:'g_z1', phase:'bwd', nodes:['z1'], title:'∂L/∂z₁', badgeTitle:'σ′ · ∂L/∂z₁ = ∂L/∂a₁ × a₁ × (1 − a₁)', code:'backward',
+      lines: [
+        '∂L/∂z₁₁ = ∂L/∂a₁₁ × a₁₁ × (1 − a₁₁) = ' + par(r.da1[0]) + ' × ' + nf(r.a1[0]) + ' × ' + nf(1 - r.a1[0]) + ' = ' + nf(r.dz1[0]),
+        '∂L/∂z₁₂ = ∂L/∂a₁₂ × a₁₂ × (1 − a₁₂) = ' + par(r.da1[1]) + ' × ' + nf(r.a1[1]) + ' × ' + nf(1 - r.a1[1]) + ' = ' + nf(r.dz1[1]),
+      ],
+      say: 'σ′ = a(1 − a)예요. 시그모이드 미분은 최대 0.25라서 여기서 기울기가 한 번 작아져요.' });
+  }
+  const m1 = meanAbs(r.gw1), m2 = meanAbs(r.gw2);
+  const ratio = m2 > 0 ? m1 / m2 : NaN;
+  const smallNote = (isFinite(ratio) && ratio > 0 && ratio < 0.2)
+    ? ' 여기선 |∂L/∂w₁|가 |∂L/∂w₂|보다 약 ' + (ratio < 0.02 ? Math.round(1 / ratio) + '배' : (1 / ratio).toFixed(1) + '배') + ' 작아요 — ' + (ratio < 0.05 ? '시그모이드 미분(≤0.25)과 작은 w₂가 곱해진 기울기 소실이에요.' : '앞층으로 갈수록 기울기가 작아지고 있어요.')
+    : '';
+  add({ id:'g_w1b1', phase:'bwd', nodes:['w1','b1'], title:'∂L/∂w₁ · ∂L/∂b₁', badgeTitle:'1층 기울기 · 체인룰 5조각', code:'w1b1',
+    lines: [
+      '∂L/∂w₁₁ = ∂L/∂ŷ × ∂ŷ/∂z₂ × ∂z₂/∂a₁₁ × ∂a₁₁/∂z₁₁ × ∂z₁₁/∂w₁₁',
+      '= ' + par(r.dyhat) + ' × ' + par(1) + ' × ' + par(w2[0]) + ' × ' + par(r.dact1[0]) + ' × ' + par(r.x) + ' = ' + nf(r.gw1[0]),
+      '∂L/∂w₁ = [' + nf(r.gw1[0]) + ', ' + nf(r.gw1[1]) + '] · ∂L/∂b₁ = [' + nf(r.gb1[0]) + ', ' + nf(r.gb1[1]) + ']',
+    ],
+    say: '드디어 첫 층! 다섯 조각을 모두 곱하면 w₁₁의 기울기예요. ∂z₂/∂a₁₁ = w₂₁, ∂z₁₁/∂w₁₁ = x, ∂z₁₁/∂b₁₁ = 1이에요.' + smallNote });
+  pushUpdateStep(S, st, r);
+  return S.map((s, i) => Object.assign(s, { idx:i, total:S.length }));
+}
+
+/* ── 주의·경고 배너 ─────────────────────────────────────────── */
+function alertInfo(st, r) {
+  const pre = computeEngine(updatedParams(st, r)).loss;
+  if (!isFinite(pre) || !isFinite(r.loss)) {
+    return { code:'nan', cls:'bad', icon:'⚠', title:'숫자가 발산했어요',
+      detail:'가중치나 lr이 너무 커서 값이 무한대로 커졌어요.',
+      fix:'[↺ 초기화]로 프리셋 값으로 돌아가세요.' };
+  }
+  if (pre > r.loss + 1e-12) {
+    return { code:'lr', cls:'warn', icon:'⚠', title:'lr이 너무 커요 — 한 걸음에 손실이 커졌어요',
+      detail:'L ' + nf(r.loss) + ' → ' + nf(pre) + ' (' + deltaText(pre - r.loss, r.loss) + '). 기울기의 반대쪽으로 갔는데도 더 멀어졌어요.',
+      fix:'lr을 ' + lrFmt(st.lr) + '보다 작게 줄여 보세요(이 프리셋 기본값 ' + lrFmt(PRESETS[st.preset].lr) + ').' };
+  }
+  const allG = st.kind === 'single' ? [r.gw[0], r.gb[0], r.gx] : [].concat(r.gw1, r.gb1, r.gw2, r.gb2, [r.gx]);
+  if (Math.max.apply(null, allG.map(Math.abs)) < 1e-12) {
+    const bothDead = st.kind === 'mlp' && st.act === 'relu' && r.dact1[0] === 0 && r.dact1[1] === 0;
+    return { code:'zero', cls:'warn', icon:'!', title:'모든 기울기가 0이에요 — 업데이트해도 가중치가 그대로예요',
+      detail: bothDead ? 'z₁ ≤ 0이라 ReLU 뉴런이 모두 꺼졌어요(ReLU′ = 0).' : '∂L/∂ŷ = 2(ŷ − t)가 0이거나 앞쪽 기울기가 0으로 끊겼어요.',
+      fix:'가중치·편향을 조금 바꿔 ReLU를 살리거나 다른 프리셋을 골라 보세요.' };
+  }
+  if (st.kind === 'mlp' && st.act === 'relu' && (r.dact1[0] === 0 || r.dact1[1] === 0)) {
+    const dead = [0, 1].filter(j => r.dact1[j] === 0);
+    const j0 = dead[0] + 1;
+    return { code:'dead', cls:'warn', icon:'⚠', title:'ReLU 뉴런 ' + dead.map(j => '#' + (j + 1)).join('·') + '가 꺼졌어요 (z₁ ≤ 0)',
+      detail:'z₁' + SUB[j0] + ' = ' + nf(r.z1[dead[0]]) + ' ≤ 0 → a₁' + SUB[j0] + ' = 0, 이 뉴런의 기울기도 0이에요(ReLU′ = 0).',
+      fix:'w₁·x + b₁을 0보다 크게 바꿔 뉴런을 살리거나 Sigmoid 프리셋으로 바꿔 보세요.' };
+  }
+  if (st.kind === 'mlp') {
+    const m1 = meanAbs(r.gw1), m2 = meanAbs(r.gw2);
+    if (m2 > 0 && m1 / m2 < 0.05) {
+      const inv = 1 / (m1 / m2);
+      return { code:'vanish', cls:'warn', icon:'⚠',
+        title:'기울기 소실 — ∂L/∂w₁이 ∂L/∂w₂보다 약 ' + (inv >= 10 ? Math.round(inv) + '배' : inv.toFixed(1) + '배') + ' 작아요',
+        detail:'시그모이드 미분 σ′ = a(1−a)는 0.25를 넘지 못해요. 그 값과 작은 w₂가 곱해져 첫 층 기울기가 ' + nf(m1) + '까지 줄었어요(출력층 기울기 ' + nf(m2) + ').',
+        fix:'lr을 키우거나(지금 ' + lrFmt(st.lr) + '), 활성화를 ReLU 프리셋으로 바꾸면 첫 층까지 기울기가 더 잘 흘러요.' };
+    }
+  }
+  return null;
+}
+
+/* ── 그래프 노드 정의 ───────────────────────────────────────── */
+function nodeDefs(st) {
+  if (st.kind === 'single') return [
+    { id:'x', sym:'x', tag:'입력', sub:'특징 1개', kcls:'in' },
+    { id:'w', sym:'w', tag:'가중치', sub:'ŷ = w·x + b', kcls:'param' },
+    { id:'b', sym:'b', tag:'편향', sub:'+ b', kcls:'param' },
+    { id:'z', sym:'z = ŷ', tag:'가중합', sub:'활성화 없음', kcls:'mid' },
+    { id:'L', sym:'L', tag:'손실', sub:'(ŷ − t)²', kcls:'loss' },
+  ];
+  const actSub = st.act === 'relu' ? 'ReLU(z₁)' : 'σ(z₁)';
+  return [
+    { id:'x', sym:'x', tag:'입력', sub:'특징 1개', kcls:'in' },
+    { id:'w1', sym:'w₁', tag:'가중치 1층', sub:'z₁ = w₁·x + b₁', kcls:'param' },
+    { id:'b1', sym:'b₁', tag:'편향 1층', sub:'+ b₁', kcls:'param' },
+    { id:'z1', sym:'z₁', tag:'가중합 1층', sub:'w₁·x + b₁', kcls:'mid' },
+    { id:'a1', sym:'a₁', tag:'활성화', sub:actSub, kcls:'act' },
+    { id:'w2', sym:'w₂', tag:'가중치 2층', sub:'z₂ = w₂·a₁ + b₂', kcls:'param' },
+    { id:'b2', sym:'b₂', tag:'편향 2층', sub:'+ b₂', kcls:'param' },
+    { id:'z2', sym:'z₂', tag:'가중합 2층', sub:'w₂·a₁ + b₂', kcls:'mid' },
+    { id:'yhat', sym:'ŷ', tag:'예측', sub:'ŷ = z₂', kcls:'act' },
+    { id:'L', sym:'L', tag:'손실', sub:'(ŷ − t)²', kcls:'loss' },
+  ];
+}
+
+/* 노드마다 보여 줄 값 줄과 기울기 줄 */
+function nodeData(id, st, r) {
+  if (st.kind === 'single') {
+    switch (id) {
+      case 'x': return { vals:[{ k:'x', v:r.x }], grads:[{ k:'x', v:r.gx }] };
+      case 'w': return { vals:[{ k:'w', v:r.w }], grads:[{ k:'w', v:r.gw[0] }] };
+      case 'b': return { vals:[{ k:'b', v:r.b }], grads:[{ k:'b', v:r.gb[0] }] };
+      case 'z': return { vals:[{ k:'z', v:r.z }], grads:[{ k:'ŷ', v:r.dyhat }] };
+      case 'L': return { vals:[{ k:'L', v:r.loss }], grads:[{ k:'L', v:1 }] };
+    }
+  }
+  switch (id) {
+    case 'x': return { vals:[{ k:'x', v:r.x }], grads:[{ k:'x', v:r.gx }] };
+    case 'w1': return { vals:[{ k:'w₁₁', v:st.w1[0] }, { k:'w₁₂', v:st.w1[1] }], grads:[{ k:'w₁₁', v:r.gw1[0] }, { k:'w₁₂', v:r.gw1[1] }] };
+    case 'b1': return { vals:[{ k:'b₁₁', v:st.b1[0] }, { k:'b₁₂', v:st.b1[1] }], grads:[{ k:'b₁₁', v:r.gb1[0] }, { k:'b₁₂', v:r.gb1[1] }] };
+    case 'z1': return { vals:[{ k:'z₁₁', v:r.z1[0] }, { k:'z₁₂', v:r.z1[1] }], grads:[{ k:'z₁₁', v:r.dz1[0] }, { k:'z₁₂', v:r.dz1[1] }] };
+    case 'a1': return { vals:[{ k:'a₁₁', v:r.a1[0] }, { k:'a₁₂', v:r.a1[1] }], grads:[{ k:'a₁₁', v:r.da1[0] }, { k:'a₁₂', v:r.da1[1] }] };
+    case 'w2': return { vals:[{ k:'w₂₁', v:st.w2[0] }, { k:'w₂₂', v:st.w2[1] }], grads:[{ k:'w₂₁', v:r.gw2[0] }, { k:'w₂₂', v:r.gw2[1] }] };
+    case 'b2': return { vals:[{ k:'b₂', v:st.b2[0] }], grads:[{ k:'b₂', v:r.gb2[0] }] };
+    case 'z2': return { vals:[{ k:'z₂', v:r.z2 }], grads:[{ k:'z₂', v:r.dz2 }] };
+    case 'yhat': return { vals:[{ k:'ŷ', v:r.yhat }], grads:[{ k:'ŷ', v:r.dyhat }] };
+    case 'L': return { vals:[{ k:'L', v:r.loss }], grads:[{ k:'L', v:1 }] };
+  }
+  return { vals:[], grads:[] };
+}
+
+/* 각 노드의 값·기울기가 몇 번째 단계에서 드러나는지 */
+function revealMap(st) {
+  if (st.kind === 'single') return {
+    fwd:{ x:0, z:1, L:2 },
+    grad:{ L:3, z:3, x:4, w:4, b:5 },
+  };
+  return {
+    fwd:{ x:0, z1:1, a1:2, z2:3, yhat:4, L:5 },
+    grad:{ L:6, yhat:6, z2:7, w2:8, b2:8, a1:9, z1:10, x:11, w1:11, b1:11 },
+  };
+}
+
+/* ── 계산 그래프 그리기 ─────────────────────────────────────── */
+function renderFlow(opts) {
+  opts = opts || {};
+  const st = state, r = R;
+  const cur = STEPS[state.step];
+  const defs = nodeDefs(st);
+  const rev = revealMap(st);
+  const active = new Set(cur.nodes);
+  const inBwd = cur.phase === 'bwd';
+  let leftmost = -1;
+  defs.forEach((d, i) => { if (active.has(d.id) && leftmost < 0) leftmost = i; });
+  let flowFwd = -1, flowBack = -1;
+  if (inBwd) { if (leftmost >= 0 && leftmost < defs.length - 1) flowBack = leftmost; }
+  else if (leftmost > 0) flowFwd = leftmost - 1;
+  else if (leftmost === 0) flowFwd = 0;
+  let html = '';
+  defs.forEach((d, i) => {
+    if (i > 0) {
+      const li = i - 1;
+      let cls = 'link';
+      if (li === flowFwd) cls += ' flowing';
+      if (li === flowBack) cls += ' flowing back';
+      html += '<div class="' + cls + '" data-link="' + li + '" aria-hidden="true"><span class="ln"></span><span class="dot"></span></div>';
+    }
+    const nd = nodeData(d.id, st, r);
+    const isAct = active.has(d.id);
+    const fwdIdx = rev.fwd[d.id];
+    const fwdShown = fwdIdx == null ? true : state.step >= fwdIdx;
+    const gIdx = rev.grad[d.id];
+    const gradShown = gIdx != null && state.step >= gIdx;
+    const gOn = isAct && inBwd && gradShown;
+    const cls = 'node k-' + d.kcls + (isAct ? ' active' : '') + (isAct && inBwd ? ' bwd' : '') + (opts.flash && isAct ? ' pop' : '');
+    html += '<button type="button" class="' + cls + '" data-nid="' + d.id + '" aria-pressed="' + (isAct ? 'true' : 'false') +
+      '" aria-label="노드 ' + pad2(i + 1) + ' ' + esc(d.sym) + ' ' + esc(d.tag) + '">';
+    html += '<span class="node-top"><span class="node-idx">' + pad2(i + 1) + '</span><span class="node-kind">' + esc(d.tag) + '</span></span>';
+    html += '<span class="node-sym mono">' + esc(d.sym) + '</span>';
+    html += '<span class="node-sub">' + esc(d.sub) + '</span>';
+    html += '<span class="rows">';
+    nd.vals.forEach(row => {
+      html += '<span class="vrow' + (fwdShown ? '' : ' tbd') + '"><span class="vk">' + esc(row.k) + '</span><span class="vv mono">' + esc(fwdShown ? nf(row.v) : '?') + '</span></span>';
+    });
+    html += '</span>';
+    html += '<span class="gbox' + (gOn ? ' on' : '') + '"><span class="ghead">' + (d.id === 'L' ? '∂L/∂L 출발' : '∂L/∂… 기울기') + '</span>';
+    nd.grads.forEach(row => {
+      html += '<span class="vrow g' + (gradShown ? '' : ' tbd') + '"><span class="vk">' + esc(row.k) + '</span><span class="vv mono">' + esc(gradShown ? nf(row.v) : '·') + '</span></span>';
+    });
+    html += '</span></button>';
+  });
+  $('#flowInner').innerHTML = html;
+  $('#progBar').style.width = ((state.step + 1) / STEPS.length * 100) + '%';
+  if (opts.scroll) {
+    const el = $('#flowInner .node.active');
+    const sc = $('#flowScroll');
+    if (el && sc) {
+      const left = el.offsetLeft - (sc.clientWidth - el.offsetWidth) / 2;
+      if (left > 0 || sc.scrollLeft > 0) sc.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    }
+  }
+}
+
+/* ── 요약·방향·수식·코드 렌더 ───────────────────────────────── */
+function renderStats() {
+  const st = state, r = R;
+  const pre = previewInfo(st, r);
+  $('#stYhat').textContent = nf(r.yhat);
+  $('#stYhatNote').textContent = '정답 t = ' + nf(st.t) + ' · 오차 ' + nf(r.err);
+  $('#stLoss').textContent = nf(r.loss);
+  $('#stLossNote').textContent = 'L = (' + nf(r.yhat) + ' − ' + nf(st.t) + ')²';
+  $('#stNext').textContent = nf(pre.after);
+  const b = $('#stNextBadge');
+  b.textContent = deltaText(pre.delta, r.loss);
+  b.className = 'sbadge mono ' + (pre.delta < 0 ? 'good' : pre.delta > 0 ? 'bad' : 'flat');
+  const cur = STEPS[state.step];
+  $('#stStep').textContent = pad2(state.step + 1) + ' / ' + pad2(STEPS.length);
+  $('#stStepNote').textContent = (cur.phase === 'fwd' ? '순전파 → ' : '← 역전파 ') + cur.title;
+}
+
+function renderAlert() {
+  const al = alertInfo(state, R);
+  const box = $('#alert');
+  if (!al) { box.hidden = true; return; }
+  box.hidden = false;
+  box.className = 'alert' + (al.cls === 'warn' ? ' warn' : '');
+  $('#alertIcon').textContent = al.icon;
+  $('#alertTitle').textContent = al.title;
+  $('#alertDetail').textContent = al.detail;
+  $('#alertFix').textContent = al.fix;
+}
+
+function summaryHtml() {
+  const st = state, r = R;
+  if (st.kind === 'single') {
+    return '<b>기울기 요약</b>  ∂L/∂ŷ = ' + nf(r.dyhat) + ' · ∂L/∂w = ' + nf(r.gw[0]) + ' · ∂L/∂b = ' + nf(r.gb[0]) + ' · ∂L/∂x = ' + nf(r.gx);
+  }
+  return '<b>기울기 요약</b>  ∂L/∂ŷ = ' + nf(r.dyhat) + ' · ∂L/∂w₂ = [' + nf(r.gw2[0]) + ', ' + nf(r.gw2[1]) + '] · ∂L/∂b₂ = [' + nf(r.gb2[0]) +
+    '] · ∂L/∂w₁ = [' + nf(r.gw1[0]) + ', ' + nf(r.gw1[1]) + '] · ∂L/∂b₁ = [' + nf(r.gb1[0]) + ', ' + nf(r.gb1[1]) + ']';
+}
+
+function renderFormula() {
+  const cur = STEPS[state.step];
+  $('#fxBadge').textContent = pad2(state.step + 1) + ' · ' + cur.badgeTitle;
+  $('#fxIO').textContent = cur.phase === 'fwd' ? '순전파 →' : '← 역전파';
+  $('#fxLines').innerHTML = cur.lines.map(t => '<div class="fxline">' + esc(t) + '</div>').join('');
+  $('#fxExplain').textContent = cur.say;
+  $('#fxTotal').innerHTML = summaryHtml();
+  $('#activeNow').textContent = 'STEP ' + pad2(state.step + 1) + '/' + pad2(STEPS.length) + ' · ' + (cur.phase === 'fwd' ? '순전파 →' : '← 역전파') + ' · ' + cur.title;
+}
+
+function updateDir() {
+  const cur = STEPS[state.step];
+  const fwd = cur.phase === 'fwd';
+  $('#dirFwd').classList.toggle('on', fwd);
+  $('#dirBwd').classList.toggle('on', !fwd);
+}
+
+/* ── PyTorch 코드 생성 ─────────────────────────────────────── */
+function tensorLit(arr) { return '[' + arr.map(v => clit(v)).join(', ') + ']'; }
+function tensorGrad(arr) { return 'tensor([' + arr.map(v => c4(v)).join(', ') + '])'; }
+
+function buildCode(st, r) {
+  const L = [];
+  const P = (t, key, m) => L.push({ t, key: key || '', m: !!m });
+  const lrS = lrFmt(st.lr);
+  if (st.kind === 'single') {
+    P('# 단순 1뉴런 (y = w·x + b) · 입력 x → 예측 ŷ → 손실 L');
+    P('import torch');
+    P('');
+    P('x = torch.tensor([' + clit(st.x) + '])                 # [1]', 'x', true);
+    P('target = torch.tensor([' + clit(st.t) + '])            # [1]', 'x');
+    P('');
+    P('w = torch.tensor([' + clit(st.w[0]) + '], requires_grad=True)   # [1]', 'init');
+    P('b = torch.tensor([' + clit(st.b[0]) + '], requires_grad=True)   # [1]', 'init');
+    P('');
+    P('# ── 1) 순전파 ──');
+    P('z = x * w + b                          # [1]', 'z', true);
+    P('y_hat = z                              # [1]', 'z');
+    P('loss = (y_hat - target).pow(2).mean()  # [] → ' + nf(r.loss), 'loss');
+    P('');
+    P('# ── 2) 역전파 (자동 미분) ──');
+    P('loss.backward()                        # ∂L/∂ŷ부터 거꾸로', 'backward', true);
+    P("print('w.grad', w.grad)                # " + tensorGrad(r.gw), 'w', true);
+    P("print('b.grad', b.grad)                # " + tensorGrad(r.gb), 'b', true);
+    P('');
+    P('# ── 3) 1스텝 업데이트 ──');
+    P('lr = ' + lrS, 'update');
+    P('with torch.no_grad():', 'update');
+    P('    for p in (w, b):', 'update');
+    P('        p -= lr * p.grad', 'update', true);
+    P('        p.grad = None', 'update');
+  } else {
+    P('# 2층 신경망 (은닉 ' + (st.act === 'relu' ? 'ReLU' : 'Sigmoid') + ') · 입력 x → 예측 ŷ → 손실 L');
+    P('import torch');
+    P('');
+    P('x = torch.tensor([' + clit(st.x) + '])                       # [1]', 'x', true);
+    P('target = torch.tensor([' + clit(st.t) + '])                  # [1]', 'x');
+    P('');
+    P('w1 = torch.tensor(' + tensorLit(st.w1) + ', requires_grad=True)   # [2]', 'init');
+    P('b1 = torch.tensor(' + tensorLit(st.b1) + ', requires_grad=True)   # [2]', 'init');
+    P('w2 = torch.tensor(' + tensorLit(st.w2) + ', requires_grad=True)   # [2]', 'init');
+    P('b2 = torch.tensor(' + tensorLit(st.b2) + ', requires_grad=True)   # [1]', 'init');
+    P('');
+    P('# ── 1) 순전파 ──');
+    P('z1 = x * w1 + b1                         # [2]', 'z1', true);
+    if (st.act === 'relu') P('a1 = torch.relu(z1)                      # [2]', 'a1', true);
+    else P('a1 = torch.sigmoid(z1)                   # [2]', 'a1', true);
+    P('z2 = a1 @ w2 + b2                        # [1]', 'z2', true);
+    P('y_hat = z2                               # [1]', 'yhat', true);
+    P('loss = (y_hat - target).pow(2).mean()    # [] → ' + nf(r.loss), 'loss');
+    P('');
+    P('# ── 2) 역전파 (자동 미분) ──');
+    P('loss.backward()                          # ∂L/∂ŷ부터 거꾸로', 'backward', true);
+    P("print('w2.grad', w2.grad)                # " + tensorGrad(r.gw2), 'w2b2', true);
+    P("print('b2.grad', b2.grad)                # " + tensorGrad(r.gb2), 'w2b2');
+    P("print('w1.grad', w1.grad)                # " + tensorGrad(r.gw1), 'w1b1', true);
+    P("print('b1.grad', b1.grad)                # " + tensorGrad(r.gb1), 'w1b1');
+    P('');
+    P('# ── 3) 1스텝 업데이트 ──');
+    P('lr = ' + lrS, 'update');
+    P('with torch.no_grad():', 'update');
+    P('    for p in (w1, b1, w2, b2):', 'update');
+    P('        p -= lr * p.grad', 'update', true);
+    P('        p.grad = None', 'update');
+  }
+  return { lines: L, text: L.map(x => x.t).join('\n') };
+}
+
+const PY_KW = /^(import|from|as|class|def|return|for|in|if|elif|else|and|or|not|while|break|continue|pass|with|is|None|True|False|try|except)$/;
+function hlPy(src) {
+  const re = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)(\s*\()?|([\s\S])/g;
+  let out = '', m;
+  while ((m = re.exec(src))) {
+    const c = m[1], s = m[2], n = m[3], w = m[4], call = m[5], o = m[6];
+    if (c) out += '<span class="c">' + esc(c) + '</span>';
+    else if (s) out += '<span class="s">' + esc(s) + '</span>';
+    else if (n) out += '<span class="n">' + esc(n) + '</span>';
+    else if (w) {
+      if (PY_KW.test(w)) out += '<span class="k">' + esc(w) + '</span>';
+      else if (call) out += '<span class="f">' + esc(w) + '</span>' + esc(call);
+      else out += esc(w);
+    } else out += esc(o || '');
+  }
+  return out;
+}
+
+function renderCode() {
+  const cur = STEPS[state.step];
+  const key = cur ? cur.code : '';
+  const anyMain = codeObj.lines.some(ln => ln.key === key && ln.m);
+  let html = '';
+  codeObj.lines.forEach((ln, i) => {
+    let cls = '';
+    if (key && ln.key === key) cls = (ln.m || !anyMain) ? ' hl' : ' hl-sub';
+    html += '<div class="cl' + cls + '"><span class="ln">' + (i + 1) + '</span><span class="lc">' + (ln.t ? hlPy(ln.t) : ' ') + '</span></div>';
+  });
+  $('#codePre').innerHTML = html;
+}
+
+/* ── 데이터·가중치 편집 ─────────────────────────────────────── */
+function fieldDefs(st) {
+  const data = [
+    { key:'x', label:'x', sub:'입력 특징' },
+    { key:'t', label:'t', sub:'정답(타깃)' },
+  ];
+  if (st.kind === 'single') return [
+    { group:'데이터 (입력·정답)' }, ...data,
+    { group:'뉴런 파라미터 (1개)' },
+    { key:'w', label:'w', sub:'가중치' },
+    { key:'b', label:'b', sub:'편향' },
+  ];
+  return [
+    { group:'데이터 (입력·정답)' }, ...data,
+    { group:'1층 · 은닉 뉴런 2개' },
+    { key:'w1.0', label:'w₁₁', sub:'1층 가중치 · 은닉 1' },
+    { key:'w1.1', label:'w₁₂', sub:'1층 가중치 · 은닉 2' },
+    { key:'b1.0', label:'b₁₁', sub:'1층 편향 · 은닉 1' },
+    { key:'b1.1', label:'b₁₂', sub:'1층 편향 · 은닉 2' },
+    { group:'2층 · 출력 뉴런 1개' },
+    { key:'w2.0', label:'w₂₁', sub:'2층 가중치 · 은닉 1 → 출력' },
+    { key:'w2.1', label:'w₂₂', sub:'2층 가중치 · 은닉 2 → 출력' },
+    { key:'b2', label:'b₂', sub:'2층 편향 · 출력' },
+  ];
+}
+function getField(st, key) {
+  if (key === 'x') return st.x;
+  if (key === 't') return st.t;
+  const parts = key.split('.');
+  const arr = st[parts[0]];
+  return Array.isArray(arr) ? arr[parts[1] != null ? +parts[1] : 0] : NaN;
+}
+function setField(st, key, v) {
+  if (key === 'x') { st.x = v; return; }
+  if (key === 't') { st.t = v; return; }
+  const parts = key.split('.');
+  st[parts[0]][parts[1] != null ? +parts[1] : 0] = v;
+}
+function gradFor(r, key) {
+  if (key === 'x') return r.gx;
+  if (key === 't') return r.gt;
+  if (key === 'w') return r.gw[0];
+  if (key === 'b') return r.gb[0];
+  const parts = key.split('.');
+  const base = parts[0], idx = parts[1] != null ? +parts[1] : 0;
+  const arr = base === 'w1' ? r.gw1 : base === 'b1' ? r.gb1 : base === 'w2' ? r.gw2 : r.gb2;
+  return arr ? arr[idx] : NaN;
+}
+
+function renderEditor() {
+  const defs = fieldDefs(state);
+  let h = '';
+  defs.forEach(f => {
+    if (f.group) { h += '<div class="egroup mono">' + esc(f.group) + '</div>'; return; }
+    const isData = f.key === 'x' || f.key === 't';
+    h += '<div class="erow' + (isData ? ' data' : '') + '" data-f="' + f.key + '" data-label="' + esc(f.label) + '">';
+    h += '<div class="elab"><b class="mono">' + esc(f.label) + '</b><span class="esub">' + esc(f.sub) + '</span></div>';
+    h += '<input class="erange" type="range" data-f="' + f.key + '" min="-3" max="3" step="0.01" aria-label="' + esc(f.label) + ' 값 슬라이더">';
+    h += '<input class="enum mono" type="number" data-f="' + f.key + '" step="0.01" inputmode="decimal" aria-label="' + esc(f.label) + ' 값 입력">';
+    h += '<span class="egrad mono" data-grad="' + f.key + '"></span>';
+    h += '<span class="enext mono" data-next="' + f.key + '"></span>';
+    h += '</div>';
+  });
+  $('#editorRows').innerHTML = h;
+  updateEditorDerived();
+}
+
+function updateEditorDerived() {
+  const st = state, r = R, lr = st.lr;
+  const active = document.activeElement;
+  $$('#editorRows .erow').forEach(row => {
+    const key = row.dataset.f;
+    const label = row.dataset.label;
+    const v = getField(st, key);
+    const range = row.querySelector('.erange');
+    const num = row.querySelector('.enum');
+    if (num !== active) num.value = String(+v.toFixed(4));
+    if (range !== active) range.value = String(Math.max(-3, Math.min(3, v)));
+    const g = gradFor(r, key);
+    const gEl = row.querySelector('.egrad');
+    const nEl = row.querySelector('.enext');
+    gEl.textContent = '∂L/∂' + label + ' = ' + nf(g);
+    if (key === 'x' || key === 't') nEl.textContent = '';
+    else nEl.textContent = '다음 ' + nf(v - lr * g);
+  });
+}
+
+function updateUpdateBadge() {
+  const el = $('#updBadge');
+  const lu = state.lastUpdate;
+  if (lu) {
+    el.textContent = '업데이트 적용 ✓  L ' + nf(lu.before) + ' → ' + nf(lu.after) + '  ' + deltaText(lu.delta, lu.before);
+    el.className = 'updbadge mono ' + (lu.delta < 0 ? 'good' : lu.delta > 0 ? 'bad' : 'flat');
+    return;
+  }
+  const pre = previewInfo(state, R);
+  if (pre.delta < 0) {
+    el.textContent = '미리보기  L ' + nf(R.loss) + ' → ' + nf(pre.after) + '  ' + deltaText(pre.delta, R.loss);
+    el.className = 'updbadge mono prev';
+  } else if (pre.delta > 0) {
+    el.textContent = '⚠ 미리보기  L ' + nf(R.loss) + ' → ' + nf(pre.after) + '  ' + deltaText(pre.delta, R.loss);
+    el.className = 'updbadge mono bad';
+  } else {
+    el.textContent = '미리보기  L 변화 없음';
+    el.className = 'updbadge mono flat';
+  }
+}
+
+/* ── 조작: 프리셋·학습률·재생·업데이트 ─────────────────────── */
+function syncControls() {
+  const a = document.activeElement;
+  if ($('#lrRange') !== a) $('#lrRange').value = String(Math.max(0.01, Math.min(1, state.lr)));
+  if ($('#lrNum') !== a) $('#lrNum').value = String(+state.lr.toFixed(3));
+  $('#lrVal').textContent = lrFmt(state.lr);
+  $$('#presetChips .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.preset === state.preset ? 'true' : 'false'));
+}
+
+let playTimer = null;
+const PLAY_MS = 1350;
+function updatePlayUI() {
+  const b = $('#btnPlay');
+  const on = !!state.playing;
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.textContent = on ? '⏸ 일시정지' : '▶ 순전파→역전파 재생';
+}
+function pausePlay() {
+  state.playing = false;
+  if (playTimer) { clearInterval(playTimer); playTimer = null; }
+  updatePlayUI();
+}
+function startPlay() {
+  if (state.step >= STEPS.length - 1) state.step = 0;
+  state.playing = true;
+  if (playTimer) clearInterval(playTimer);
+  updatePlayUI();
+  renderAll({ flash:true });
+  playTimer = setInterval(() => {
+    if (!state.playing) return;
+    if (state.step >= STEPS.length - 1) { pausePlay(); return; }
+    state.step += 1;
+    renderAll({ flash:true, scroll:true });
+    if (state.step >= STEPS.length - 1) pausePlay();
+  }, PLAY_MS);
+}
+function togglePlay() { if (state.playing) pausePlay(); else startPlay(); }
+
+function recompute() {
+  R = computeEngine(state);
+  STEPS = buildSteps(state, R);
+  if (state.step < 0) state.step = 0;
+  if (state.step > STEPS.length - 1) state.step = STEPS.length - 1;
+}
+
+function renderAll(opts) {
+  opts = opts || {};
+  recompute();
+  codeObj = buildCode(state, R);
+  renderStats();
+  renderFlow(opts);
+  renderAlert();
+  renderFormula();
+  renderCode();
+  updateEditorDerived();
+  updateUpdateBadge();
+  updateDir();
+  updatePlayUI();
+}
+
+function setStep(i, flash) {
+  pausePlay();
+  state.step = Math.max(0, Math.min(STEPS.length - 1, i));
+  renderAll({ flash:!!flash, scroll:true });
+}
+
+function loadPreset(id) {
+  const P = PRESETS[id] || PRESETS.relu;
+  pausePlay();
+  state.preset = P.id; state.kind = P.kind; state.act = P.act;
+  state.x = P.x; state.t = P.t; state.lr = P.lr;
+  state.w = P.init.w ? P.init.w.slice() : [0.5];
+  state.b = P.init.b ? P.init.b.slice() : [0];
+  state.w1 = P.init.w1 ? P.init.w1.slice() : [0, 0];
+  state.b1 = P.init.b1 ? P.init.b1.slice() : [0, 0];
+  state.w2 = P.init.w2 ? P.init.w2.slice() : [0, 0];
+  state.b2 = P.init.b2 ? P.init.b2.slice() : [0];
+  state.step = 0;
+  state.lastUpdate = null;
+  state.updates = 0;
+  syncControls();
+  recompute();
+  renderEditor();
+  renderAll({ flash:false, scroll:false });
+}
+
+function setLr(v, fromNum) {
+  if (!isFinite(v)) return;
+  pausePlay();
+  state.lr = Math.max(0, Math.min(2, v));
+  state.lastUpdate = null;
+  syncControls();
+  renderAll({});
+}
+
+function doUpdate() {
+  pausePlay();
+  const r = computeEngine(state);
+  const before = r.loss;
+  const c = updatedParams(state, r);
+  const after = computeEngine(c).loss;
+  if (!isFinite(after)) return null;
+  const snap = { before, after, delta: after - before, lr: state.lr, n: (state.updates || 0) + 1 };
+  state.w = c.w; state.b = c.b; state.w1 = c.w1; state.b1 = c.b1; state.w2 = c.w2; state.b2 = c.b2;
+  state.lastUpdate = snap;
+  state.updates = snap.n;
+  recompute();
+  state.step = STEPS.length - 1;
+  renderAll({ flash:false, scroll:false });
+  return snap;
+}
+
+function nodeJump(id) {
+  const cur = STEPS[state.step];
+  const rev = revealMap(state);
+  let target = null;
+  if (cur && cur.phase === 'bwd' && rev.grad[id] != null) target = rev.grad[id];
+  else if (rev.fwd[id] != null) target = rev.fwd[id];
+  else if (rev.grad[id] != null) target = rev.grad[id];
+  if (target != null) setStep(target, true);
+}
+
+/* ── 코드 복사 ─────────────────────────────────────────────── */
+let copyTimer = null;
+function legacyCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+function copyCode() {
+  const text = codeObj.text;
+  const btn = $('#btnCopy');
+  const done = ok => {
+    btn.textContent = ok ? '복사됨 ✓' : '복사 실패';
+    btn.classList.toggle('hot', ok);
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => { btn.textContent = '코드 복사'; btn.classList.remove('hot'); }, 1700);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => done(true)).catch(() => done(legacyCopy(text)));
+  } else done(legacyCopy(text));
+}
+
+/* ── 이벤트 연결 ─────────────────────────────────────────── */
+$('#presetChips').addEventListener('click', e => {
+  const b = e.target.closest('.chip[data-preset]');
+  if (!b) return;
+  loadPreset(b.dataset.preset);
+});
+$('#btnPlay').addEventListener('click', togglePlay);
+$('#btnNext').addEventListener('click', () => {
+  if (state.step < STEPS.length - 1) setStep(state.step + 1, true);
+});
+$('#btnUpdate').addEventListener('click', () => { doUpdate(); });
+$('#btnReset').addEventListener('click', () => { loadPreset(state.preset); });
+$('#btnCopy').addEventListener('click', copyCode);
+$('#lrRange').addEventListener('input', e => setLr(Number(e.target.value)));
+$('#lrNum').addEventListener('input', e => {
+  const v = parseFloat(e.target.value);
+  if (isFinite(v)) setLr(v, true);
+});
+
+$('#flowInner').addEventListener('click', e => {
+  const b = e.target.closest('.node[data-nid]');
+  if (!b) return;
+  nodeJump(b.dataset.nid);
+});
+
+$('#editorRows').addEventListener('input', e => {
+  const el = e.target.closest('input[data-f]');
+  if (!el) return;
+  const key = el.dataset.f;
+  let v = parseFloat(el.value);
+  if (!isFinite(v)) return;
+  if (!el.classList.contains('erange')) v = Math.max(-100, Math.min(100, v));
+  pausePlay();
+  setField(state, key, v);
+  state.lastUpdate = null;
+  renderAll({});
+});
+
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  const tag = (t && t.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'select' || tag === 'textarea' || (t && t.isContentEditable)) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); setStep(state.step + 1, true); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); setStep(state.step - 1, true); }
+  else if (e.code === 'Space' && (tag === 'body' || tag === 'html' || tag === '')) { e.preventDefault(); togglePlay(); }
+});
+
+/* ── 테스트·검증용 API ─────────────────────────────────────── */
+function exportResult() {
+  const st = state, r = R;
+  const pre = previewInfo(st, r);
+  const al = alertInfo(st, r);
+  const base = {
+    preset: st.preset, kind: st.kind, act: st.act, x: st.x, t: st.t, lr: st.lr,
+    yhat: r.yhat, err: r.err, loss: r.loss, dyhat: r.dyhat, gx: r.gx, gt: r.gt,
+    previewLoss: pre.after, previewDelta: pre.delta,
+    alert: al ? al.code : null, step: st.step, totalSteps: STEPS.length, updates: st.updates || 0,
+    lastUpdate: st.lastUpdate ? Object.assign({}, st.lastUpdate) : null,
+  };
+  if (st.kind === 'single') {
+    Object.assign(base, {
+      params: { w: st.w.slice(), b: st.b.slice() },
+      grads: { w: r.gw.slice(), b: r.gb.slice() },
+      z: r.z, dz: r.dz,
+    });
+  } else {
+    Object.assign(base, {
+      params: { w1: st.w1.slice(), b1: st.b1.slice(), w2: st.w2.slice(), b2: st.b2.slice() },
+      grads: { w1: r.gw1.slice(), b1: r.gb1.slice(), w2: r.gw2.slice(), b2: r.gb2.slice(),
+               a1: r.da1.slice(), z1: r.dz1.slice(), z2: r.dz2, yhat: r.dyhat },
+      z1: r.z1.slice(), a1: r.a1.slice(), dact1: r.dact1.slice(), z2: r.z2,
+    });
+  }
+  return base;
+}
+
+window.__sim = {
+  version: '1.0.0',
+  getState: () => JSON.parse(JSON.stringify(state)),
+  getResult: () => JSON.parse(JSON.stringify(exportResult())),
+  getSteps: () => JSON.parse(JSON.stringify(STEPS.map(s => ({
+    id:s.id, idx:s.idx, phase:s.phase, nodes:s.nodes.slice(), title:s.title, badgeTitle:s.badgeTitle,
+    lines:s.lines.slice(), say:s.say, code:s.code,
+  })))),
+  getCode: () => codeObj.text,
+  setStep(i) { setStep(i, false); return state.step; },
+  stepNext() { if (state.step < STEPS.length - 1) setStep(state.step + 1, true); return state.step; },
+  stepPrev() { if (state.step > 0) setStep(state.step - 1, true); return state.step; },
+  nodeJump(id) { nodeJump(id); return state.step; },
+  setLr(v) { setLr(v); return state.lr; },
+  applyUpdate() { const s = doUpdate(); return s ? JSON.parse(JSON.stringify(s)) : null; },
+  getAlert() {
+    const al = alertInfo(state, R);
+    return al ? JSON.parse(JSON.stringify(al)) : null;
+  },
+  applyPreset(id) { loadPreset(id); return this.getResult(); },
+  applyScenario(sc) {
+    pausePlay();
+    const base = sc.preset && PRESETS[sc.preset] ? sc.preset : 'relu';
+    loadPreset(base);
+    if (sc.x != null) state.x = sc.x;
+    if (sc.t != null) state.t = sc.t;
+    if (sc.lr != null) state.lr = sc.lr;
+    ['w','b','w1','b1','w2','b2'].forEach(k => { if (sc[k] != null) state[k] = sc[k].slice(); });
+    state.lastUpdate = null;
+    state.updates = 0;
+    state.step = sc.step != null ? sc.step : 0;
+    syncControls();
+    recompute();
+    renderEditor();
+    renderAll({ flash:false, scroll:false });
+    return this.getResult();
+  },
+};
+
+/* ── 시작 ─────────────────────────────────────────────────── */
+loadPreset('relu');
+</script>
+</body>
+</html>

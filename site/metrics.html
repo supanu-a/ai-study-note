@@ -189,6 +189,15 @@ code{font-family:"IBM Plex Mono",monospace;background:var(--soft);padding:2px 6p
 .opts button.ok{background:var(--teal);border-color:var(--teal);color:#fff}
 .opts button.no{border-color:var(--red);color:var(--red)}
 .fb{margin:10px 0 0;font-size:15px;min-height:1.6em}
+/* ---- 디자인 다듬기: 한글 줄바꿈·글자 크기·터치 크기 ---- */
+body{word-break:keep-all;overflow-wrap:break-word}
+h1{line-height:1.22}
+:root:root:root header a.logo{display:inline-flex;align-items:center;min-height:44px}
+:root:root:root button{min-height:40px}.metrics .m .v{white-space:nowrap;font-size:clamp(21px,1.9vw,27px)}table{word-break:normal}:not(pre)>code{white-space:normal;overflow-wrap:anywhere}
+.eq.num{white-space:normal}
+@media(max-width:600px){:root:root:root header :is(.bar,.sbar){padding-block:4px;gap:0 12px}:root:root:root header nav a{padding:0 9px;font-size:14px}}
+@media(max-width:420px){:root:root:root header nav a{padding:0 5px}}
+@media(max-width:360px){table.mini :is(th,td){padding-inline:4px}}
 </style>
 <section class="band" id="quiz">
 <h2>5문제 퀴즈</h2>

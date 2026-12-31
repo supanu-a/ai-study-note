@@ -158,6 +158,15 @@ input[type=range]{width:100%;height:32px;accent-color:var(--mine)}
 .formula div{background:var(--panel);border-radius:8px;padding:12px 14px;font-size:15px}
 .formula b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
 @media(max-width:860px){.steps .grid{grid-template-columns:minmax(0,1fr)}}
+/* ---- 디자인 다듬기: 한글 줄바꿈·글자 크기·터치 크기 ---- */
+body{word-break:keep-all;overflow-wrap:break-word}
+h1{line-height:1.22}
+:root:root:root header a.logo{display:inline-flex;align-items:center;min-height:44px}
+:root:root:root button{min-height:40px}.metrics .m .v{white-space:nowrap;font-size:clamp(21px,1.9vw,27px)}table{word-break:normal}:not(pre)>code{white-space:normal;overflow-wrap:anywhere}
+.eq.num{white-space:normal}
+@media(max-width:600px){:root:root:root header :is(.bar,.sbar){padding-block:4px;gap:0 12px}:root:root:root header nav a{padding:0 9px;font-size:14px}}
+@media(max-width:420px){:root:root:root header nav a{padding:0 5px}}
+@media(max-width:360px){table.mini :is(th,td){padding-inline:4px}}
 </style>
 <section class="band steps wrap">
   <h2>한눈에 정리: 회귀분석은 세 단계로 이해됩니다</h2>

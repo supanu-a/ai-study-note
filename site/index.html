@@ -191,7 +191,7 @@ a.tile:active,.tabs a:active,.btn:active{transform:scale(.94);transition:transfo
 .jump>b{display:block;color:var(--c);margin:0 0 6px}
 .jump button{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:3px 0;color:#fff;overflow-wrap:break-word}.jump>button{word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.jump button.l2{padding-left:12px}
 .jump button:hover,.jump button.on{color:var(--y)}.jump button:focus-visible{outline:2px solid var(--y);color:var(--y)}
-.jc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin-bottom:4px}.jc em{font-style:normal;text-align:center;font-size:11px;opacity:.6}
+.jc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin-bottom:4px}.jc em{font-style:normal;text-align:center;font-size:12px;opacity:.6}
 .jc button,.jc span{text-align:center;padding:2px 0;border-radius:3px}.jc span{opacity:.35}.jc button{border:1px solid var(--line)}.jc button.on{border-color:var(--y)}
 .jump details.jcal{margin:14px 0 0;padding:10px 0 0;border:0;border-top:1.5px solid var(--line);border-radius:0;background:none}.jump details.jcal:first-child{margin-top:0;padding-top:0;border-top:0}.jump .jcal>summary{display:block;min-height:0;padding:0;margin-bottom:6px;cursor:pointer;color:var(--c);font:700 13px var(--mono)}.jump .jcal>summary::before{content:none}.jump .jcal>summary::-webkit-details-marker{display:none}.jump .jcal>summary::after{content:" ▸"}.jump .jcal[open]>summary::after{content:" ▾"}.jump .jcal>summary:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 .jmh{display:flex;align-items:center;justify-content:space-between;margin:2px 0 4px}.jump .jmh button{padding:0 8px;font-size:15px}.jump .jmh button:disabled{opacity:.25;cursor:default;color:#fff}.jc[hidden]{display:none}
@@ -234,9 +234,22 @@ body.modal-open{overflow:hidden}
 .notenav .btn{min-width:96px}
 .pind{display:flex;flex-direction:column;align-items:center;gap:1px;font:700 15px var(--mono);white-space:nowrap;text-align:center}
 .pind b{color:var(--y)}
-.pind small{font:600 11px var(--mono);color:var(--c)}
+.pind small{font:600 12px var(--mono);color:var(--c)}
 .navdis{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:96px;padding:0 16px;border-radius:4px;border:1.5px dashed var(--line);color:#fff;font:600 15px var(--mono)}
 @media(max-width:600px){.labframe{height:500px}.modal{padding:8px}.notenav{bottom:6px;gap:6px;padding:6px}.notenav .btn,.navdis{min-width:0;padding:0 10px;font-size:14px}.pind{font-size:13px}.pind .kbd{display:none}pre.code{font-size:13px}}
+/* ---- 디자인 다듬기: 한글 줄바꿈·글자 크기·터치 크기 ---- */
+body{word-break:keep-all;overflow-wrap:break-word}
+h1{line-height:1.22}
+.term h1{font-size:clamp(34px,6.2vw,66px);line-height:1.12;margin-bottom:14px}
+h1:has(+.kick){font-size:clamp(25px,3.3vw,38px);line-height:1.32;margin-bottom:16px}h1+.kick{margin-bottom:12px}
+:is(p,div).mut{font-family:"IBM Plex Sans KR",system-ui,sans-serif;font-size:15px;line-height:1.7}
+.brand{display:inline-flex;align-items:center;min-height:44px}.btn.sm{min-height:40px}.edhead{display:inline-flex;align-items:center;min-height:44px}
+.stat b{font-size:clamp(34px,4.4vw,48px)}
+.stack td{padding-block:12px}.stack td:first-child{white-space:nowrap}.stack td a{font-size:16.5px;font-weight:600;line-height:1.5}
+summary::before{margin-right:.5em}
+.tile .tk,.codebar,.cm-bar{font-size:13px}.pair{align-items:start}
+.modal-head,.labbar{flex-shrink:0}.wd{overflow-x:clip}
+@media(max-width:600px){.bar{padding-block:4px;gap:0 12px}.stack,.stack tbody{display:block}.stack td{min-width:0;overflow-wrap:anywhere;padding-block:2px}}
 </style>
 </head>
 <body>
@@ -248,7 +261,7 @@ body.modal-open{overflow:hidden}
     <a href="#notes" data-r="notes">notes</a>
     <a href="#words" data-r="words">words</a>
     <a href="#daily" data-r="daily">daily</a>
-    <a href="lab.html?v=07838253">lab</a>
+    <a href="lab.html?v=fbc1279a">lab</a>
   </nav>
 </div></header>
 <nav class="jump" id="jump" aria-label="이 페이지 바로가기"></nav>
@@ -425,7 +438,7 @@ function wordCard() {
   const W = D.words; if (!W.length) return '';
   if (!(wordPick >= 0 && wordPick < W.length)) wordPick = Math.floor(Math.random() * W.length);
   const x = W[wordPick];
-  return `<div class="card wd-today"><div class="kick">// 오늘의 단어 · ${esc(x.g)}</div>
+  return `<div class="card wd-today"><div class="kick">오늘의 단어 · ${esc(x.g)}</div>
     <details class="wd"><summary>${esc(x.w)}</summary><div class="wd-b"><p class="wd-say">${esc(x.say)}</p><p>${esc(x.mean)}</p></div></details>
     <div class="row"><button class="btn ghost" type="button" id="wd-next">다른 단어</button><a href="#words">단어장 ${W.length}개 →</a></div></div>`;
 }
@@ -506,8 +519,8 @@ function noteView(id) {
   const ord = noteOrder(), oi = ord.findIndex(y => y.id === n.id);
   const prevN = oi > 0 ? ord[oi - 1] : null, nextN = oi >= 0 && oi < ord.length - 1 ? ord[oi + 1] : null;
   const lid = labIdOf(n);
-  return `<div class="kick">${kindTag(n.kind)} 자료 기준일 ${esc(n.date)} · ${esc(n.topic)} ${noteName(n) ? '· ' + noteName(n) : ''}</div>
-  <h1>${esc(n.title)}</h1>
+  return `<h1>${esc(n.title)}</h1>
+  <div class="kick">${kindTag(n.kind)} 자료 기준일 ${esc(n.date)} · ${esc(n.topic)} ${noteName(n) ? '· ' + noteName(n) : ''}</div>
   ${n.kind !== 'lesson' ? `<p class="notice">${esc(n.basis)}</p>` : `<p class="mut">${esc(n.basis)}</p>`}
   <section class="sec"><h2><i>1</i>무엇을 해결하려는가?</h2><p>${esc(n.problem)}</p></section>
   ${n.fig ? `<section class="sec fg"><h2><i>그림</i>한눈에 보기</h2><figure>${figHtml(n.fig)}</figure></section>` : ''}
@@ -525,7 +538,7 @@ function noteView(id) {
     <ol>${(cd.walk||[]).map(w => `<li>${hlInline(w)}</li>`).join('')}</ol></section>` : ''}
   ${lid ? `<section class="sec"><h2><i>실험</i>직접 움직여 보기</h2><p class="mut">값을 바꾸면 그림·코드·실행 결과가 함께 바뀝니다. 노트 안에서 바로 조작하거나 크게 열어 볼 수 있습니다.</p>
     <div class="labbox">
-      <div class="labbar"><span>// ${esc(n.day_label ? n.day_label + '일차' : '예제')} 실험실 · 손으로 조작</span><span class="row"><button class="btn ghost sm" type="button" id="labBig" aria-haspopup="dialog">크게 보기 (S)</button><a class="btn ghost sm" id="labNewTab" href="lab.html?v=07838253#x-${esc(lid)}" target="_blank" rel="noopener">새 탭 ↗</a></span></div>
+      <div class="labbar"><span>// ${esc(n.day_label ? n.day_label + '일차' : '예제')} 실험실 · 손으로 조작</span><span class="row"><button class="btn ghost sm" type="button" id="labBig" aria-haspopup="dialog">크게 보기 (S)</button><a class="btn ghost sm" id="labNewTab" href="lab.html?v=fbc1279a#x-${esc(lid)}" target="_blank" rel="noopener">새 탭 ↗</a></span></div>
       <iframe class="labframe" id="labFrame" title="${esc((n.day_label ? n.day_label + '일차 ' : '') + '실험: ' + n.title)}"></iframe>
     </div></section>` : ''}
   <section class="sec"><h2><i>5</i>내가 다시 만들 수 있나?</h2><p>${esc(x.prompt)}</p>
